@@ -13,3 +13,9 @@ Pruebas: `node scripts/test-fire-lands-navigation.mjs` (Node 24) comprueba punto
 ## Primer poblado de roca
 
 Cuatro sprites exteriores independientes de viviendas volcánicas aprobadas para probar, con transparencia WebP, situados en la plataforma suroeste (la primera al cruzar el puente de entrada). La composición, a escala del personaje de 64 px, deja un espacio central y ambos puentes libres. Las posiciones y huellas están en `FIRE_LANDS_HOUSES` en `src/fireLandsNavigation.ts`; los sprites viven en `public/assets/world/fire-lands/houses/`. Las huellas de las bases bloquean el punto de pies; la profundidad de dibujo se ordena por el borde inferior de cada casa para permitir pasar detrás. Los exteriores no tienen todavía interiores ni interacción con las puertas. No se modifica la ilustración original del mapa.
+
+## Aldeanos de roca volcánica
+
+Cuatro NPCs pacíficos: anciano, artesana, constructor y joven explorador; aparecen junto a las cuatro casas. Cada uno cuenta con una tira WebP transparente de cuatro fotogramas (frontal, lateral A, espalda y lateral B), escala individual y velocidad de paseo menor que la del jugador. Miran en la dirección del movimiento, alternan los fotogramas de marcha lateral y tienen un pequeño balanceo al caminar verticalmente. No tienen todavía diálogos, colisión con el jugador, botones de interacción ni efectos sobre su progreso.
+
+La red de paseo en `FIRE_VILLAGER_NODES` y `FIRE_VILLAGER_EDGES` conecta el poblado con el resto de las plataformas. Los NPCs eligen recorridos y pausas, sin teletransportarse. Se comprueba cada tramo contra la superficie transitable y las casillas de daño existentes; no hay cuadrícula visible. `src/fireLandsVillagers.ts` contiene el controlador y los activos se encuentran en `public/assets/world/fire-lands/villagers/`.
