@@ -65,10 +65,13 @@ export function updateFireVillagers(villagers: FireVillager[], delta: number): v
     if (!npc.next) {
       npc.pause -= ms;
       if (npc.pause > 0) continue;
-      const all = neighbors.get(npc.current) ?? [];
+      // Reserve the next waypoint so two villagers do not stack at a pause.
+      // A blocked neighbor can be retried after a short pause or another route.
+      const all = (neighbors.get(npc.current) ?? []).filter(node =>
+        !villagers.some(other => other !== npc && (other.current === node || other.next === node)));
       const forward = all.filter(n => n !== npc.previous);
       const choices = forward.length ? forward : all;
-      if (choices.length === 0) continue;
+      if (choices.length === 0) { npc.pause = 350; continue; }
       npc.next = Phaser.Utils.Array.GetRandom(choices);
     }
     const target = worldPoint(npc.next!);
