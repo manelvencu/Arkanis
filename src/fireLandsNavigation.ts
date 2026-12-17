@@ -6,7 +6,7 @@ export const FIRE_LANDS_HOUSES = [
   { id: 'rock-round', x: 380, y: 645, width: 78, height: 68, footprintDepth: 25 },
   { id: 'basalt-cottage', x: 535, y: 637, width: 79, height: 68, footprintDepth: 26 },
   { id: 'rock-cave', x: 430, y: 741, width: 80, height: 80, footprintDepth: 28 },
-  { id: 'family-house', x: 565, y: 730, width: 84, height: 79, footprintDepth: 31 }
+  { id: 'family-house', x: 548, y: 721, width: 84, height: 79, footprintDepth: 31 }
 ] as const;
 
 export const FIRE_LANDS_ART_SCALE = 4096 / 1400;
@@ -92,7 +92,7 @@ export function isFireLandsWalkable(x: number, y: number): boolean {
 
 // Unobtrusive patrol graph. All segments follow the actual map surfaces.
 export const FIRE_VILLAGER_NODES = {
- a:[380,655],b:[535,647],c:[430,750],d:[565,740],west:[360,700],hub:[465,673],north:[465,615],south:[485,740],east:[600,675],leftBridge:[333,720],leftBridge2:[280,746],entry:[235,772],entryPath:[180,779],
+ a:[380,655],b:[535,647],c:[430,750],d:[548,730],west:[360,700],hub:[465,673],north:[465,615],south:[485,740],east:[600,675],leftBridge:[333,720],leftBridge2:[280,746],entry:[235,772],entryPath:[180,779],
  rightBridge:[650,683],rightBridge2:[720,713],rightBridge3:[790,744],southeastWest:[850,762],southeast:[1000,790],southeastNorth:[1028,650],eastBridge:[1047,585],eastBridge2:[1055,540],eastIsland:[1055,520],eastVillage:[1180,510],eastIslandLeft:[1005,475],centerBridge:[972,435],centerBridge2:[900,399],centerBridge3:[841,374],center:[725,345],
  nwBridge:[600,279],nwBridge2:[540,255],nwBridge3:[485,238],volcanoUpper:[440,270],volcano:[288,305],
  neBridge:[843,302],neLanding:[815,316],neJoin:[844,312],neBridge2:[975,263],neBridge3:[1105,231],portalApproach:[1160,248],portal:[1215,205],southwestCorner:[385,746],westPath:[370,719],northPath:[490,647]
