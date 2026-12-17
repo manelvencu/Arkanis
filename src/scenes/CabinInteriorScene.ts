@@ -1,3 +1,4 @@
+import { getCharacterAssets } from '../characterAssets';
 import * as Phaser from 'phaser';
 import type { CharacterId } from '../gameData';
 import { getTrainingProgress, markTrainingChestRead } from '../trainingProgress';
@@ -49,31 +50,6 @@ const PLAYER_FOOTPRINT: FootprintDefinition = {
   offsetY: 25
 };
 
-const CHARACTER_ASSETS = {
-  tiana: {
-    down: './assets/characters/tiana/walk-down/tiana-idle-down.png',
-    down1: './assets/characters/tiana/walk-down/tiana-walk-down-01.png',
-    down2: './assets/characters/tiana/walk-down/tiana-walk-down-02.png',
-    side: './assets/characters/tiana/walk-right/tiana-idle-right.png',
-    side1: './assets/characters/tiana/walk-right/tiana-walk-right-01.png',
-    side2: './assets/characters/tiana/walk-right/tiana-walk-right-02.png',
-    up: './assets/characters/tiana/walk-up/tiana-idle-up.png',
-    up1: './assets/characters/tiana/walk-up/tiana-walk-up-01.png',
-    up2: './assets/characters/tiana/walk-up/tiana-walk-up-02.png'
-  },
-  lupe: {
-    down: './assets/characters/lupe/walk-down/lupe-idle-down.png',
-    down1: './assets/characters/lupe/walk-down/lupe-walk-down-01.png',
-    down2: './assets/characters/lupe/walk-down/lupe-walk-down-02.png',
-    side: './assets/characters/lupe/walk-right/lupe-idle-right.png',
-    side1: './assets/characters/lupe/walk-right/lupe-walk-right-01.png',
-    side2: './assets/characters/lupe/walk-right/lupe-walk-right-02.png',
-    up: './assets/characters/lupe/walk-up/lupe-idle-up.png',
-    up1: './assets/characters/lupe/walk-up/lupe-walk-up-01.png',
-    up2: './assets/characters/lupe/walk-up/lupe-walk-up-02.png'
-  }
-} as const;
-
 export abstract class CabinInteriorScene extends Phaser.Scene {
   private readonly cabinConfig: CabinInteriorConfig;
   private characterId: CharacterId = 'tiana';
@@ -120,8 +96,8 @@ export abstract class CabinInteriorScene extends Phaser.Scene {
     this.load.image(`${p}-chest-closed`, './assets/environment/chest-closed-01.png');
     this.load.image(`${p}-chest-open`, './assets/environment/chest-open-01.png');
 
-    const assets = CHARACTER_ASSETS[this.characterId === 'lupe' ? 'lupe' : 'tiana'];
-    Object.entries(assets).forEach(([key, path]) => this.load.image(`${p}-player-${key}`, path));
+    const assets = getCharacterAssets(this.characterId);
+    Object.entries(assets).forEach(([key, path]) => this.load.image(`${p}-player-${this.characterId}-${key}`, path));
   }
 
   create(): void {
@@ -139,7 +115,7 @@ export abstract class CabinInteriorScene extends Phaser.Scene {
     this.createPlayerAnimations();
     this.createChest();
 
-    this.player = this.physics.add.sprite(DOOR_X, 454, `${p}-player-up`);
+    this.player = this.physics.add.sprite(DOOR_X, 454, `${p}-player-${this.characterId}-up`);
     this.player.setDisplaySize(PLAYER_SIZE, PLAYER_SIZE).setDepth(30);
     const body = this.player.body as Phaser.Physics.Arcade.Body;
     body.setSize(30, 20).setOffset(19, 46);
@@ -190,14 +166,14 @@ export abstract class CabinInteriorScene extends Phaser.Scene {
       if (moved) {
         this.player.setPosition(result.x, result.y);
         body.updateFromGameObject();
-        this.player.anims.play(`${this.cabinConfig.assetPrefix}-walk-${this.facing}`, true);
+        this.player.anims.play(`${this.cabinConfig.assetPrefix}-walk-${this.characterId}-${this.facing}`, true);
       } else {
         this.player.anims.stop();
-        this.player.setTexture(`${this.cabinConfig.assetPrefix}-player-${this.facing === 'side' ? 'side' : this.facing}`);
+        this.player.setTexture(`${this.cabinConfig.assetPrefix}-player-${this.characterId}-${this.facing === 'side' ? 'side' : this.facing}`);
       }
     } else {
       this.player.anims.stop();
-      this.player.setTexture(`${this.cabinConfig.assetPrefix}-player-${this.facing === 'side' ? 'side' : this.facing}`);
+      this.player.setTexture(`${this.cabinConfig.assetPrefix}-player-${this.characterId}-${this.facing === 'side' ? 'side' : this.facing}`);
     }
 
     this.checkChest();
@@ -314,9 +290,9 @@ export abstract class CabinInteriorScene extends Phaser.Scene {
       if (this.anims.exists(key)) this.anims.remove(key);
       this.anims.create({ key, frames: frames.map((textureKey) => ({ key: textureKey })), frameRate, repeat: -1 });
     };
-    make(`${p}-walk-down`, [`${p}-player-down1`, `${p}-player-down2`], 6);
-    make(`${p}-walk-up`, [`${p}-player-up1`, `${p}-player-up2`], 6);
-    make(`${p}-walk-side`, [`${p}-player-side1`, `${p}-player-side`, `${p}-player-side2`, `${p}-player-side`], 8);
+    make(`${p}-walk-${this.characterId}-down`, [`${p}-player-${this.characterId}-down1`, `${p}-player-${this.characterId}-down2`], 6);
+    make(`${p}-walk-${this.characterId}-up`, [`${p}-player-${this.characterId}-up1`, `${p}-player-${this.characterId}-up2`], 6);
+    make(`${p}-walk-${this.characterId}-side`, [`${p}-player-${this.characterId}-side1`, `${p}-player-${this.characterId}-side`, `${p}-player-${this.characterId}-side2`, `${p}-player-${this.characterId}-side`], 8);
   }
 
   private createTouchControls(): void {

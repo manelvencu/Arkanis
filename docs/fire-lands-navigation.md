@@ -5,10 +5,10 @@ La ilustración definitiva es `public/assets/world/fire-lands-world-01.webp` (40
 - Partida en C2F68, como antes. La autoridad de navegación sigue siendo el punto entre los pies (+20 px respecto al sprite), conforme al estándar del proyecto.
 - Se puede recorrer el sendero de entrada y las seis plataformas comunicadas por los seis puentes, incluyendo la plataforma del portal. Los puentes admiten el paso sobre el tablero y no sobre los laterales.
 - Lava, paredes verticales, precipicios, rocas que sobresalen y pequeñas islas sin conexión quedan bloqueados por defecto. Los límites están ligeramente dentro de los bordes visibles.
-- El movimiento se comprueba por ejes en pasos de hasta 3 px físicos; la cuadrícula de 32 px ya no restringe el movimiento. Se conserva solo para localizar las casillas de daño existentes de 10 y 20 puntos, siempre subordinadas a la nueva superficie segura. Una antigua casilla peligrosa situada fuera del suelo no permite caminar sobre el precipicio.
-- La capa visual con cuadrícula, coordenadas y colores se elimina de la escena. La tecla M sigue alternando el mapa completo y la cámara de seguimiento. No se toca el arte, el progreso, el HUD común ni la lógica de transición.
+- El movimiento se comprueba por ejes en pasos de hasta 3 px físicos; la cuadrícula de 32 px ya no restringe el movimiento. El daño ya no usa celdas: los focos de calor se marcan por huellas locales sobre el dibujo. Cubrir una grieta no habilita terreno fuera de la zona transitable.
+- La capa visual con cuadrícula, coordenadas y colores se elimina de la escena. La tecla M sigue alternando el mapa completo y la cámara de seguimiento. El arte base permanece intacto. Los indicadores y controles de la aventura se dibujan en una cámara de interfaz independiente.
 
-Pruebas: `node scripts/test-fire-lands-navigation.mjs` (Node 24) comprueba puntos de paso/obstáculos y la conectividad entre entrada, puentes y portal. `npm run build` comprueba TypeScript y empaquetado. Queda la validación visual/jugable del recorrido por los creadores antes de introducir enemigos y retos.
+Pruebas: `node scripts/test-fire-lands-navigation.mjs` (Node 24) comprueba puntos de paso/obstáculos y la conectividad entre entrada, puentes y portal. `npm run build` comprueba TypeScript y empaquetado. El último pase jugable queda a criterio de los creadores.
 
 ## Primer poblado de roca
 
@@ -16,14 +16,50 @@ Cuatro sprites exteriores independientes de viviendas volcánicas aprobadas para
 
 ## Aldeanos de roca volcánica
 
-Cuatro NPCs pacíficos: anciano, artesana, constructor y joven explorador; aparecen junto a las cuatro casas. Cada uno cuenta con una tira WebP transparente de cuatro fotogramas (frontal, lateral A, espalda y lateral B), escala individual y velocidad de paseo menor que la del jugador. Miran en la dirección del movimiento, alternan los fotogramas de marcha lateral y tienen un pequeño balanceo al caminar verticalmente. No tienen todavía diálogos, colisión con el jugador, botones de interacción ni efectos sobre su progreso.
+Cuatro NPCs pacíficos: anciano, artesana, constructor y joven explorador; aparecen junto a las cuatro casas. Cada uno cuenta con una tira WebP transparente de cuatro fotogramas (frontal, lateral A, espalda y lateral B), escala individual y velocidad de paseo menor que la del jugador. Miran en la dirección del movimiento, alternan los fotogramas de marcha lateral y los pasos frontales y traseros de las tiras de marcha vertical. No tienen todavía diálogos, colisión con el jugador, botones de interacción ni efectos sobre su progreso.
 
-La red de paseo en `FIRE_VILLAGER_NODES` y `FIRE_VILLAGER_EDGES` conecta el poblado con el resto de las plataformas. Los NPCs eligen recorridos y pausas, sin teletransportarse. Se comprueba cada tramo contra la superficie transitable y las casillas de daño existentes; no hay cuadrícula visible. `src/fireLandsVillagers.ts` contiene el controlador y los activos se encuentran en `public/assets/world/fire-lands/villagers/`.
+La red de paseo en `FIRE_VILLAGER_NODES` y `FIRE_VILLAGER_EDGES` conecta el poblado con el resto de las plataformas. Los NPCs eligen recorridos y pausas, sin teletransportarse. Se comprueba cada tramo contra la superficie transitable y las grietas activas; no hay cuadrícula visible. `src/fireLandsVillagers.ts` contiene el controlador y los activos se encuentran en `public/assets/world/fire-lands/villagers/`.
 
 ## Objetos aprobados para el mundo
 
-Catálogo de cinco sprites exteriores (banco de basalto, herrería, vasija, barril y árbol volcánico), con tamaños y huellas básicas en `FIRE_LANDS_PROP_TYPES`. Los WebP transparentes están guardados en `public/assets/world/fire-lands/props/` y se cargan en FireLandsScene. Para ubicarlos, añadir cada instancia a `FIRE_LANDS_PROPS` con tipo y coordenadas de base; la capa de profundidad y las huellas usan la misma autoridad entre pies. **Sin ubicaciones todavía**, a la espera de la decisión de los creadores. El cofre de obsidiana se guarda aparte en `public/assets/world/fire-lands/interiors/obsidian-chest.webp`; no se presenta en el exterior y queda reservado para futuros interiores. Las grietas y su posible objeto de protección todavía no se modifican.
+Catálogo de cinco sprites exteriores (banco de basalto, herrería, vasija, barril y árbol volcánico), con tamaños y huellas básicas en `FIRE_LANDS_PROP_TYPES`. Los WebP transparentes están guardados en `public/assets/world/fire-lands/props/` y se cargan en FireLandsScene. Para ubicarlos, añadir cada instancia a `FIRE_LANDS_PROPS` con tipo y coordenadas de base; la capa de profundidad y las huellas usan la misma autoridad entre pies. Las ubicaciones se distribuyen en poblado, cantera, atalaya y refugio. El cofre de obsidiana se guarda aparte en `public/assets/world/fire-lands/interiors/obsidian-chest.webp`; no se presenta en el exterior y queda reservado para futuros interiores. Se añaden arcenes de basalto y arcones de suministros independientes del cofre de interiores.
 
 ### Marcha vertical de los aldeanos
 
 Se añaden tiras independientes `*-vertical.webp` (tres fotogramas por NPC: paso frontal izquierdo/derecho y paso trasero). La marcha frontal alterna los dos pasos con el fotograma de reposo; la trasera alterna el paso y su reflejo con el reposo trasero. Las extremidades se mueven y los pies se mantienen anclados al suelo, sin balanceo vertical artificial. El movimiento lateral, rutas, tamaños y lógica de juego no cambian.
+
+## La Cámara del Fuego
+
+El exterior es una aventura completa encima del mismo fondo fijo. Flechas
+o cruceta para andar; **Espacio** o el botón táctil de acción para abrir
+suministros, descansar, colocar una loseta o cruzar una entrada. **M** o el
+botón **MAPA** muestra el mapa local con el jugador, arcones sin abrir,
+grietas activas y selladas, el volcán y el portal.
+
+- El primer poblado conserva sus cuatro casas y aldeanos. Se añaden
+  un patio de trabajo, la cantera con talleres, la atalaya y el refugio.
+  Bancos, fraguas, vasijas, barriles, árboles y rocas tienen una huella
+  de paso separada de su imagen; una prueba recorre los 47 tramos de
+  los aldeanos sin chocar con ellas ni con grietas.
+- Los tres arcones de paso tienen **3 + 2 + 2** losetas. Un arcón de
+  reserva junto al portal guarda **1** más. Cada arcón paga una sola vez.
+  Los tres primeros son refugios que restauran energía y registran el
+  punto de recuperación; la reserva no es un refugio.
+- Hay siete focos de calor trazados sobre grietas visibles. Cada uno
+  quita 10 puntos mientras se pisa, con un intervalo mínimo de 850 ms.
+  El rombo de daño coincide con la huella de la loseta. Una loseta
+  protege solo ese foco; no agrega terreno transitable ni cambia el fondo.
+  Se descuenta una unidad en el momento de colocarla y nunca se recoge.
+- La puerta de la Cámara del Fuego, en el volcán del noroeste, pide los
+  siete sellos en cualquier orden. Sin losetas no hay gasto. Si se agota
+  la energía, el jugador vuelve al refugio conocido o al punto de inicio,
+  manteniendo inventario, arcones abiertos y sellos. El progreso se conserva
+  al salir y volver al exterior en la misma aventura; no se guarda tras
+  recargar el navegador. Elegir personaje en una nueva partida lo reinicia.
+- Tras recuperar el fragmento, el portal del noreste permite continuar
+  hacia el mapa del Desierto.
+
+Datos de diseño y reglas puras en `src/fireLandsAdventure.ts`; escena en
+`src/scenes/FireLandsScene.ts`. Verificación:
+`node scripts/test-fire-lands-navigation.mjs` y
+`node scripts/test-fire-lands-adventure.mjs`.

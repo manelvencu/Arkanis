@@ -1,0 +1,127 @@
+# Guía de desarrollo de Las Tierras de Arkanis
+
+Esta guía es el relevo técnico vigente para continuar el juego. Para jugar o consultar el estado de cada mundo, empieza por el [índice](00-indice-y-estado-actual.md).
+
+## Arranque y estructura
+
+El juego es una aplicación estática: **Phaser 4.2.1, TypeScript y Vite**, sin servidor de partida ni base de datos. El flujo de CI usa **Node.js 24**. El lienzo WebGL es de 1920 × 1080 y se adapta a la ventana con `FIT`. Muchas escenas trabajan a 960 × 540 lógicos y cámara ×2, con límites propios del mundo. Las coordenadas de navegación, física, texturas y HUD **no** son intercambiables.
+
+| Ruta | Contenido actual |
+| --- | --- |
+| `src/main.ts` | Arranque, registro de escenas y orden de instalación de refinamientos. |
+| `src/scenes/` | Escenas Phaser. Reciben `{ characterId }` y, cuando hace falta, datos explícitos de retorno o destino. |
+| `src/*Refinement.ts` | Correcciones históricas que se instalan al arrancar. Si una escena no se comporta como su clase base, revisa qué refinamientos modifica `main.ts`; no añadas un segundo parche sin identificar el primero. |
+| `src/gameData.ts`, `src/characterAssets.ts` | IDs de personajes, catálogo de recursos y escala visual. |
+| `src/playableSceneUi.ts` | HUD compartido: nombre, energía, monedas, avisos, menú, cruceta y acción; la cámara fija ignora el mundo. El volcán tiene interfaz lateral propia. |
+| `src/villageProgress.ts`, `src/trainingProgress.ts` | Estado mutable de aventura y persistencia limitada a cofres de entrenamiento. |
+| `src/jewelHolder.ts` | Selección de la textura del portador según los fragmentos efectivamente obtenidos. |
+| `src/*WalkableGrid*.ts`, `src/*CollisionMap*.ts` | Modelos de navegación y colisión de las escenas de rejilla. |
+| `src/fireLandsNavigation.ts`, `src/fireLandsAdventure.ts` | Geometría y reglas del exterior de Fuego; el arte base no contiene lógica. |
+| `src/fireVolcanoCourse.ts` | Geometría, física y reglas deterministas del tramo lateral de Fuego. |
+| `public/assets/` | Arte, fuentes, mapas y texturas servidos con rutas relativas. `vite.config.ts` mantiene `base: './'` para no romper Pages bajo `/Arkanis/`. IM Fell English se sirve localmente con su licencia SIL OFL 1.1; no depende del CDN externo de fuentes. |
+| `scripts/`, `.github/workflows/` | Exportaciones, pruebas, troceado de láminas de interiores y despliegue. |
+
+### Escenas y contratos
+
+- **Inicio:** `IntroScene → CharacterSelectScene → TrainingScene`. La selección abre una aventura nueva. El entrenamiento conserva su escena mientras visitas `CabinOneScene`, `CabinTwoScene` y `CabinThreeScene`; energía y monedas pasan al mundo por Registry y el puente de progreso.
+- **Aldea:** `WorldMapScene → AldeaScene`, con `VillageCabinScene` para monedas, vino y bendición; `ChurchInteriorScene` para el sacerdote y el portador. El regreso vuelve por la entrada correspondiente. El mapa admite transiciones por destino (`aldea`, `fire`, `desert`), evitando repetir la secuencia completa de introducción.
+- **Fuego:** `FireLandsScene → FireVolcanoScene → FireJewelRevealScene → FireLandsScene`. El retorno del interior usa `returnFromVolcano: true`, no la entrada inicial. Una vez conseguido el fragmento, el portal del noreste en el exterior lleva al mapa con `startAtMap: true, destination: 'desert'`.
+- **Desierto:** `DesertScene` duerme al abrir `TempleScene`, `DesertMarketScene` o `MazeScene`. Templo y tienda vuelven al exterior; el laberinto entrega el fragmento a través de `DesertJewelRevealScene` y su salida lleva a `EmeraldSeaScene`. El Mar Esmeralda es un prototipo, no una continuación terminada.
+- **Superposiciones:** `JewelInventoryScene` pausa y reanuda el mundo de origen. `DevMenuScene` ofrece accesos de prueba sin simular el flujo normal. `GameOverScene` general vuelve al entrenamiento; en Fuego se priorizan refugios o puestos seguros propios.
+
+### Reglas que hay que mantener
+
+1. **Los pies deciden dónde se puede caminar.** En navegación cenital, parte de superficies autorizadas y descuenta huellas de edificios/rocas. Una textura alta puede tapar al personaje cuando pasa detrás; su tejado no debe contar como colisión. Ordena la profundidad por el punto de contacto con el suelo. La rejilla es herramienta de definición cuando aplica, no elemento de la escena final.
+2. **HUD y mundo usan cámaras independientes.** Para elementos creados después del HUD, usa `ignoreWorldObject` en los que pertenecen al mundo y `showOnUiCamera` en indicadores de pantalla. No conviertas una etiqueta fija en un objeto del mapa. Una entrada debe conservar tamaño, orientación y progreso en el retorno.
+3. **La habilidad no cambia con el personaje.** Las diferencias visuales no cambian velocidad, alcance o cuadro de colisión. Al añadir una escena, conserva `characterId`, carga el catálogo común y usa claves de textura y de animación que no reutilicen por error las imágenes del jugador anterior.
+4. Si una acción depende de una tecla mantenida, distingue pulsación única (`JustDown`) de movimiento continuo. Los listeners añadidos a teclado o juego deben retirarse al cerrar o reiniciar la escena. Revisa también la alternativa táctil para las acciones nuevas.
+5. El **estado de aventura** es la fuente de verdad para energía, monedas y fragmentos. Registry puede transportar datos de interfaz entre escenas, pero no debe sobrescribir el progreso con una copia antigua.
+
+## Personajes y arte
+
+| ID | Identidad visual | Convención |
+| --- | --- | --- |
+| `tiana`, `lupe` | Mantienen vestuario, paleta y proporciones del arte original. | Los PNG de marcha cenital existentes se conservan. |
+| `manel` | Adulto, camiseta negra de manga corta, gorra de camuflaje, vaqueros largos, cinturón de excursionista, mochila con linterna colgante y botas verde oscuro. | Fotogramas cenitales WebP; independiente del retrato de selección. |
+| `cintia` | Adulta, rubio oscuro, camiseta blanca de manga corta, vaquero corto, botas negras, pañuelo rojo y sombrero negro. | Fotogramas cenitales WebP; independiente del retrato de selección. |
+
+Los recursos se agrupan en `public/assets/characters/<id>/`. El arte cenital está en `walk-down/`, `walk-up/` y `walk-right/`. Cada dirección tiene reposo y las dos fases de zancada; la izquierda refleja la derecha con `flipX`. Intercala el reposo como postura de paso cuando corresponda para que **se muevan brazos y piernas**, no solo el centro del dibujo. Normaliza el lienzo y alinea la base antes de cortar filas o animaciones. La resolución del archivo no decide el tamaño del cuerpo físico.
+
+Las escenas nuevas cargan los fotogramas cenitales con `getCharacterAssets(id)`. Para una escena lateral usa `getCharacterPlatformAssets(id)` y los assets `platform/`: `side`, `side1`, `side2`, `jump-rise`, `jump-fall`, `push-01`, `push-02`. Mantén las proporciones, accesorios y colores entre poses; en el interior del volcán el anclaje común de pies es el **94 % del alto** del lienzo. Los retratos originales se resuelven desde `src/assets/portraits.ts`; los adultos usan `public/assets/characters/<id>/portrait.webp`. Antes de dar por buena una lámina, comprueba el canal alfa real y mira las poses al tamaño de juego, no solo el PNG ampliado.
+
+## Progreso, guardado y portador
+
+| Qué | Fuente | Cuándo se conserva |
+| --- | --- | --- |
+| Cofres leídos del entrenamiento | `trainingProgress.ts`: clave `arkanis.training.progress` en `localStorage`. | Sobrevive a la recarga si el navegador permite almacenamiento. No es un archivo de partida completo. |
+| Vasijas, monedas y energía de la visita al entrenamiento | Instancia de `TrainingScene`. | Mientras se pausa o duerme la escena; no prometen persistencia tras recargar. |
+| Energía, monedas compartidas, objetos del Desierto, portador y fragmentos | `villageProgress.ts`; algunas cifras se reflejan en Phaser Registry. | Dentro de la aventura en memoria. Elegir personaje para empezar una nueva aventura reinicia ese estado. |
+| Arcones abiertos, losetas disponibles, grietas selladas y puesto seguro | Estado `FireAdventureProgress` en Registry bajo `arkanis.fireLands.<id>`. | Visitas exterior/interior y recuperación dentro de la partida. Se elimina el registro correspondiente al iniciar una aventura nueva con ese personaje. |
+| Refugios, protección y bloque empujable del volcán | Estado de `FireVolcanoScene` y `fireVolcanoCourse.ts`. | Dentro del intento en el volcán; salir y volver inicia otro intento. |
+
+En La Aldea, el sacerdote entrega el portador. Los fragmentos se conceden **una vez** por aventura; el fuego y el desierto ocupan sectores diferentes. No habilites una salida solo por mostrar una imagen de recompensa: la condición debe leer el logro real. La interfaz del portador admite vacío, fuego, desierto o ambos sin rellenar piezas no obtenidas. Los demás cuadros de ensamblaje del directorio `story/` son arte preparado, no progreso activado.
+
+## Tierras del Fuego: qué tocar y dónde
+
+### Exterior
+
+Mapa fijo de 4096 × 3072 píxeles. La geometría está definida sobre la misma ilustración a **1400 × 1050** y se escala al mundo. Consulta [navegación](fire-lands-navigation.md) y no edites el fondo para mover una casa o grieta. El primer poblado mantiene las cuatro viviendas aprobadas. Los elementos con huella sólida bloquean solo su base real. Los cuatro aldeanos pasean sin impedir al jugador el paso; la malla de rutas debe evitar huellas y riesgos, incluso tras añadir una vasija o árbol.
+
+`FIRE_FISSURES` declara las **siete** grietas activas y sus huellas; otras vetas visibles forman parte de la ilustración, no son daño por sí mismas. `FIRE_CACHES` declara los alijos: tres losetas en el poblado, dos en la zona minera, dos en la atalaya y una de reserva cerca del portal. Siete bastan para la entrada del volcán. La reserva no es necesaria ni está detrás de la puerta del reto.
+
+Abre un arcón una sola vez para recibir su contenido. Si pulsas Espacio cerca de una grieta activa con losetas disponibles, queda superpuesto un sprite de escarcha en esa grieta, se descuenta una unidad y la zona deja de dañar. La loseta **no se recoge ni se reutiliza** y no amplía la zona de paso sobre precipicios. Un puesto seguro permite reponer energía; caer por daño no deshace los arcones abiertos, inventario ni losetas puestas. El mapa general distingue activos, sellados y arcones. Suelta y vuelve a pulsar la acción para cada colocación; quedarse encima de una grieta no debe consumir recursos automáticamente.
+
+### La Fragua del Volcán
+
+Nivel lateral con cámara de avance. Llega al interior desde el volcán del noroeste después de sellar las siete grietas. Las columnas de lava **avisan antes de disparar**; algunas salen desde el suelo y otras caen del techo. Hay tramos de salto y un bloque que se empuja sobre una placa para abrir una reja. La protección y los refugios están separados de la energía del exterior. Al caer en lava o agotar la protección, el intento retoma el último refugio; el progreso exterior no se pierde. Acercarse al fragmento tras superar la reja concede el logro y muestra la cinemática. Escape o el botón de retorno permiten abandonar el interior sin concederlo.
+
+Ajusta huecos, apoyos, márgenes de salto, puntos de control, placa o surtidores en `fireVolcanoCourse.ts`. Cambia el dibujo y textos en `FireVolcanoScene.ts`. Si cambias alturas o saltos, prueba el recorrido entero tanto en teclado como con el mando táctil en pantalla antes de publicar.
+
+## Comprobaciones antes de publicar
+
+Desde la raíz, con Node.js 24:
+
+```sh
+npm install
+npm test
+npm run build
+# Pruebas individuales (equivalentes a npm test):
+node scripts/test-character-assets.mjs
+node scripts/test-fire-lands-navigation.mjs
+node scripts/test-fire-lands-adventure.mjs
+node scripts/test-fire-volcano.mjs
+node scripts/test-fire-jewel-progress.mjs
+npm run dev
+```
+
+`npm run build` ejecuta TypeScript sin emitir y construye `dist/`. `npm run preview` sirve el empaquetado para probar las rutas finales. Para regenerar los planos SVG del laberinto, usa `npm run export:maze`. Las pruebas de modelo no sustituyen una partida en navegador:
+
+- **Inicio:** selección de los cuatro protagonistas; recorrer al menos una escena de entrenamiento e interior sin fotogramas ausentes ni cambio de identidad.
+- **Fuego exterior:** probar entrada, puentes, poblado, alijos, consumo único, persistencia al volver, grieta antes/después, recuperación y portal bloqueado sin fragmento.
+- **Volcán:** probar una caída, un aviso ascendente y otro descendente, el empuje del bloque, reja, último refugio, recompensa y retorno. Confirmar que no se concede el fragmento al salir por Escape.
+- **Historia:** comprobar que el portador muestra solo los fragmentos ganados y que el portal lleva al Desierto. Verificar de nuevo el laberinto después de tocar la joya o los controles compartidos.
+- En navegador: controlar la consola y las peticiones de assets, comprobar HUD y resolución normal y estrecha, y verificar que una pulsación táctil de salto/dirección puede convivir con la otra.
+
+### GitHub Pages
+
+El workflow `.github/workflows/deploy-pages.yml` se ejecuta en cada push a `main` y admite disparo manual. Instala con Node 24, ejecuta `npm test`, compila, sube `dist/` y luego ejecuta un trabajo de Pages distinto. Revisa **build y deploy** de la misma revisión. Después abre [el sitio publicado](https://manelvencu.github.io/Arkanis/), fuerza recarga si procede y valida la pantalla real. El workflow de corte de interiores es independiente y no sustituye al despliegue.
+
+No publiques pruebas sueltas de consola, archivos temporales ni copias completas de las láminas si solo son necesarias las texturas finales. Los asset paths son sensibles a mayúsculas en Pages.
+
+## Antes de añadir el siguiente mundo
+
+1. Define la entrada y la salida con su condición de progreso, y la escena de llegada aunque sea un prototipo reconocido.
+2. Traza primero superficies y obstáculos de la imagen a tamaño real; luego añade decoración, NPC y recompensas. Comprueba el camino legal entre puntos de aparición y objetivos.
+3. Elige un reto propio, marca qué peligros dañan realmente y diseña cómo volverse a levantar sin perder recursos irrecuperables por error.
+4. Conecta el fragmento real al portador y a la narración; no presupongas que se jugó un mundo anterior si existe un atajo para probarlo.
+5. Añade pruebas de lógica, una comprobación en navegador y un documento breve con coordenadas, recursos y decisiones. Actualiza el índice solo después de comprobar el estado real.
+
+## Verificación de la aventura de Fuego (revisión 2026-12-17)
+
+- Cinco suites `npm test` y compilación TypeScript/Vite: correctas. Navegación: 62.050 puntos de muestreo conectados y 47 tramos seguros de patrulla; los cinco puntos aislados de la malla de muestreo no afectan a las rutas de objetivos verificadas.
+- Navegador Chromium: selección real y animaciones de los dos adultos, marcha en cuatro direcciones, disparo y transición a La Aldea; cambio de identidad sin reutilizar texturas de otro personaje. Las cuatro identidades pasan la validación de 9 fotogramas cenitales y 7 laterales.
+- Exterior: apertura de arcón sin duplicar recursos, daño en grieta y ausencia de daño después del sellado, acción táctil, mapa centrado, siete sellos, entrada y conservación al volver del volcán. La conectividad entre objetivos se verifica aparte por geometría; la comprobación de acciones en navegador coloca al jugador en sus proximidades para aislar cada caso.
+- Volcán: recorrido completo con entradas de control, saltos, empuje hasta la placa y dos refugios sin recibir impactos; controles de toque y avatar de Cintia. Pruebas independientes confirman también caída, impacto de lava y retorno al refugio. El fragmento se concede una sola vez.
+- Portador: cinemática real, variante del fuego 1/8, retorno al exterior y visualización del portador desde el HUD; el desierto se registra aparte.
+
+La validación familiar del ritmo, dificultad y estética no se sustituye por estas pruebas automatizadas. Sigue pendiente diseñar el juego completo de los mundos posteriores al Desierto; tampoco hay todavía un guardado de partida completo tras recargar.

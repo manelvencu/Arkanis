@@ -1,3 +1,4 @@
+import { getCharacterAssets } from '../characterAssets';
 import * as Phaser from 'phaser';
 import { characters, type CharacterId } from '../gameData';
 import { createPlayableUi, preloadPlayableUiAssets, type PlayableUiController } from '../playableSceneUi';
@@ -35,31 +36,6 @@ const PLAYER_FOOT_POINT: FootprintDefinition = {
   height: 0,
   offsetY: 25
 };
-
-const CHARACTER_ASSETS = {
-  tiana: {
-    down: './assets/characters/tiana/walk-down/tiana-idle-down.png',
-    down1: './assets/characters/tiana/walk-down/tiana-walk-down-01.png',
-    down2: './assets/characters/tiana/walk-down/tiana-walk-down-02.png',
-    side: './assets/characters/tiana/walk-right/tiana-idle-right.png',
-    side1: './assets/characters/tiana/walk-right/tiana-walk-right-01.png',
-    side2: './assets/characters/tiana/walk-right/tiana-walk-right-02.png',
-    up: './assets/characters/tiana/walk-up/tiana-idle-up.png',
-    up1: './assets/characters/tiana/walk-up/tiana-walk-up-01.png',
-    up2: './assets/characters/tiana/walk-up/tiana-walk-up-02.png'
-  },
-  lupe: {
-    down: './assets/characters/lupe/walk-down/lupe-idle-down.png',
-    down1: './assets/characters/lupe/walk-down/lupe-walk-down-01.png',
-    down2: './assets/characters/lupe/walk-down/lupe-walk-down-02.png',
-    side: './assets/characters/lupe/walk-right/lupe-idle-right.png',
-    side1: './assets/characters/lupe/walk-right/lupe-walk-right-01.png',
-    side2: './assets/characters/lupe/walk-right/lupe-walk-right-02.png',
-    up: './assets/characters/lupe/walk-up/lupe-idle-up.png',
-    up1: './assets/characters/lupe/walk-up/lupe-walk-up-01.png',
-    up2: './assets/characters/lupe/walk-up/lupe-walk-up-02.png'
-  }
-} as const;
 
 export class VillageCabinScene extends Phaser.Scene {
   private characterId: CharacterId = 'tiana';
@@ -107,8 +83,8 @@ export class VillageCabinScene extends Phaser.Scene {
     this.load.image('village-cabin-boy', './assets/characters/npcs/npc-boy-explorer-idle-down.png');
     this.load.image('village-cabin-girl', './assets/characters/npcs/npc-girl-braids-idle-down.png');
 
-    const character = this.characterId === 'lupe' ? 'lupe' : 'tiana';
-    Object.entries(CHARACTER_ASSETS[character]).forEach(([key, path]) => {
+    const character = this.characterId;
+    Object.entries(getCharacterAssets(character)).forEach(([key, path]) => {
       this.load.image(`village-cabin-${character}-${key}`, path);
     });
   }
@@ -128,7 +104,7 @@ export class VillageCabinScene extends Phaser.Scene {
       .setDepth(0);
 
     this.createPlayerAnimations();
-    const character = this.characterId === 'lupe' ? 'lupe' : 'tiana';
+    const character = this.characterId;
     this.player = this.physics.add.sprite(DOOR_X, 454, `village-cabin-${character}-up`);
     this.player.setDisplaySize(PLAYER_SIZE, PLAYER_SIZE).setDepth(30).setCollideWorldBounds(true);
     (this.player.body as Phaser.Physics.Arcade.Body).setSize(30, 28).setOffset(19, 38);
@@ -383,7 +359,7 @@ export class VillageCabinScene extends Phaser.Scene {
   }
 
   private createPlayerAnimations(): void {
-    const character = this.characterId === 'lupe' ? 'lupe' : 'tiana';
+    const character = this.characterId;
     const create = (direction: Facing, frames: string[], frameRate: number): void => {
       const key = `village-cabin-${character}-walk-${direction}`;
       if (this.anims.exists(key)) this.anims.remove(key);

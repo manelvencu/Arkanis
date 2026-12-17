@@ -134,14 +134,14 @@ function createNpcAnimations(scene: AldeaRuntime): void {
 }
 
 function createPlayerSideAnimation(scene: AldeaRuntime): void {
-  if (scene.anims.exists('aldea-walk-side')) scene.anims.remove('aldea-walk-side');
+  if (scene.anims.exists(`aldea-walk-${scene.characterId}-side`)) scene.anims.remove(`aldea-walk-${scene.characterId}-side`);
   scene.anims.create({
-    key: 'aldea-walk-side',
+    key: `aldea-walk-${scene.characterId}-side`,
     frames: [
-      { key: 'aldea-player-side1' },
-      { key: 'aldea-player-side' },
-      { key: 'aldea-player-side2' },
-      { key: 'aldea-player-side' }
+      { key: `aldea-player-${scene.characterId}-side1` },
+      { key: `aldea-player-${scene.characterId}-side` },
+      { key: `aldea-player-${scene.characterId}-side2` },
+      { key: `aldea-player-${scene.characterId}-side` }
     ],
     frameRate: 8,
     repeat: -1

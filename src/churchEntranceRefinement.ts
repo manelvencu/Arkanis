@@ -157,7 +157,7 @@ export function installChurchEntranceRefinement(): void {
     if (this.__returningFromChurch) {
       this.player.setPosition(CHURCH_RETURN.x, CHURCH_RETURN.y);
       this.player.anims.stop();
-      this.player.setTexture('aldea-player-down');
+      this.player.setTexture(`aldea-player-${this.characterId}-down`);
       this.player.setFlipX(false);
       this.facing = 'down';
       this.direction.set(0, 1);

@@ -63,3 +63,12 @@ Este criterio es obligatorio para todos los personajes jugables.
 ## Paridad jugable
 
 Mientras no se defina expresamente una habilidad propia de un personaje, todos los protagonistas comparten velocidad, controles, física, recogida de objetos, daño y sistema de disparo. La identidad de cada personaje cambia visualmente, no las reglas básicas de movimiento.
+
+## Familia jugable y reto de plataformas
+
+- **Manel:** gorra de camuflaje, camiseta negra, vaqueros largos, cinturón y mochila de excursión, linterna visible y botas verde oscuro.
+- **Cintia:** cabello rubio oscuro, sombrero negro, camiseta blanca, pañuelo rojo, pantalón corto vaquero y botas negras.
+- Los dos adultos tienen retrato extraído de su propio sprite y ciclos cenitales completos de dos zancadas por dirección. Su cuerpo físico en entrenamiento conserva los 36×28 px de Lupe y Tiana.
+- El módulo `src/characterAssets.ts` centraliza rutas. Las escenas incluyen el identificador de personaje en las claves de textura y animación, de modo que elegir otra persona no reutiliza por error los gráficos de la anterior.
+- El reto del volcán utiliza láminas individuales WebP RGBA de 384×384 px, con los pies a un 94 % del lienzo. Reutiliza el arte lateral original de Tiana y Lupe; las nuevas poses son subida/bajada de salto y dos fases de empuje. Cambia la pose, no el tamaño del lienzo ni la colisión del personaje.
+- Verificación de recursos: `node scripts/test-character-assets.mjs`.

@@ -1,3 +1,4 @@
+import { getCharacterAssets } from '../characterAssets';
 import * as Phaser from 'phaser';
 import { characters, type CharacterId } from '../gameData';
 import {
@@ -315,31 +316,6 @@ const SCORPION_DAMAGE = 20;
 const REGISTRY_ENERGY_KEY = 'arkanis.player.energy';
 const REGISTRY_COINS_KEY = 'arkanis.player.coins';
 
-const CHARACTER_ASSETS = {
-  tiana: {
-    down: './assets/characters/tiana/walk-down/tiana-idle-down.png',
-    down1: './assets/characters/tiana/walk-down/tiana-walk-down-01.png',
-    down2: './assets/characters/tiana/walk-down/tiana-walk-down-02.png',
-    side: './assets/characters/tiana/walk-right/tiana-idle-right.png',
-    side1: './assets/characters/tiana/walk-right/tiana-walk-right-01.png',
-    side2: './assets/characters/tiana/walk-right/tiana-walk-right-02.png',
-    up: './assets/characters/tiana/walk-up/tiana-idle-up.png',
-    up1: './assets/characters/tiana/walk-up/tiana-walk-up-01.png',
-    up2: './assets/characters/tiana/walk-up/tiana-walk-up-02.png'
-  },
-  lupe: {
-    down: './assets/characters/lupe/walk-down/lupe-idle-down.png',
-    down1: './assets/characters/lupe/walk-down/lupe-walk-down-01.png',
-    down2: './assets/characters/lupe/walk-down/lupe-walk-down-02.png',
-    side: './assets/characters/lupe/walk-right/lupe-idle-right.png',
-    side1: './assets/characters/lupe/walk-right/lupe-walk-right-01.png',
-    side2: './assets/characters/lupe/walk-right/lupe-walk-right-02.png',
-    up: './assets/characters/lupe/walk-up/lupe-idle-up.png',
-    up1: './assets/characters/lupe/walk-up/lupe-walk-up-01.png',
-    up2: './assets/characters/lupe/walk-up/lupe-walk-up-02.png'
-  }
-} as const;
-
 /**
  * El Desierto de Mil Soles.
  *
@@ -427,9 +403,8 @@ export class DesertScene extends Phaser.Scene {
 
     preloadPlayableUiAssets(this);
 
-    const characterKey = this.characterId === 'lupe' ? 'lupe' : 'tiana';
-    Object.entries(CHARACTER_ASSETS[characterKey]).forEach(([key, path]) => {
-      this.load.image(`desert-player-${key}`, path);
+    Object.entries(getCharacterAssets(this.characterId)).forEach(([key, path]) => {
+      this.load.image(`desert-player-${this.characterId}-${key}`, path);
     });
   }
 
@@ -508,11 +483,11 @@ export class DesertScene extends Phaser.Scene {
         this.player.setFlipX(false);
       }
 
-      this.player.anims.play(`desert-walk-${this.facing}`, true);
+      this.player.anims.play(`desert-walk-${this.characterId}-${this.facing}`, true);
     } else {
       this.player.anims.stop();
       const idleKey = this.facing === 'side' ? 'side' : this.facing;
-      this.player.setTexture(`desert-player-${idleKey}`);
+      this.player.setTexture(`desert-player-${this.characterId}-${idleKey}`);
     }
 
     this.applyTempleStairsScale();
@@ -574,7 +549,7 @@ export class DesertScene extends Phaser.Scene {
     this.facing = 'down';
     this.direction.set(0, 1);
     this.player.setFlipX(false);
-    this.player.setTexture('desert-player-down');
+    this.player.setTexture(`desert-player-${this.characterId}-down`);
     this.transitioningToInterior = false;
     this.updateWorldDepths();
   }
@@ -591,7 +566,7 @@ export class DesertScene extends Phaser.Scene {
     this.facing = 'side';
     this.direction.set(-1, 0);
     this.player.setFlipX(true);
-    this.player.setTexture('desert-player-side');
+    this.player.setTexture(`desert-player-${this.characterId}-side`);
     this.transitioningToInterior = false;
 
     const progress = getVillageProgress();
@@ -614,7 +589,7 @@ export class DesertScene extends Phaser.Scene {
     this.facing = 'side';
     this.direction.set(-1, 0);
     this.player.setFlipX(true);
-    this.player.setTexture('desert-player-side');
+    this.player.setTexture(`desert-player-${this.characterId}-side`);
     this.transitioningToInterior = false;
     this.updateWorldDepths();
   }
@@ -1012,7 +987,7 @@ export class DesertScene extends Phaser.Scene {
 
   private createPlayer(): void {
     const makeAnimation = (key: Facing, frames: string[]): void => {
-      const animationKey = `desert-walk-${key}`;
+      const animationKey = `desert-walk-${this.characterId}-${key}`;
       if (this.anims.exists(animationKey)) return;
 
       this.anims.create({
@@ -1023,19 +998,19 @@ export class DesertScene extends Phaser.Scene {
       });
     };
 
-    makeAnimation('down', ['desert-player-down1', 'desert-player-down2']);
+    makeAnimation('down', [`desert-player-${this.characterId}-down1`, `desert-player-${this.characterId}-down2`]);
     makeAnimation('side', [
-      'desert-player-side1',
-      'desert-player-side',
-      'desert-player-side2',
-      'desert-player-side'
+      `desert-player-${this.characterId}-side1`,
+      `desert-player-${this.characterId}-side`,
+      `desert-player-${this.characterId}-side2`,
+      `desert-player-${this.characterId}-side`
     ]);
-    makeAnimation('up', ['desert-player-up1', 'desert-player-up2']);
+    makeAnimation('up', [`desert-player-${this.characterId}-up1`, `desert-player-${this.characterId}-up2`]);
 
     this.player = this.physics.add.sprite(
       PLAYER_START.x,
       PLAYER_START.y,
-      'desert-player-side'
+      `desert-player-${this.characterId}-side`
     );
 
     this.player

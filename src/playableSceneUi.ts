@@ -1,6 +1,8 @@
 import * as Phaser from 'phaser';
 import { DEV_MODE } from './devMode';
 import type { CharacterId } from './gameData';
+import { getCollectedFragmentCount, getVillageProgress } from './villageProgress';
+import { jewelHolderTexture, preloadJewelHolderAssets } from './jewelHolder';
 
 const HD_SCALE = 2;
 const LOGICAL_WIDTH = 960;
@@ -54,6 +56,7 @@ function fitEnergySprite(image: Phaser.GameObjects.Image): void {
 }
 
 export function preloadPlayableUiAssets(scene: Phaser.Scene): void {
+  preloadJewelHolderAssets(scene);
   scene.load.image('playable-hudFrame', './assets/environment/hud-frame.png');
   ENERGY_LEVELS.forEach((level) => {
     scene.load.image(
@@ -168,6 +171,33 @@ export function createPlayableUi(
       sourceSceneKey: scene.scene.key,
       characterId
     });
+  });
+
+  const jewelAvailable = () => getVillageProgress().fragmentHolderReceived || getCollectedFragmentCount() > 0;
+  const jewelIcon = remember(scene.add.image(1774, 176, jewelHolderTexture())
+    .setDisplaySize(64, 64).setScrollFactor(0).setDepth(1100)
+    .setInteractive({ useHandCursor: true }));
+  const jewelCount = remember(scene.add.text(1811, 176, '', {
+    fontFamily: 'Georgia, serif', fontSize: '25px', color: '#ffde8a',
+    backgroundColor: '#241a15', padding: { left: 7, right: 7, top: 4, bottom: 4 }
+  }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(1101));
+  const refreshJewel = () => {
+    const visible = jewelAvailable();
+    jewelIcon.setVisible(visible).setTexture(jewelHolderTexture()).setDisplaySize(64,64);
+    jewelCount.setVisible(visible).setText(`${getCollectedFragmentCount()}/8`);
+  };
+  refreshJewel();
+  const openJewel = () => {
+    if (!jewelAvailable() || !scene.scene.isActive() || scene.scene.isActive('JewelInventoryScene')) return;
+    scene.scene.launch('JewelInventoryScene', { sourceSceneKey: scene.scene.key });
+    scene.scene.pause();
+  };
+  jewelIcon.on('pointerdown', openJewel);
+  scene.input.keyboard?.on('keydown-J', openJewel);
+  scene.events.on(Phaser.Scenes.Events.RESUME, refreshJewel);
+  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+    scene.input.keyboard?.off('keydown-J', openJewel);
+    scene.events.off(Phaser.Scenes.Events.RESUME, refreshJewel);
   });
 
   const directions: Array<{ direction: TouchDirection; label: string; x: number; y: number }> = [

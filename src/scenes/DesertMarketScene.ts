@@ -1,3 +1,4 @@
+import { getCharacterAssets } from '../characterAssets';
 import * as Phaser from 'phaser';
 import { characters, type CharacterId } from '../gameData';
 import {
@@ -23,11 +24,6 @@ const PLAYER_X = 286;
 const PLAYER_Y = 514;
 const PLAYER_SIZE = 136;
 
-const CHARACTER_ASSETS = {
-  tiana: './assets/characters/tiana/walk-right/tiana-idle-right.png',
-  lupe: './assets/characters/lupe/walk-right/lupe-idle-right.png'
-} as const;
-
 export class DesertMarketScene extends Phaser.Scene {
   private characterId: CharacterId = 'tiana';
   private player!: Phaser.GameObjects.Image;
@@ -50,8 +46,8 @@ export class DesertMarketScene extends Phaser.Scene {
     );
 
     this.load.image(
-      'desert-market-player',
-      CHARACTER_ASSETS[this.characterId === 'lupe' ? 'lupe' : 'tiana']
+      `desert-market-player-${this.characterId}`,
+      getCharacterAssets(this.characterId).side
     );
 
     preloadPlayableUiAssets(this);
@@ -65,7 +61,7 @@ export class DesertMarketScene extends Phaser.Scene {
       .setDisplaySize(WORLD_WIDTH, WORLD_HEIGHT)
       .setDepth(0);
 
-    this.player = this.add.image(PLAYER_X, PLAYER_Y, 'desert-market-player')
+    this.player = this.add.image(PLAYER_X, PLAYER_Y, `desert-market-player-${this.characterId}`)
       .setDisplaySize(PLAYER_SIZE, PLAYER_SIZE)
       .setDepth(PLAYER_Y + 20);
 

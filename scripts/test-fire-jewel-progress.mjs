@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import { getVillageProgress, resetVillageProgress, obtainFireFragment, obtainDesertFragment,
+  getCollectedFragmentCount, grantFragmentHolderFromPriest, setVillageEnergy } from '../src/villageProgress.ts';
+resetVillageProgress();
+assert.equal(getCollectedFragmentCount(),0);
+assert.equal(grantFragmentHolderFromPriest(),true);
+assert.equal(grantFragmentHolderFromPriest(),false);
+setVillageEnergy(82);
+assert.equal(obtainFireFragment(),true);
+assert.equal(obtainFireFragment(),false);
+assert.equal(getVillageProgress().energy,82);
+assert.equal(getVillageProgress().fireFragmentObtained,true);
+assert.equal(getVillageProgress().desertFragmentObtained,false);
+assert.equal(getCollectedFragmentCount(),1);
+assert.equal(obtainDesertFragment(),true);
+assert.equal(obtainDesertFragment(),false);
+assert.equal(getCollectedFragmentCount(),2);
+resetVillageProgress();
+assert.equal(getCollectedFragmentCount(),0);
+assert.equal(getVillageProgress().energy,100);
+assert.equal(getVillageProgress().fragmentHolderReceived,false);
+assert.equal(obtainDesertFragment(),true);
+assert.equal(getVillageProgress().fireFragmentObtained,false);
+assert.equal(getCollectedFragmentCount(),1);
+console.log('Jewel progress: fire/desert independent, idempotent, new game reset, energy preserved.');
