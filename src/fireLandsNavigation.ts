@@ -95,11 +95,18 @@ export const FIRE_VILLAGER_NODES = {
  a:[380,655],b:[535,647],c:[430,750],d:[565,740],west:[360,700],hub:[465,673],north:[465,615],south:[485,740],east:[600,675],leftBridge:[333,720],leftBridge2:[280,746],entry:[235,772],entryPath:[180,779],
  rightBridge:[650,683],rightBridge2:[720,713],rightBridge3:[790,744],southeastWest:[850,762],southeast:[1000,790],southeastNorth:[1028,650],eastBridge:[1047,585],eastBridge2:[1055,540],eastIsland:[1055,520],eastVillage:[1180,510],eastIslandLeft:[1005,475],centerBridge:[972,435],centerBridge2:[900,399],centerBridge3:[841,374],center:[725,345],
  nwBridge:[600,279],nwBridge2:[540,255],nwBridge3:[485,238],volcanoUpper:[440,270],volcano:[288,305],
- neBridge:[843,302],neLanding:[815,316],neJoin:[844,312],neBridge2:[975,263],neBridge3:[1105,231],portalApproach:[1160,248],portal:[1215,205]
+ neBridge:[843,302],neLanding:[815,316],neJoin:[844,312],neBridge2:[975,263],neBridge3:[1105,231],portalApproach:[1160,248],portal:[1215,205],southwestCorner:[385,746],westPath:[370,719],northPath:[490,647]
 } as const;
 
 export type FireVillagerNode = keyof typeof FIRE_VILLAGER_NODES;
 export const FIRE_VILLAGER_EDGES: readonly (readonly [FireVillagerNode, FireVillagerNode])[] = [
+  ["b", "east"],
+  ["b", "northPath"],
+  ["northPath", "north"],
+  ["c", "southwestCorner"],
+  ["southwestCorner", "westPath"],
+  ["westPath", "west"],
+  ["d", "c"],
   ["a", "west"],
   ["a", "hub"],
   ["b", "hub"],
