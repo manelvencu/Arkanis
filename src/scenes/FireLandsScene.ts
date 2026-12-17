@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
 import { characters, type CharacterId } from '../gameData';
 import { getVillageProgress, setVillageEnergy } from '../villageProgress';
-import { isFireLandsWalkable } from '../fireLandsNavigation';
+import { isFireLandsWalkable, FIRE_LANDS_HOUSES, FIRE_LANDS_ART_SCALE } from '../fireLandsNavigation';
 import { createPlayableUi, preloadPlayableUiAssets, type PlayableUiController } from '../playableSceneUi';
 
 interface FireLandsSceneData {
@@ -104,6 +104,9 @@ export class FireLandsScene extends Phaser.Scene {
 
   preload(): void {
     this.load.image(BACKGROUND_TEXTURE_KEY, './assets/world/fire-lands-world-01.webp');
+    for (const house of FIRE_LANDS_HOUSES) {
+      this.load.image(`fire-house-${house.id}`, `./assets/world/fire-lands/houses/${house.id}.webp`);
+    }
     preloadPlayableUiAssets(this);
     const characterKey = this.characterId === 'lupe' ? 'lupe' : 'tiana';
     Object.entries(CHARACTER_ASSETS[characterKey]).forEach(([key, path]) => {
@@ -121,6 +124,14 @@ export class FireLandsScene extends Phaser.Scene {
     this.add.image(WORLD_WIDTH / 2, WORLD_HEIGHT / 2, BACKGROUND_TEXTURE_KEY)
       .setDisplaySize(WORLD_WIDTH, WORLD_HEIGHT)
       .setDepth(0);
+    for (const house of FIRE_LANDS_HOUSES) {
+      const x = house.x * FIRE_LANDS_ART_SCALE;
+      const y = house.y * FIRE_LANDS_ART_SCALE;
+      this.add.image(x, y, `fire-house-${house.id}`)
+        .setOrigin(0.5, 1)
+        .setDisplaySize(house.width * FIRE_LANDS_ART_SCALE, house.height * FIRE_LANDS_ART_SCALE)
+        .setDepth(y);
+    }
     this.createPlayer();
     this.cursors = this.input.keyboard!.createCursorKeys();
     this.mapKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.M);
