@@ -9,3 +9,7 @@ La ilustración definitiva es `public/assets/world/fire-lands-world-01.webp` (40
 - La capa visual con cuadrícula, coordenadas y colores se elimina de la escena. La tecla M sigue alternando el mapa completo y la cámara de seguimiento. No se toca el arte, el progreso, el HUD común ni la lógica de transición.
 
 Pruebas: `node scripts/test-fire-lands-navigation.mjs` (Node 24) comprueba puntos de paso/obstáculos y la conectividad entre entrada, puentes y portal. `npm run build` comprueba TypeScript y empaquetado. Queda la validación visual/jugable del recorrido por los creadores antes de introducir enemigos y retos.
+
+## Primer poblado de roca
+
+Cuatro sprites exteriores independientes de viviendas volcánicas aprobadas para probar, con transparencia WebP, situados en la plataforma suroeste (la primera al cruzar el puente de entrada). La composición, a escala del personaje de 64 px, deja un espacio central y ambos puentes libres. Las posiciones y huellas están en `FIRE_LANDS_HOUSES` en `src/fireLandsNavigation.ts`; los sprites viven en `public/assets/world/fire-lands/houses/`. Las huellas de las bases bloquean el punto de pies; la profundidad de dibujo se ordena por el borde inferior de cada casa para permitir pasar detrás. Los exteriores no tienen todavía interiores ni interacción con las puertas. No se modifica la ilustración original del mapa.

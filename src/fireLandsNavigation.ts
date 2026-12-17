@@ -1,3 +1,27 @@
+/** Exterior-only houses on the first Fire Lands platform.
+ * Positions and dimensions use the same 1400 × 1050 reference as navigation.
+ * Anchor is the middle of the visible front edge (feet / ground depth).
+ */
+export const FIRE_LANDS_HOUSES = [
+  { id: 'rock-round', x: 380, y: 645, width: 78, height: 68, footprintDepth: 25 },
+  { id: 'basalt-cottage', x: 535, y: 637, width: 79, height: 68, footprintDepth: 26 },
+  { id: 'rock-cave', x: 430, y: 741, width: 80, height: 80, footprintDepth: 28 },
+  { id: 'family-house', x: 565, y: 730, width: 84, height: 79, footprintDepth: 31 }
+] as const;
+
+export const FIRE_LANDS_ART_SCALE = 4096 / 1400;
+
+export function isFireLandsHouseFootprint(referenceX: number, referenceY: number): boolean {
+  return FIRE_LANDS_HOUSES.some(house => {
+    const dx = Math.abs(referenceX - house.x);
+    const dy = house.y - referenceY;
+    if (dy < 0 || dy > house.footprintDepth) return false;
+    // A conservative chamfered footprint follows the lower edge of the art.
+    const inset = Math.max(0, 5 - dy, dy - house.footprintDepth + 5);
+    return dx <= house.width * 0.46 - inset;
+  });
+}
+
 /** Fire Lands walkable surfaces, traced against fire-lands-world-01.webp.
  * Coordinate reference: the unchanged illustration at 1400 × 1050, scaled
  * proportionally to its native world size of 4096 × 3072.
@@ -62,5 +86,6 @@ export function isFireLandsWalkable(x: number, y: number): boolean {
   const rx = x * REFERENCE_WIDTH / FIRE_WORLD_WIDTH;
   const ry = y * REFERENCE_HEIGHT / FIRE_WORLD_HEIGHT;
   return WALKABLE.some(p => insidePolygon(rx, ry, p))
-    && !OBSTACLES.some(p => insidePolygon(rx, ry, p));
+    && !OBSTACLES.some(p => insidePolygon(rx, ry, p))
+    && !isFireLandsHouseFootprint(rx, ry);
 }
