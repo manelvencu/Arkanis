@@ -1,5 +1,6 @@
 import { isFireLandsWalkable as walk, FIRE_LANDS_HOUSES } from '../src/fireLandsNavigation.ts';
 import assert from 'node:assert/strict';
+import { damagingFireFissure, newFireAdventure } from '../src/fireLandsAdventure.ts';
 const w=(x,y)=>walk(x*4096/1400,y*3072/1050);
 const points = [[16.4,738.3,'spawn'],[280,746,'bridge 1'],[460,650,'southwest'],[720,713,'bridge 2'],[1000,790,'southeast'],[1047,585,'bridge 3'],[1180,510,'east'],[900,399,'bridge 4'],[725,345,'center'],[540,254,'bridge 5'],[288,305,'volcano'],[975,263,'bridge 6'],[1220,205,'portal']];
 for(const [x,y,name] of points) assert(w(x,y),name+' not traversable');
@@ -20,8 +21,7 @@ assert(disconnected<10);
 // NPC route graph: each segment must stay on the walkable surface and avoid
 // the authored damage cells, with every node connected to the initial village.
 const {FIRE_VILLAGER_NODES: nodes,FIRE_VILLAGER_EDGES: edges}=await import('../src/fireLandsNavigation.ts');
-const danger=new Set(['21:84','36:66','53:66','36:65','36:64','37:64']);
-for(let r=58;r<=59;r++)for(let c=26;c<=29;c++)danger.add(c+':'+r);
+const coldWorld = newFireAdventure();
 const connected=new Set(['a']);
 for(let i=0;i<edges.length;i++)for(const [a,b] of edges){if(connected.has(a))connected.add(b);if(connected.has(b))connected.add(a);}
 assert.equal(connected.size,Object.keys(nodes).length,'NPC network disconnected');
@@ -30,8 +30,7 @@ for(const [a,b] of edges){
   for(let i=0;i<=n;i++){
     const X=x+(xx-x)*i/n,Y=y+(yy-y)*i/n;
     assert(w(X,Y),a+' -> '+b+' crosses an obstacle at '+X+','+Y);
-    const cell=(Math.floor(X*128/1400)+1)+':'+(Math.floor(Y*96/1050)+1);
-    assert(!danger.has(cell),a+' -> '+b+' crosses dangerous cell '+cell);
+    assert(!damagingFireFissure(coldWorld, X, Y),a+' -> '+b+' crosses an active fissure');
   }
 }
 console.log('Villager patrol paths:',edges.length,'all connected and safe');

@@ -1,29 +1,68 @@
-/** Exterior-only houses on the first Fire Lands platform.
+/** Exterior houses and refuges across the Fire Lands.
  * Positions and dimensions use the same 1400 × 1050 reference as navigation.
  * Anchor is the middle of the visible front edge (feet / ground depth).
  */
-export const FIRE_LANDS_HOUSES = [
-  { id: 'rock-round', x: 380, y: 645, width: 78, height: 68, footprintDepth: 25 },
-  { id: 'basalt-cottage', x: 535, y: 637, width: 79, height: 68, footprintDepth: 26 },
-  { id: 'rock-cave', x: 430, y: 741, width: 80, height: 80, footprintDepth: 28 },
-  { id: 'family-house', x: 548, y: 721, width: 84, height: 79, footprintDepth: 31 }
-] as const;
+type FireHouseKind = 'rock-round' | 'basalt-cottage' | 'rock-cave' | 'family-house';
+export const FIRE_LANDS_HOUSES: readonly {
+  id: string; kind: FireHouseKind; x: number; y: number; width: number; height: number; footprintDepth: number;
+}[] = [
+  { id: 'rock-round', kind: 'rock-round', x: 380, y: 645, width: 78, height: 68, footprintDepth: 25 },
+  { id: 'basalt-cottage', kind: 'basalt-cottage', x: 535, y: 637, width: 79, height: 68, footprintDepth: 26 },
+  { id: 'rock-cave', kind: 'rock-cave', x: 430, y: 741, width: 80, height: 80, footprintDepth: 28 },
+  { id: 'family-house', kind: 'family-house', x: 548, y: 721, width: 84, height: 79, footprintDepth: 31 },
+  // Lower quarry workshops, shelter overlooking the mine, and eastern watch.
+  { id: 'quarry-home', kind: 'basalt-cottage', x: 1084, y: 844, width: 65, height: 57, footprintDepth: 20 },
+  { id: 'quarry-shelter', kind: 'rock-round', x: 1148, y: 776, width: 56, height: 49, footprintDepth: 17 },
+  { id: 'watch-house', kind: 'family-house', x: 1237, y: 522, width: 55, height: 52, footprintDepth: 18 },
+  { id: 'crossroads-refuge', kind: 'rock-cave', x: 705, y: 317, width: 57, height: 56, footprintDepth: 18 }
+];
 
 export const FIRE_LANDS_ART_SCALE = 4096 / 1400;
 
 // Exterior prop catalog. Coordinates and sizes match the same 1400 × 1050
-// reference as houses. Placements remain empty until the creators choose them.
+// reference as houses. Each placed object blocks only its feet-level footprint.
 export const FIRE_LANDS_PROP_TYPES = {
   'basalt-bench': { width: 35, height: 21, footprintWidth: 29, footprintDepth: 10 },
   'forge': { width: 58, height: 55, footprintWidth: 51, footprintDepth: 22 },
   'stone-pot': { width: 12, height: 14, footprintWidth: 10, footprintDepth: 7 },
   'stone-barrel': { width: 14, height: 18, footprintWidth: 12, footprintDepth: 8 },
-  'volcanic-tree': { width: 56, height: 58, footprintWidth: 16, footprintDepth: 13 }
+  'volcanic-tree': { width: 56, height: 58, footprintWidth: 16, footprintDepth: 13 },
+  'basalt-blocks': { width: 39, height: 25, footprintWidth: 31, footprintDepth: 10 }
 } as const;
 export type FireLandsPropType = keyof typeof FIRE_LANDS_PROP_TYPES;
 export const FIRE_LANDS_PROPS: readonly {
   type: FireLandsPropType; x: number; y: number;
-}[] = [];
+}[] = [
+  // Homes and forge share a courtyard; benches face the cleared pedestrian area.
+  { type: 'forge', x: 467, y: 598 },
+  { type: 'basalt-bench', x: 509, y: 609 },
+  { type: 'stone-pot', x: 353, y: 647 },
+  { type: 'stone-barrel', x: 560, y: 641 },
+  { type: 'stone-pot', x: 449, y: 740 },
+  { type: 'volcanic-tree', x: 593, y: 645 },
+  { type: 'basalt-blocks', x: 341, y: 686 },
+  { type: 'basalt-blocks', x: 610, y: 719 },
+  // Equipment at the quarry workshops and supply stop.
+  { type: 'forge', x: 1121, y: 826 },
+  { type: 'stone-barrel', x: 1054, y: 848 },
+  { type: 'stone-barrel', x: 1066, y: 852 },
+  { type: 'stone-pot', x: 1159, y: 772 },
+  { type: 'basalt-bench', x: 920, y: 758 },
+  { type: 'basalt-blocks', x: 931, y: 824 },
+  { type: 'basalt-blocks', x: 1041, y: 742 },
+  { type: 'volcanic-tree', x: 1168, y: 800 },
+  // The watch post and the midpoint refuge.
+  { type: 'basalt-bench', x: 1193, y: 490 },
+  { type: 'stone-barrel', x: 1211, y: 525 },
+  { type: 'stone-pot', x: 1264, y: 511 },
+  { type: 'basalt-blocks', x: 997, y: 501 },
+  { type: 'basalt-bench', x: 674, y: 350 },
+  { type: 'stone-barrel', x: 724, y: 319 },
+  { type: 'volcanic-tree', x: 754, y: 327 },
+  { type: 'basalt-blocks', x: 766, y: 410 },
+  { type: 'basalt-blocks', x: 392, y: 310 },
+  { type: 'basalt-blocks', x: 307, y: 274 }
+];
 
 function isFireLandsPropFootprint(x: number, y: number): boolean {
   return FIRE_LANDS_PROPS.some(prop => {
@@ -88,6 +127,8 @@ const WALKABLE: readonly Polygon[] = [
 const OBSTACLES: readonly Polygon[] = [
   [[1226,237],[1238,219],[1244,221],[1252,245],[1263,257],[1263,270],[1247,278],[1228,271],[1223,258]],
   [[833,708],[847,691],[858,692],[866,705],[856,717],[842,719]],
+  // Solid basalt at the cave's walls; the approach stays clear.
+  [[259,261],[267,253],[302,253],[307,266],[294,270],[270,269]],
 ];
 
 function insidePolygon(x: number, y: number, polygon: Polygon): boolean {
@@ -117,7 +158,7 @@ export function isFireLandsWalkable(x: number, y: number): boolean {
 // Unobtrusive patrol graph. All segments follow the actual map surfaces.
 export const FIRE_VILLAGER_NODES = {
  a:[380,655],b:[535,647],c:[430,750],d:[548,730],west:[360,700],hub:[465,673],north:[465,615],south:[485,740],east:[600,675],leftBridge:[333,720],leftBridge2:[280,746],entry:[235,772],entryPath:[180,779],
- rightBridge:[650,683],rightBridge2:[720,713],rightBridge3:[790,744],southeastWest:[850,762],southeast:[1000,790],southeastNorth:[1028,650],eastBridge:[1047,585],eastBridge2:[1055,540],eastIsland:[1055,520],eastVillage:[1180,510],eastIslandLeft:[1005,475],centerBridge:[972,435],centerBridge2:[900,399],centerBridge3:[841,374],center:[725,345],
+ rightBridge:[650,683],rightBridge2:[720,713],rightBridge3:[790,744],southeastWest:[850,762],quarryBypass:[975,765],southeast:[1000,790],southeastNorth:[1028,650],eastBridge:[1047,585],eastBridge2:[1055,540],eastIsland:[1055,520],eastVillage:[1180,510],eastIslandLeft:[1005,475],centerBridge:[972,435],centerBridge2:[900,399],centerBridge3:[841,374],center:[725,345],
  nwBridge:[600,279],nwBridge2:[540,255],nwBridge3:[485,238],volcanoUpper:[440,270],volcano:[288,305],
  neBridge:[843,302],neLanding:[815,316],neJoin:[844,312],neBridge2:[975,263],neBridge3:[1105,231],portalApproach:[1160,248],portal:[1215,205],southwestCorner:[385,746],westPath:[370,719],northPath:[490,647]
 } as const;
@@ -147,7 +188,8 @@ export const FIRE_VILLAGER_EDGES: readonly (readonly [FireVillagerNode, FireVill
   ["rightBridge", "rightBridge2"],
   ["rightBridge2", "rightBridge3"],
   ["rightBridge3", "southeastWest"],
-  ["southeastWest", "southeast"],
+  ["southeastWest", "quarryBypass"],
+  ["quarryBypass", "southeast"],
   ["southeast", "southeastNorth"],
   ["southeastNorth", "eastBridge"],
   ["eastBridge", "eastBridge2"],

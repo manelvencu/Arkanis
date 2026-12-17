@@ -1,3 +1,4 @@
+import { getCharacterAssets } from '../characterAssets';
 import * as Phaser from 'phaser';
 import { type CharacterId } from '../gameData';
 
@@ -9,11 +10,6 @@ const WORLD_WIDTH = 2880;
 const WORLD_HEIGHT = 704;
 const PLAYER_SIZE = 64;
 const PLAYER_SPEED = 180;
-
-const CHARACTER_ASSETS = {
-  tiana: './assets/characters/tiana/walk-down/tiana-idle-down.png',
-  lupe: './assets/characters/lupe/walk-down/lupe-idle-down.png'
-} as const;
 
 export class EmeraldSeaScene extends Phaser.Scene {
   private characterId: CharacterId = 'tiana';
@@ -30,8 +26,8 @@ export class EmeraldSeaScene extends Phaser.Scene {
 
   preload(): void {
     this.load.image(
-      'emerald-sea-player',
-      CHARACTER_ASSETS[this.characterId === 'lupe' ? 'lupe' : 'tiana']
+      `emerald-sea-player-${this.characterId}`,
+      getCharacterAssets(this.characterId).down
     );
   }
 
@@ -86,7 +82,7 @@ export class EmeraldSeaScene extends Phaser.Scene {
     this.player = this.physics.add.sprite(
       160,
       WORLD_HEIGHT / 2,
-      'emerald-sea-player'
+      `emerald-sea-player-${this.characterId}`
     );
 
     this.player

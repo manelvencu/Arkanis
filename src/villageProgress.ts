@@ -10,19 +10,30 @@ export interface VillageProgress {
   desertCarpetPurchased: boolean;
   desertCarpetUsedInMaze: boolean;
   desertFragmentObtained: boolean;
+  fireFragmentObtained: boolean;
 }
 
-const progress: VillageProgress = {
-  npcMessageIndex: 0,
-  fragmentHolderReceived: false,
-  coins: 0,
-  energy: 100,
-  collectedCabinCoins: [],
-  templeRewardReceived: false,
-  desertCarpetPurchased: false,
-  desertCarpetUsedInMaze: false,
-  desertFragmentObtained: false
-};
+function initialVillageProgress(): VillageProgress {
+  return {
+    npcMessageIndex: 0,
+    fragmentHolderReceived: false,
+    coins: 0,
+    energy: 100,
+    collectedCabinCoins: [],
+    templeRewardReceived: false,
+    desertCarpetPurchased: false,
+    desertCarpetUsedInMaze: false,
+    desertFragmentObtained: false,
+    fireFragmentObtained: false
+  };
+}
+
+let progress: VillageProgress = initialVillageProgress();
+
+/** A character selection starts a new adventure (scene transitions do not). */
+export function resetVillageProgress(): void {
+  progress = initialVillageProgress();
+}
 
 export function getVillageProgress(): VillageProgress {
   return progress;
@@ -108,4 +119,15 @@ export function obtainDesertFragment(): boolean {
   if (progress.desertFragmentObtained) return false;
   progress.desertFragmentObtained = true;
   return true;
+}
+
+/** The first world's shard can only be collected once per adventure. */
+export function obtainFireFragment(): boolean {
+  if (progress.fireFragmentObtained) return false;
+  progress.fireFragmentObtained = true;
+  return true;
+}
+
+export function getCollectedFragmentCount(): number {
+  return Number(progress.fireFragmentObtained) + Number(progress.desertFragmentObtained);
 }

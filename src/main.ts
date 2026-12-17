@@ -12,6 +12,9 @@ import { GameOverScene } from './scenes/GameOverScene';
 import { WorldMapScene } from './scenes/WorldMapScene';
 import { AldeaScene } from './scenes/AldeaScene';
 import { FireLandsScene } from './scenes/FireLandsScene';
+import { FireVolcanoScene } from './scenes/FireVolcanoScene';
+import { FireJewelRevealScene } from './scenes/FireJewelRevealScene';
+import { JewelInventoryScene } from './scenes/JewelInventoryScene';
 import { DesertScene } from './scenes/DesertScene';
 import { TempleScene } from './scenes/TempleScene';
 import { DesertMarketScene } from './scenes/DesertMarketScene';
@@ -93,6 +96,9 @@ const config: Phaser.Types.Core.GameConfig = {
     WorldMapScene,
     AldeaScene,
     FireLandsScene,
+    FireVolcanoScene,
+    FireJewelRevealScene,
+    JewelInventoryScene,
     DesertScene,
     TempleScene,
     DesertMarketScene,

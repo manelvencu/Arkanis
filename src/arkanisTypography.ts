@@ -43,6 +43,6 @@ export async function waitForArkanisFont(): Promise<void> {
     await document.fonts.load('20px "IM Fell English"');
     await document.fonts.ready;
   } catch {
-    // Si la fuente remota no carga, Phaser utilizará la cadena de respaldo.
+    // Si la fuente local no carga, Phaser utilizará la cadena de respaldo.
   }
 }

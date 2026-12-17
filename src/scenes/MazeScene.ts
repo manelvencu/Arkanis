@@ -1,3 +1,4 @@
+import { getCharacterAssets } from '../characterAssets';
 import * as Phaser from 'phaser';
 import { characters, type CharacterId } from '../gameData';
 import {
@@ -106,31 +107,6 @@ interface MazeLandmark {
   column: number;
   row: number;
 }
-
-const CHARACTER_ASSETS = {
-  tiana: {
-    down: './assets/characters/tiana/walk-down/tiana-idle-down.png',
-    down1: './assets/characters/tiana/walk-down/tiana-walk-down-01.png',
-    down2: './assets/characters/tiana/walk-down/tiana-walk-down-02.png',
-    side: './assets/characters/tiana/walk-right/tiana-idle-right.png',
-    side1: './assets/characters/tiana/walk-right/tiana-walk-right-01.png',
-    side2: './assets/characters/tiana/walk-right/tiana-walk-right-02.png',
-    up: './assets/characters/tiana/walk-up/tiana-idle-up.png',
-    up1: './assets/characters/tiana/walk-up/tiana-walk-up-01.png',
-    up2: './assets/characters/tiana/walk-up/tiana-walk-up-02.png'
-  },
-  lupe: {
-    down: './assets/characters/lupe/walk-down/lupe-idle-down.png',
-    down1: './assets/characters/lupe/walk-down/lupe-walk-down-01.png',
-    down2: './assets/characters/lupe/walk-down/lupe-walk-down-02.png',
-    side: './assets/characters/lupe/walk-right/lupe-idle-right.png',
-    side1: './assets/characters/lupe/walk-right/lupe-walk-right-01.png',
-    side2: './assets/characters/lupe/walk-right/lupe-walk-right-02.png',
-    up: './assets/characters/lupe/walk-up/lupe-idle-up.png',
-    up1: './assets/characters/lupe/walk-up/lupe-walk-up-01.png',
-    up2: './assets/characters/lupe/walk-up/lupe-walk-up-02.png'
-  }
-} as const;
 
 function createSeededRandom(seed: number): () => number {
   let state = seed >>> 0;
@@ -832,9 +808,9 @@ export class MazeScene extends Phaser.Scene {
       './assets/world/desert/desert-temple/objects/brasero-sagrado.png'
     );
 
-    const assets = CHARACTER_ASSETS[this.characterId === 'lupe' ? 'lupe' : 'tiana'];
+    const assets = getCharacterAssets(this.characterId);
     Object.entries(assets).forEach(([key, path]) => {
-      this.load.image(`maze-player-${key}`, path);
+      this.load.image(`maze-player-${this.characterId}-${key}`, path);
     });
   }
 
@@ -919,11 +895,11 @@ export class MazeScene extends Phaser.Scene {
       }
 
       if (moved) {
-        this.player.anims.play(`maze-walk-${this.facing}`, true);
+        this.player.anims.play(`maze-walk-${this.characterId}-${this.facing}`, true);
       } else {
         this.player.anims.stop();
         this.player.setTexture(
-          `maze-player-${this.facing === 'side' ? 'side' : this.facing}`
+          `maze-player-${this.characterId}-${this.facing === 'side' ? 'side' : this.facing}`
         );
       }
 
@@ -931,7 +907,7 @@ export class MazeScene extends Phaser.Scene {
     } else {
       this.player.anims.stop();
       this.player.setTexture(
-        `maze-player-${this.facing === 'side' ? 'side' : this.facing}`
+        `maze-player-${this.characterId}-${this.facing === 'side' ? 'side' : this.facing}`
       );
     }
 
@@ -955,7 +931,7 @@ export class MazeScene extends Phaser.Scene {
     this.player = this.physics.add.sprite(
       PLAYER_START.x,
       PLAYER_START.y,
-      'maze-player-up'
+      `maze-player-${this.characterId}-up`
     );
 
     this.player
@@ -970,7 +946,7 @@ export class MazeScene extends Phaser.Scene {
 
   private createPlayerAnimations(): void {
     const make = (key: Facing, frames: string[], frameRate: number): void => {
-      const animationKey = `maze-walk-${key}`;
+      const animationKey = `maze-walk-${this.characterId}-${key}`;
       if (this.anims.exists(animationKey)) this.anims.remove(animationKey);
 
       this.anims.create({
@@ -981,15 +957,15 @@ export class MazeScene extends Phaser.Scene {
       });
     };
 
-    make('down', ['maze-player-down1', 'maze-player-down2'], 6);
-    make('up', ['maze-player-up1', 'maze-player-up2'], 6);
+    make('down', [`maze-player-${this.characterId}-down1`, `maze-player-${this.characterId}-down2`], 6);
+    make('up', [`maze-player-${this.characterId}-up1`, `maze-player-${this.characterId}-up2`], 6);
     make(
       'side',
       [
-        'maze-player-side1',
-        'maze-player-side',
-        'maze-player-side2',
-        'maze-player-side'
+        `maze-player-${this.characterId}-side1`,
+        `maze-player-${this.characterId}-side`,
+        `maze-player-${this.characterId}-side2`,
+        `maze-player-${this.characterId}-side`
       ],
       8
     );

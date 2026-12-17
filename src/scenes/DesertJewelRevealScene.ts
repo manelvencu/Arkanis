@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { jewelHolderTexture, preloadJewelHolderAssets } from '../jewelHolder';
 
 /** Cinemática de obtención del fragmento del Desierto de Arkanis. */
 export class DesertJewelRevealScene extends Phaser.Scene {
@@ -10,7 +11,7 @@ export class DesertJewelRevealScene extends Phaser.Scene {
 
   preload(): void {
     this.load.image('desert-jewel-shard', './assets/story/trozo-desierto-arkanis.png');
-    this.load.image('desert-jewel-assembled', './assets/story/Joya-trozos-1-4.png');
+    preloadJewelHolderAssets(this);
   }
 
   create(): void {
@@ -22,7 +23,7 @@ export class DesertJewelRevealScene extends Phaser.Scene {
     const shardFit = Math.min(width / shard.width, height / shard.height);
     shard.setScale(0.001).setAlpha(0);
 
-    const assembled = this.add.image(width / 2, height / 2, 'desert-jewel-assembled');
+    const assembled = this.add.image(width / 2, height / 2, jewelHolderTexture());
     const assembledFit = Math.min(width / assembled.width, height / assembled.height);
     assembled.setScale(assembledFit).setAlpha(0);
 

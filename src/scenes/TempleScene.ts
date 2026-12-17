@@ -1,3 +1,4 @@
+import { getCharacterAssets } from '../characterAssets';
 import * as Phaser from 'phaser';
 import { characters, type CharacterId } from '../gameData';
 import {
@@ -61,31 +62,6 @@ const KING_REWARD_CELLS = new Set([
 const KING_REWARD_MESSAGE =
   'Se que estás ayudando a que nuestros mundos recuperen la Joya de Arkanis. Ten estas monedas. Te ayudarán a seguir con tu aventura.';
 
-const CHARACTER_ASSETS = {
-  tiana: {
-    down: './assets/characters/tiana/walk-down/tiana-idle-down.png',
-    down1: './assets/characters/tiana/walk-down/tiana-walk-down-01.png',
-    down2: './assets/characters/tiana/walk-down/tiana-walk-down-02.png',
-    side: './assets/characters/tiana/walk-right/tiana-idle-right.png',
-    side1: './assets/characters/tiana/walk-right/tiana-walk-right-01.png',
-    side2: './assets/characters/tiana/walk-right/tiana-walk-right-02.png',
-    up: './assets/characters/tiana/walk-up/tiana-idle-up.png',
-    up1: './assets/characters/tiana/walk-up/tiana-walk-up-01.png',
-    up2: './assets/characters/tiana/walk-up/tiana-walk-up-02.png'
-  },
-  lupe: {
-    down: './assets/characters/lupe/walk-down/lupe-idle-down.png',
-    down1: './assets/characters/lupe/walk-down/lupe-walk-down-01.png',
-    down2: './assets/characters/lupe/walk-down/lupe-walk-down-02.png',
-    side: './assets/characters/lupe/walk-right/lupe-idle-right.png',
-    side1: './assets/characters/lupe/walk-right/lupe-walk-right-01.png',
-    side2: './assets/characters/lupe/walk-right/lupe-walk-right-02.png',
-    up: './assets/characters/lupe/walk-up/lupe-idle-up.png',
-    up1: './assets/characters/lupe/walk-up/lupe-walk-up-01.png',
-    up2: './assets/characters/lupe/walk-up/lupe-walk-up-02.png'
-  }
-} as const;
-
 export class TempleScene extends Phaser.Scene {
   private characterId: CharacterId = 'tiana';
   private player!: Phaser.Physics.Arcade.Sprite;
@@ -112,9 +88,9 @@ export class TempleScene extends Phaser.Scene {
       './assets/environment/interiors/temple/temple-interior-furnished-01.png'
     );
 
-    const assets = CHARACTER_ASSETS[this.characterId === 'lupe' ? 'lupe' : 'tiana'];
+    const assets = getCharacterAssets(this.characterId);
     Object.entries(assets).forEach(([key, path]) => {
-      this.load.image(`temple-player-${key}`, path);
+      this.load.image(`temple-player-${this.characterId}-${key}`, path);
     });
 
     preloadPlayableUiAssets(this);
@@ -187,11 +163,11 @@ export class TempleScene extends Phaser.Scene {
       }
 
       if (moved) {
-        this.player.anims.play(`temple-walk-${this.facing}`, true);
+        this.player.anims.play(`temple-walk-${this.characterId}-${this.facing}`, true);
       } else {
         this.player.anims.stop();
         this.player.setTexture(
-          `temple-player-${this.facing === 'side' ? 'side' : this.facing}`
+          `temple-player-${this.characterId}-${this.facing === 'side' ? 'side' : this.facing}`
         );
       }
 
@@ -201,7 +177,7 @@ export class TempleScene extends Phaser.Scene {
     } else {
       this.player.anims.stop();
       this.player.setTexture(
-        `temple-player-${this.facing === 'side' ? 'side' : this.facing}`
+        `temple-player-${this.characterId}-${this.facing === 'side' ? 'side' : this.facing}`
       );
     }
 
@@ -258,7 +234,7 @@ export class TempleScene extends Phaser.Scene {
     this.player = this.physics.add.sprite(
       PLAYER_START.x,
       PLAYER_START.y,
-      'temple-player-up'
+      `temple-player-${this.characterId}-up`
     );
 
     this.player
@@ -273,7 +249,7 @@ export class TempleScene extends Phaser.Scene {
 
   private createPlayerAnimations(): void {
     const make = (key: Facing, frames: string[], frameRate: number): void => {
-      const animationKey = `temple-walk-${key}`;
+      const animationKey = `temple-walk-${this.characterId}-${key}`;
       if (this.anims.exists(animationKey)) this.anims.remove(animationKey);
 
       this.anims.create({
@@ -284,15 +260,15 @@ export class TempleScene extends Phaser.Scene {
       });
     };
 
-    make('down', ['temple-player-down1', 'temple-player-down2'], 6);
-    make('up', ['temple-player-up1', 'temple-player-up2'], 6);
+    make('down', [`temple-player-${this.characterId}-down1`, `temple-player-${this.characterId}-down2`], 6);
+    make('up', [`temple-player-${this.characterId}-up1`, `temple-player-${this.characterId}-up2`], 6);
     make(
       'side',
       [
-        'temple-player-side1',
-        'temple-player-side',
-        'temple-player-side2',
-        'temple-player-side'
+        `temple-player-${this.characterId}-side1`,
+        `temple-player-${this.characterId}-side`,
+        `temple-player-${this.characterId}-side2`,
+        `temple-player-${this.characterId}-side`
       ],
       8
     );

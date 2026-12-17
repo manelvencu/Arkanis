@@ -1,6 +1,8 @@
 import * as Phaser from 'phaser';
 import { characters } from '../gameData';
 import { portraitData } from '../assets/portraits';
+import { resetVillageProgress } from '../villageProgress';
+import { FIRE_ADVENTURE_REGISTRY_PREFIX } from '../fireLandsAdventure';
 
 const LOGICAL_WIDTH = 960;
 const LOGICAL_HEIGHT = 540;
@@ -15,7 +17,8 @@ export class CharacterSelectScene extends Phaser.Scene {
     this.load.image('logo-arkanis', './assets/ui/logo-arkanis.png');
 
     characters.forEach((character) => {
-      this.load.image(`portrait-${character.id}`, portraitData[character.id]);
+      this.load.image(`portrait-${character.id}`, character.id === 'manel' || character.id === 'cintia'
+        ? `./assets/characters/${character.id}/portrait.webp` : portraitData[character.id]);
     });
   }
 
@@ -44,6 +47,7 @@ export class CharacterSelectScene extends Phaser.Scene {
       { x: width / 2 + 125, y: 408 }
     ];
 
+    let starting = false;
     characters.forEach((character, index) => {
       const { x, y } = positions[index];
 
@@ -63,7 +67,7 @@ export class CharacterSelectScene extends Phaser.Scene {
 
       const select = (): void => {
         card.setStrokeStyle(6, 0xf4c542);
-        portrait.setScale(0.97);
+        portrait.setDisplaySize(154, 154);
         name.setColor('#f8d96b');
       };
 
@@ -76,8 +80,12 @@ export class CharacterSelectScene extends Phaser.Scene {
       card.on('pointerover', select);
       card.on('pointerout', unselect);
       card.on('pointerdown', () => {
+        if (starting) return;
+        starting = true;
         select();
         this.time.delayedCall(120, () => {
+          resetVillageProgress();
+          this.registry.remove(FIRE_ADVENTURE_REGISTRY_PREFIX + character.id);
           this.scene.start('TrainingScene', { characterId: character.id });
         });
       });

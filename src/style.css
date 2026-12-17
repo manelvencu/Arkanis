@@ -1,4 +1,18 @@
-@import url('https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap');
+/* IM Fell English is bundled under SIL OFL 1.1; see public/assets/fonts/OFL.txt. */
+@font-face {
+  font-family: 'IM Fell English';
+  src: url('/assets/fonts/IMFeENrm28P.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'IM Fell English';
+  src: url('/assets/fonts/IMFeENit28P.ttf') format('truetype');
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+}
 
 html, body {
   margin: 0;

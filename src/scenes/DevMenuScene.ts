@@ -189,7 +189,8 @@ export class DevMenuScene extends Phaser.Scene {
       {
         title: 'MUNDO 2 — LAS TIERRAS DEL FUEGO',
         entries: [
-          { label: 'Entrada a Las Tierras del Fuego', sceneKey: 'FireLandsScene', data: characterData }
+          { label: 'Entrada a Las Tierras del Fuego', sceneKey: 'FireLandsScene', data: characterData },
+          { label: 'Interior del volcán (prueba del desafío)', sceneKey: 'FireVolcanoScene', data: characterData }
         ]
       },
       {

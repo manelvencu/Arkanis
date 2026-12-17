@@ -1,259 +1,62 @@
-# Arkanis — índice y estado actual
+# Arkanis: estado actual y documentación
 
-Este documento es la **referencia principal del estado actual del proyecto**. Consolida lo realizado en los tres hilos de trabajo **Arkanis**, **Arkanis 2** y **Arkanis 3 / chat actual**.
+Esta página describe el juego que ejecuta esta revisión, no todas las ideas que se han barajado. El código de la revisión manda si una nota histórica no coincide. Para instalar, modificar, verificar y publicar, consulta la [guía de desarrollo](guia-desarrollo.md).
 
-Cuando una decisión antigua entre en conflicto con este documento o con el código actual de `main`, prevalece el código actual y después este resumen.
+## La aventura
 
-## Flujo jugable actual
+La Joya de Arkanis se rompe en ocho fragmentos. El objetivo narrativo es reunirlos en el portador dorado y devolver la joya a la torre más alta del Castillo. Los protagonistas comparten las mismas capacidades; la diferencia es visual.
 
-1. `IntroScene`.
-2. `CharacterSelectScene`.
-3. `TrainingScene` / Zona de Entrenamiento.
-4. Interiores de las tres cabañas de entrenamiento.
-5. `WorldMapScene`: secuencia narrativa y zoom hacia **La Aldea**.
-6. `AldeaScene`.
-7. Interiores jugables de La Aldea:
-   - cabaña de monedas;
-   - tienda de vino;
-   - cabaña de bendición/pareja;
-   - iglesia.
-8. Nueva transición: **La Aldea -> mapa del mundo -> zoom hacia El Desierto de Mil Soles**.
-9. `DesertScene`: escena base provisional creada para recibir la transición y empezar a diseñar el nuevo mundo.
+| Tramo | Qué se puede jugar | Siguiente paso |
+| --- | --- | --- |
+| Inicio | Intro, selección de Tiana, Lupe, Manel o Cintia. | Entrenamiento. |
+| Entrenamiento | Movimiento, rayos, vasijas, monedas y tres interiores con cofres. | El portal aparece al completar sus objetivos. Viaje por el mapa a La Aldea. |
+| La Aldea | Exploración, vecinos, cabañas de monedas, vino y bendición, e iglesia. El sacerdote entrega el portador. | La salida lleva a Las Tierras del Fuego, no directamente al Desierto. |
+| Tierras del Fuego | Poblado de basalto, caminos y puentes, alijos de losetas y grietas térmicas. [Navegación](fire-lands-navigation.md). | Sellar las grietas marcadas y entrar en el volcán. |
+| Interior del volcán | Tramo lateral de plataformas, lava desde arriba y abajo, obstáculo empujable, puntos de control y desafío final. | Recuperar el fragmento de fuego. La cinemática lo encaja en el portador y el portal del exterior permite viajar al Desierto. |
+| Desierto de Mil Soles | Exterior, templo, tienda, alfombra y laberinto. El laberinto entrega el fragmento del Desierto y habilita su salida. | El Mar Esmeralda. |
+| Mar Esmeralda | Prototipo de llegada con movimiento; **no** aventura ni fragmento terminado. | Diseñar su primer reto. |
+| Resto de mundos / Castillo | Hay arte para los fragmentos de bosque, cocodrilos, hielo, isla y ruinas, además del mar; disponer de arte no equivale a disponer de un mundo jugable. | Diseñar rutas y retos antes de conectarlos al flujo de juego. |
 
-## Arquitectura actual
+**La Aldea y el entrenamiento son prólogos jugables**, no fragmentos adicionales. Los rótulos del menú de desarrollo agrupan pantallas y no son posiciones del portador. Los ocho motivos dibujados en la joya representan fuego, bosque, mar, desierto, ruinas, cocodrilos, isla y hielo; ese inventario de arte no fija por sí solo el orden futuro del mapa.
 
-- Phaser 4.2.1.
-- TypeScript.
-- Vite.
-- Render físico: 1920 × 1080.
-- Escenas exteriores/interiores con espacio lógico propio y cámaras.
-- UI jugable común en `src/playableSceneUi.ts`.
-- Estado compartido de energía/monedas entre entrenamiento y Aldea mediante Phaser Registry y `src/playerProgressBridge.ts`.
-- Menú técnico controlado por `DEV_MODE`.
+## Controles de referencia
 
-Escenas registradas actualmente:
+| Acción | Teclado | Táctil |
+| --- | --- | --- |
+| Explorar | Flechas en exteriores e interiores. | Cruceta cuando la escena usa los controles comunes. |
+| Rayo | Espacio en las escenas que lo ofrecen (p. ej., entrenamiento, Aldea, Desierto exterior). | Botón de acción. |
+| Cofres, conversaciones y fragmentos | Acción contextual, normalmente Espacio; algunos diálogos aceptan también Intro. | Botón de acción o pulsación según el aviso de la escena. |
+| Grietas y cofres de Fuego | Espacio junto a un elemento válido. M alterna la vista general. | Botón de acción. |
+| Plataformas del volcán | Flechas izquierda/derecha o A/D; Espacio, ↑ o W para saltar; empuje al avanzar contra el bloque; Escape para salir. | Controles laterales y botón de salto. |
+| Portador | J en escenas con el HUD común cuando está disponible; Escape o J para cerrar. | Tocar el icono del portador; botón «Volver a la aventura» para cerrar. |
+| Menú de prueba | Botón de menú en versión de desarrollo; Escape para volver. | Menú, deslizamiento por la lista y toque al soltar. |
 
-- `IntroScene`
-- `CharacterSelectScene`
-- `TrainingScene`
-- `CabinOneScene`
-- `CabinTwoScene`
-- `CabinThreeScene`
-- `VillageCabinScene`
-- `ChurchInteriorScene`
-- `WorldMapScene`
-- `AldeaScene`
-- `DevMenuScene`
-- `GameOverScene`
+Espacio **no es una acción global**: su significado depende de la escena. Las indicaciones que aparecen en pantalla prevalecen para acciones concretas.
 
-## HUD común
+## Punto de entrada para revisar Fuego
 
-Toda escena jugable debe reutilizar `src/playableSceneUi.ts`.
+1. Desde la intro, elige personaje y abre el menú técnico desde el HUD de entrenamiento.
+2. Desplázate a «Las Tierras del Fuego» y elige «Entrada a Las Tierras del Fuego» para probar todo el exterior, o «Interior del volcán (prueba del desafío)» para probar el tramo lateral aisladamente.
+3. Para comprobar la historia real, sigue la salida de La Aldea y completa Fuego sin usar el atajo. El menú es solo una herramienta de pruebas.
 
-Elementos comunes:
+## Documentos activos
 
-- nombre del personaje;
-- energía;
-- monedas;
-- información contextual;
-- menú;
-- cruceta táctil;
-- botón de rayo;
-- soporte simultáneo de teclado y táctil.
+- [Guía de desarrollo](guia-desarrollo.md): arquitectura, escenas, arte, progreso, pruebas y despliegue.
+- [Navegación de Tierras del Fuego](fire-lands-navigation.md): mapa base, superficies, casas, objetos y comprobaciones espaciales.
+- [La Fragua del Volcán](fire-volcano.md): recorrido lateral, física, zonas, refugios y prueba reproducible.
+- [Estándar de navegación](grid-navigation-standard.md): zonas positivas, pies y entradas.
+- [Colisiones de interiores](interior-grid-collisions.md).
+- [Plano del laberinto](maze-current-labelled.svg) ([sin etiquetas](maze-current.svg)): referencia regenerable desde el código.
+- [Estándar de animación](21-estandar-animacion-personajes.md): identidad estable, transparencia y colisión independiente del arte. La guía actual añade las convenciones del volcán y las variantes WebP.
 
-### Energía
+## Archivo de diseño
 
-La energía ya no se dibuja combinando un frame con un relleno escalado.
+Estos documentos conservan por qué se tomaron decisiones previas. Algunas rutas, nombres de escena, medidas y capacidades han cambiado; no se deben copiar literalmente sin contrastar con la [guía actual](guia-desarrollo.md) y el código:
 
-Se utilizan imágenes completas por nivel:
+- **Concepto inicial:** [historia](01-concepto-general.md), [personajes](02-personajes.md), [controles](03-controles.md), [arquitectura](05-arquitectura-tecnica.md), [Pages](06-despliegue-github-pages.md).
+- **Presentación y animación:** [selección](06-pantalla-seleccion.md), [identidad](07-identidad-visual-y-controles-tactiles.md), [táctil](08-controles-tactiles.md), [Tiana](09-tiana-sprite-in-game.md), [Lupe](10-lupe-sprite-in-game.md), [intro](11-intro-inicial.md).
+- **HUD y progresión iniciales:** [HUD](12-hud-y-sistemas-base.md), [Game Over](13-game-over.md), [disposición del HUD](15-hud-layout.md).
+- **Entrenamiento:** [objetivos](04-area-entrenamiento.md), [zigzag](14-zigzag-entrenamiento.md), [escala](16-escala-visual-y-grid.md), [plano](17-plano-grid-zona-entrenamiento.md), [suelos](18-refinado-suelos-entrenamiento.md), [distribución](19-distribucion-suelos-grid.md), [cofres y portal](20-progreso-cabanas-y-portal.md), [cabañas](23-interiores-cabanas-entrenamiento.md).
+- **Arte e historia jugable:** [láminas de interiores](22-estandar-laminas-assets-interior.md), [transición y estándar jugable](23-flujo-transicion-menu-dev-aldea-y-estandar-jugable.md), [vecinos y cabañas de La Aldea](24-aldea-npcs-y-cabanas.md).
 
-`public/assets/ui/hud/energy/energy-bar-frame-{nivel}.png`
-
-Niveles previstos:
-
-`0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100`
-
-El valor real se redondea al múltiplo de 10 más cercano para seleccionar la textura.
-
-La barra completa se posiciona como una sola imagen, evitando desalineaciones internas entre marco y relleno.
-
-**Nota de trabajo:** durante la sustitución de assets puede faltar temporalmente alguno de estos PNG. Antes de dar el HUD por cerrado deben existir los once archivos.
-
-## Estándar de navegación
-
-La regla consolidada es:
-
-> **Área jugable positiva + autoridad en el centro entre los pies.**
-
-Todo lo no declarado como jugable queda bloqueado.
-
-Documentos de referencia:
-
-- `docs/grid-navigation-standard.md`
-- `docs/interior-grid-collisions.md`
-
-## Interiores
-
-Los interiores actuales trabajan a:
-
-- 960 × 540 px lógicos;
-- 30 columnas;
-- 15 filas;
-- celda de 32 × 36 px;
-- velocidad de referencia: 135 px/s;
-- punto de pies: aproximadamente +25 px respecto al centro lógico del sprite.
-
-Las grids visuales fueron herramientas temporales de definición y **ya no deben mostrarse en juego** una vez validada cada habitación.
-
-Mapas de colisión:
-
-- `src/interiorCollisionMaps.ts`: cabañas de ZE.
-- `src/villageInteriorCollisionMaps.ts`: cabañas de La Aldea.
-- `src/churchInteriorCollisionMap.ts`: iglesia.
-
-## La Aldea exterior
-
-La Aldea usa:
-
-- 30 columnas;
-- 22 filas;
-- celda de 32 × 32 px;
-- tamaño lógico 960 × 704 px;
-- punto de pies exterior: aproximadamente +20 px.
-
-La whitelist exterior vive en:
-
-- `src/aldeaWalkableGrid.ts`
-- `src/aldeaWalkableGridRefinement.ts`
-
-Entradas exactas actuales:
-
-- Iglesia: `C18F7`, `C19F7`.
-- Cabaña derecha superior / blessing: `C26F13`.
-- Tienda de vino: `C22F19`, `C22F20`.
-- Cabaña inferior izquierda / coins: `C5F18`, `C5F19`.
-
-Toda celda declarada como entrada se incorpora automáticamente al conjunto jugable.
-
-La transición se dispara al estar el centro entre los pies en una celda de entrada e intentar avanzar hacia arriba.
-
-## Interiores de La Aldea
-
-### Coins
-
-Interior jugable definido y validado. Contiene monedas recogibles persistentes.
-
-### Wine
-
-Interior jugable definido y validado. Incluye NPC y recuperación de energía.
-
-### Blessing
-
-Interior jugable definido y validado. Incluye la pareja de NPC y mensaje de bendición.
-
-### Iglesia
-
-Solo es jugable el pasillo central:
-
-- F8–F15;
-- C14–C17.
-
-## Estado del progreso del jugador
-
-La energía y las monedas no deben reiniciarse al pasar:
-
-`TrainingScene -> WorldMapScene -> AldeaScene`
-
-La sincronización actual usa Phaser Registry y el bridge de progreso.
-
-## Mapa del mundo
-
-Está implementada la transición narrativa entre ZE y La Aldea:
-
-- joya completa;
-- ruptura en ocho fragmentos;
-- mapa de Arkanis;
-- zoom hacia el nombre de La Aldea;
-- fundido;
-- entrada en Aldea.
-
-### Transición desde La Aldea
-
-Implementada la siguiente transición:
-
-`La Aldea -> WorldMapScene -> El Desierto de Mil Soles`
-
-Comportamiento:
-
-- al abandonar La Aldea se vuelve a mostrar el mismo mapa del mundo;
-- no se repite la secuencia narrativa de la joya;
-- el mapa espera interacción del jugador;
-- cualquier tecla, clic o toque inicia el zoom;
-- el zoom apunta al centro visual del rótulo **El Desierto de Mil Soles**;
-- al terminar, fundido a negro y entrada en `DesertScene`.
-
-El target está parametrizado en `WorldMapScene` como destino `desert`.
-
-## Organización de esta carpeta
-
-### Base del proyecto
-
-- `01-concepto-general.md`
-- `02-personajes.md`
-- `03-controles.md`
-- `05-arquitectura-tecnica.md`
-- `06-despliegue-github-pages.md`
-
-### Inicio, personajes y presentación
-
-- `06-pantalla-seleccion.md`
-- `07-identidad-visual-y-controles-tactiles.md`
-- `08-controles-tactiles.md`
-- `09-tiana-sprite-in-game.md`
-- `10-lupe-sprite-in-game.md`
-- `11-intro-inicial.md`
-- `21-estandar-animacion-personajes.md`
-
-### HUD y sistemas compartidos
-
-- `12-hud-y-sistemas-base.md`
-- `13-game-over.md`
-- `15-hud-layout.md`
-
-### Zona de entrenamiento
-
-- `04-area-entrenamiento.md`
-- `14-zigzag-entrenamiento.md`
-- `16-escala-visual-y-grid.md`
-- `17-plano-grid-zona-entrenamiento.md`
-- `18-refinado-suelos-entrenamiento.md`
-- `19-distribucion-suelos-grid.md`
-- `20-progreso-cabanas-y-portal.md`
-- `23-interiores-cabanas-entrenamiento.md`
-
-### Assets e interiores
-
-- `22-estandar-laminas-assets-interior.md`
-- `interior-grid-collisions.md`
-
-### World Map y La Aldea
-
-- `23-flujo-transicion-menu-dev-aldea-y-estandar-jugable.md`
-- `24-aldea-npcs-y-cabanas.md`
-- `grid-navigation-standard.md`
-
-## Sobre la numeración histórica
-
-Existen dos documentos con prefijo `06` y dos con prefijo `23`. Se mantienen sus nombres para no generar cambios de rutas innecesarios ni romper referencias históricas.
-
-Desde ahora no se debe seguir la numeración antigua de forma ciega. Este índice es la navegación oficial y los documentos nuevos deben usar nombres descriptivos, o una numeración nueva solo si aporta valor.
-
-## Regla de mantenimiento documental
-
-Cuando cerremos un bloque funcional:
-
-1. actualizar este documento si cambia el estado general;
-2. actualizar el documento técnico específico;
-3. no duplicar reglas ya consolidadas;
-4. marcar como histórico cualquier documento que describa una implementación sustituida;
-5. mantener `grid-navigation-standard.md` y `12-hud-y-sistemas-base.md` como estándares transversales.
+Se conservan los números repetidos `06` y `23` para no romper enlaces. Para un documento nuevo, usa un nombre descriptivo. Actualiza el índice solo si cambia el estado general; deja las coordenadas, reglas y detalles en el documento del sistema o mundo correspondiente.

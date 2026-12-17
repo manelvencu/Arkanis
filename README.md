@@ -1,38 +1,25 @@
 # Las Tierras de Arkanis
 
-Videojuego 2D de aventura desarrollado con Phaser, TypeScript y Vite.
+Aventura 2D familiar de exploración y plataformas. Ocho fragmentos se han dispersado por Arkanis: explora sus mundos y reúne la joya en su portador.
 
-## Estado
+**[Jugar en el navegador](https://manelvencu.github.io/Arkanis/)**
 
-El proyecto se encuentra en desarrollo activo.
+## Empieza por aquí
 
-Flujo jugable actual:
+- [Estado del juego, controles y mapa de documentación](docs/00-indice-y-estado-actual.md)
+- [Guía técnica para continuar el desarrollo](docs/guia-desarrollo.md)
+- [Tierras del Fuego: geometría de navegación](docs/fire-lands-navigation.md)
+- [La Fragua del Volcán: reto lateral](docs/fire-volcano.md)
 
-`Intro -> Selección de personaje -> Zona de Entrenamiento -> Mapa del Mundo -> La Aldea`
+## Desarrollo local
 
-La Aldea dispone actualmente de navegación por grid, NPC, tres cabañas jugables e iglesia.
+Requisitos: **Node.js 24** y npm. Desde la raíz:
 
-El siguiente bloque previsto es la transición desde La Aldea hacia **Las Tierras del Fuego** mediante el mapa del mundo.
+```sh
+npm install
+npm run dev
+```
 
-## Documentación
+Abre la dirección que imprime Vite. Antes de publicar, ejecuta `npm test`, `npm run build` y los [controles de calidad](docs/guia-desarrollo.md#comprobaciones-antes-de-publicar). El despliegue de `main` se ejecuta en GitHub Actions y publica `dist/` en GitHub Pages; una compilación correcta no equivale por sí sola a una publicación correcta.
 
-La referencia principal y el índice actualizado están en:
-
-[docs/00-indice-y-estado-actual.md](docs/00-indice-y-estado-actual.md)
-
-Estándares principales:
-
-- [HUD y sistemas base](docs/12-hud-y-sistemas-base.md)
-- [Navegación, límites y entradas](docs/grid-navigation-standard.md)
-- [Colisiones de interiores](docs/interior-grid-collisions.md)
-- [Arquitectura técnica](docs/05-arquitectura-tecnica.md)
-
-## Desarrollo
-
-- Phaser 4.2.1
-- TypeScript
-- Vite
-- GitHub Actions
-- GitHub Pages
-
-La rama de trabajo principal es `main`.
+Las versiones anteriores de diseño siguen en `docs/`. Cuando no coincidan, consulta primero el código y el índice actualizado.

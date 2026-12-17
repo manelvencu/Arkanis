@@ -1,3 +1,4 @@
+import { getCharacterAssets } from '../characterAssets';
 import * as Phaser from 'phaser';
 import { characters, type CharacterId } from '../gameData';
 import { createPlayableUi, preloadPlayableUiAssets, type PlayableUiController } from '../playableSceneUi';
@@ -10,7 +11,6 @@ import {
 } from '../interiorGridCollision';
 
 type Facing = 'down' | 'up' | 'side';
-type AnimatedCharacter = 'tiana' | 'lupe';
 
 interface ChurchInteriorData {
   characterId?: CharacterId;
@@ -40,34 +40,9 @@ const PLAYER_FOOTPRINT: FootprintDefinition = {
   offsetY: 25
 };
 
-const CHARACTER_ASSETS = {
-  tiana: {
-    down: './assets/characters/tiana/walk-down/tiana-idle-down.png',
-    down1: './assets/characters/tiana/walk-down/tiana-walk-down-01.png',
-    down2: './assets/characters/tiana/walk-down/tiana-walk-down-02.png',
-    side: './assets/characters/tiana/walk-right/tiana-idle-right.png',
-    side1: './assets/characters/tiana/walk-right/tiana-walk-right-01.png',
-    side2: './assets/characters/tiana/walk-right/tiana-walk-right-02.png',
-    up: './assets/characters/tiana/walk-up/tiana-idle-up.png',
-    up1: './assets/characters/tiana/walk-up/tiana-walk-up-01.png',
-    up2: './assets/characters/tiana/walk-up/tiana-walk-up-02.png'
-  },
-  lupe: {
-    down: './assets/characters/lupe/walk-down/lupe-idle-down.png',
-    down1: './assets/characters/lupe/walk-down/lupe-walk-down-01.png',
-    down2: './assets/characters/lupe/walk-down/lupe-walk-down-02.png',
-    side: './assets/characters/lupe/walk-right/lupe-idle-right.png',
-    side1: './assets/characters/lupe/walk-right/lupe-walk-right-01.png',
-    side2: './assets/characters/lupe/walk-right/lupe-walk-right-02.png',
-    up: './assets/characters/lupe/walk-up/lupe-idle-up.png',
-    up1: './assets/characters/lupe/walk-up/lupe-walk-up-01.png',
-    up2: './assets/characters/lupe/walk-up/lupe-walk-up-02.png'
-  }
-} as const;
-
 export class ChurchInteriorScene extends Phaser.Scene {
   private characterId: CharacterId = 'tiana';
-  private animatedCharacter: AnimatedCharacter = 'tiana';
+  private animatedCharacter: CharacterId = 'tiana';
   private returnX = 560;
   private returnY = 240;
   private player!: Phaser.Physics.Arcade.Sprite;
@@ -88,7 +63,7 @@ export class ChurchInteriorScene extends Phaser.Scene {
 
   init(data: ChurchInteriorData): void {
     this.characterId = data.characterId ?? 'tiana';
-    this.animatedCharacter = this.characterId === 'lupe' ? 'lupe' : 'tiana';
+    this.animatedCharacter = this.characterId;
     this.returnX = data.returnX ?? 560;
     this.returnY = data.returnY ?? 240;
     this.facing = 'up';
@@ -105,7 +80,7 @@ export class ChurchInteriorScene extends Phaser.Scene {
     this.load.image('church-interior-furnished', './assets/environment/interiors/church/church-interior-furnished-01.png');
     this.load.image('church-priest', './assets/characters/npcs/npc-priest-idle-down-01.png');
     this.load.image(JEWEL_HOLDER_TEXTURE, './assets/story/contenedor-joya-arkanis.png');
-    Object.entries(CHARACTER_ASSETS[this.animatedCharacter]).forEach(([key, path]) => {
+    Object.entries(getCharacterAssets(this.animatedCharacter)).forEach(([key, path]) => {
       this.load.image(`church-player-${this.animatedCharacter}-${key}`, path);
     });
   }
