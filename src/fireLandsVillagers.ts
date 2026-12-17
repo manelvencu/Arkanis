@@ -15,6 +15,7 @@ const DESIGNS = [
 
 export interface FireVillager {
   sprite: Phaser.GameObjects.Sprite;
+  textureKey: string;
   speed: number;
   current: FireVillagerNode;
   previous: FireVillagerNode | null;
@@ -42,17 +43,22 @@ export function preloadFireVillagers(scene: Phaser.Scene): void {
       frameWidth: FRAME_WIDTH,
       frameHeight: FRAME_HEIGHT
     });
+    scene.load.spritesheet(`fire-villager-${id}-vertical`, `./assets/world/fire-lands/villagers/${id}-vertical.webp`, {
+      frameWidth: FRAME_WIDTH,
+      frameHeight: FRAME_HEIGHT
+    });
   }
 }
 
 export function createFireVillagers(scene: Phaser.Scene): FireVillager[] {
   return DESIGNS.map(({ id, initial, height, speed }, index) => {
     const { x, y } = worldPoint(initial);
-    const sprite = scene.add.sprite(x, y, `fire-villager-${id}`, 0)
+    const textureKey = `fire-villager-${id}`;
+    const sprite = scene.add.sprite(x, y, textureKey, 0)
       .setOrigin(0.5, 1)
       .setDisplaySize(height * FRAME_WIDTH / FRAME_HEIGHT, height)
       .setDepth(y);
-    return { sprite, speed, current: initial, previous: null, next: null, x, y,
+    return { sprite, textureKey, speed, current: initial, previous: null, next: null, x, y,
       pause: 700 + index * 450, strideTime: 0 };
   });
 }
@@ -82,7 +88,7 @@ export function updateFireVillagers(villagers: FireVillager[], delta: number): v
       npc.previous = npc.current; npc.current = npc.next!;
       npc.next = null;
       npc.pause = Phaser.Math.Between(400, 1800);
-      npc.sprite.setFrame(0).setFlipX(false).setPosition(npc.x, npc.y).setDepth(npc.y);
+      npc.sprite.setTexture(npc.textureKey, 0).setFlipX(false).setPosition(npc.x, npc.y).setDepth(npc.y);
       continue;
     }
     const nextX = npc.x + dx / distance * move;
@@ -92,14 +98,30 @@ export function updateFireVillagers(villagers: FireVillager[], delta: number): v
     npc.x = nextX; npc.y = nextY;
     npc.strideTime += ms;
     const side = Math.abs(dx) >= Math.abs(dy);
+    const phase = Math.floor(npc.strideTime / 145) % 4;
+    let key = npc.textureKey;
+    let frame = 0;
+    let flip = false;
     if (side) {
-      npc.sprite.setFrame(Math.floor(npc.strideTime / 160) % 2 ? 3 : 1).setFlipX(dx < 0);
+      frame = phase % 2 ? 3 : 1;
+      flip = dx < 0;
     } else {
-      npc.sprite.setFrame(dy > 0 ? 0 : 2).setFlipX(false);
+      const down = dy > 0;
+      // Real alternating forward steps, with the original idle frame as the
+      // passing position. A symmetric rear view is mirrored for the other foot.
+      if (phase === 1 || phase === 3) {
+        frame = down ? 0 : 2;
+      } else {
+        key += '-vertical';
+        frame = down ? (phase === 0 ? 0 : 1) : 2;
+        flip = !down && phase === 2;
+      }
     }
-    // A restrained footstep bob on vertical movement; the feet/depth authority
-    // stays at the ground coordinates (npc.x, npc.y).
-    const bob = Math.abs(Math.sin(npc.strideTime / 90)) * 1.5;
+    if (npc.sprite.texture.key !== key) npc.sprite.setTexture(key, frame);
+    else if (String(npc.sprite.frame.name) !== String(frame)) npc.sprite.setFrame(frame);
+    npc.sprite.setFlipX(flip);
+    // Keep the foot anchor at ground height; no exaggerated floating bob.
+    const bob = side ? Math.abs(Math.sin(npc.strideTime / 90)) : 0;
     npc.sprite.setPosition(npc.x, npc.y - bob).setDepth(npc.y);
   }
 }

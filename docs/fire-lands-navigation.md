@@ -23,3 +23,7 @@ La red de paseo en `FIRE_VILLAGER_NODES` y `FIRE_VILLAGER_EDGES` conecta el pobl
 ## Objetos aprobados para el mundo
 
 Catálogo de cinco sprites exteriores (banco de basalto, herrería, vasija, barril y árbol volcánico), con tamaños y huellas básicas en `FIRE_LANDS_PROP_TYPES`. Los WebP transparentes están guardados en `public/assets/world/fire-lands/props/` y se cargan en FireLandsScene. Para ubicarlos, añadir cada instancia a `FIRE_LANDS_PROPS` con tipo y coordenadas de base; la capa de profundidad y las huellas usan la misma autoridad entre pies. **Sin ubicaciones todavía**, a la espera de la decisión de los creadores. El cofre de obsidiana se guarda aparte en `public/assets/world/fire-lands/interiors/obsidian-chest.webp`; no se presenta en el exterior y queda reservado para futuros interiores. Las grietas y su posible objeto de protección todavía no se modifican.
+
+### Marcha vertical de los aldeanos
+
+Se añaden tiras independientes `*-vertical.webp` (tres fotogramas por NPC: paso frontal izquierdo/derecho y paso trasero). La marcha frontal alterna los dos pasos con el fotograma de reposo; la trasera alterna el paso y su reflejo con el reposo trasero. Las extremidades se mueven y los pies se mantienen anclados al suelo, sin balanceo vertical artificial. El movimiento lateral, rutas, tamaños y lógica de juego no cambian.
