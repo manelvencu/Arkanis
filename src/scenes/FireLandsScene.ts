@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
 import { characters, type CharacterId } from '../gameData';
 import { getVillageProgress, setVillageEnergy } from '../villageProgress';
-import { isFireLandsWalkable, FIRE_LANDS_HOUSES, FIRE_LANDS_ART_SCALE } from '../fireLandsNavigation';
+import { isFireLandsWalkable, FIRE_LANDS_HOUSES, FIRE_LANDS_ART_SCALE, FIRE_LANDS_PROP_TYPES, FIRE_LANDS_PROPS } from '../fireLandsNavigation';
 import { createFireVillagers, preloadFireVillagers, updateFireVillagers, type FireVillager } from '../fireLandsVillagers';
 import { createPlayableUi, preloadPlayableUiAssets, type PlayableUiController } from '../playableSceneUi';
 
@@ -109,6 +109,9 @@ export class FireLandsScene extends Phaser.Scene {
     for (const house of FIRE_LANDS_HOUSES) {
       this.load.image(`fire-house-${house.id}`, `./assets/world/fire-lands/houses/${house.id}.webp`);
     }
+    for (const type of Object.keys(FIRE_LANDS_PROP_TYPES)) {
+      this.load.image(`fire-prop-${type}`, `./assets/world/fire-lands/props/${type}.webp`);
+    }
     preloadFireVillagers(this);
     preloadPlayableUiAssets(this);
     const characterKey = this.characterId === 'lupe' ? 'lupe' : 'tiana';
@@ -133,6 +136,14 @@ export class FireLandsScene extends Phaser.Scene {
       this.add.image(x, y, `fire-house-${house.id}`)
         .setOrigin(0.5, 1)
         .setDisplaySize(house.width * FIRE_LANDS_ART_SCALE, house.height * FIRE_LANDS_ART_SCALE)
+        .setDepth(y);
+    }
+    for (const prop of FIRE_LANDS_PROPS) {
+      const dimensions = FIRE_LANDS_PROP_TYPES[prop.type];
+      const y = prop.y * FIRE_LANDS_ART_SCALE;
+      this.add.image(prop.x * FIRE_LANDS_ART_SCALE, y, `fire-prop-${prop.type}`)
+        .setOrigin(0.5, 1)
+        .setDisplaySize(dimensions.width * FIRE_LANDS_ART_SCALE, dimensions.height * FIRE_LANDS_ART_SCALE)
         .setDepth(y);
     }
     this.villagers = createFireVillagers(this);
