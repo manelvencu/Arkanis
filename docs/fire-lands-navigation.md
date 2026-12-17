@@ -1,0 +1,11 @@
+# Navegación — Las Tierras del Fuego
+
+La ilustración definitiva es `public/assets/world/fire-lands-world-01.webp` (4096 × 3072). Se conserva sin modificar. El mapa de paso positivo se ha trazado sobre sus superficies superiores, en coordenadas proporcionales 1400 × 1050, en `src/fireLandsNavigation.ts`.
+
+- Partida en C2F68, como antes. La autoridad de navegación sigue siendo el punto entre los pies (+20 px respecto al sprite), conforme al estándar del proyecto.
+- Se puede recorrer el sendero de entrada y las seis plataformas comunicadas por los seis puentes, incluyendo la plataforma del portal. Los puentes admiten el paso sobre el tablero y no sobre los laterales.
+- Lava, paredes verticales, precipicios, rocas que sobresalen y pequeñas islas sin conexión quedan bloqueados por defecto. Los límites están ligeramente dentro de los bordes visibles.
+- El movimiento se comprueba por ejes en pasos de hasta 3 px físicos; la cuadrícula de 32 px ya no restringe el movimiento. Se conserva solo para localizar las casillas de daño existentes de 10 y 20 puntos, siempre subordinadas a la nueva superficie segura. Una antigua casilla peligrosa situada fuera del suelo no permite caminar sobre el precipicio.
+- La capa visual con cuadrícula, coordenadas y colores se elimina de la escena. La tecla M sigue alternando el mapa completo y la cámara de seguimiento. No se toca el arte, el progreso, el HUD común ni la lógica de transición.
+
+Pruebas: `node scripts/test-fire-lands-navigation.mjs` (Node 24) comprueba puntos de paso/obstáculos y la conectividad entre entrada, puentes y portal. `npm run build` comprueba TypeScript y empaquetado. Queda la validación visual/jugable del recorrido por los creadores antes de introducir enemigos y retos.

@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { characters, type CharacterId } from '../gameData';
 import { getVillageProgress, setVillageEnergy } from '../villageProgress';
+import { isFireLandsWalkable } from '../fireLandsNavigation';
 import { createPlayableUi, preloadPlayableUiAssets, type PlayableUiController } from '../playableSceneUi';
 
 interface FireLandsSceneData {
@@ -14,7 +15,6 @@ const WORLD_COLUMNS = 128;
 const WORLD_ROWS = 96;
 const WORLD_WIDTH = WORLD_COLUMNS * GRID_SIZE;
 const WORLD_HEIGHT = WORLD_ROWS * GRID_SIZE;
-const GRID_TEXTURE_KEY = 'fire-lands-grid-guide';
 const BACKGROUND_TEXTURE_KEY = 'fire-lands-world-bg';
 
 const PLAYER_SIZE = 64;
@@ -25,67 +25,6 @@ const PLAYER_START = {
   y: (PLAYER_START_CELL.row - 0.5) * GRID_SIZE - 20
 } as const;
 
-
-// Revisión de recorrido 02-11-2026. Toda celda fuera de estos rangos está bloqueada.
-// Cada rango es inclusivo y usa columnas C y filas F (ambas comienzan en 1).
-type FireCellRange = readonly [c1: number, f1: number, c2: number, f2: number];
-const FIRE_WALKABLE_RANGES: readonly FireCellRange[] = [
-  [1, 66, 3, 66],
-  [1, 67, 6, 67],
-  [1, 68, 5, 68],
-  [3, 69, 8, 69],
-  [6, 70, 14, 70],
-  [6, 71, 22, 71],
-  [7, 72, 21, 72],
-  [7, 73, 21, 73],
-  [7, 74, 21, 74],
-  [7, 75, 20, 75],
-  [8, 76, 20, 76],
-  [10, 77, 22, 77],
-  [15, 78, 23, 78],
-  [16, 79, 25, 79],
-  [17, 80, 27, 80],
-  [20, 81, 26, 81],
-  [21, 82, 28, 82],
-  [27, 83, 30, 83],
-  [21, 84, 21, 84],
-  [26, 84, 31, 84],
-  [27, 85, 31, 85],
-  [28, 86, 31, 86],
-  [28, 87, 30, 87],
-  [32, 88, 32, 88],
-  [22, 70, 25, 70],
-  [25, 69, 27, 69],
-  [27, 68, 29, 68],
-  [29, 67, 31, 67],
-  [30, 66, 58, 66],
-
-  // Ampliación del recorrido: casillas individuales, fila F88 y gran plataforma norte.
-  [20, 83, 21, 83],
-  [28, 88, 30, 88],
-  [30, 59, 57, 65],
-  [26, 58, 29, 59],
-  [30, 57, 56, 58],
-  [31, 55, 55, 55],
-  [35, 53, 51, 53],
-  [34, 67, 54, 68],
-  [34, 69, 52, 70],
-  [58, 59, 59, 62],
-  [60, 62, 60, 63],
-  [61, 63, 62, 63],
-  [62, 64, 64, 64],
-  [64, 65, 66, 65],
-  [66, 66, 68, 66]
-];
-
-const FIRE_WALKABLE_CELLS = new Set<string>();
-for (const [c1, f1, c2, f2] of FIRE_WALKABLE_RANGES) {
-  for (let f = f1; f <= f2; f += 1) {
-    for (let col = c1; col <= c2; col += 1) {
-      FIRE_WALKABLE_CELLS.add(`${col}:${f}`);
-    }
-  }
-}
 
 // Amarillo = transitable con daño. Las tres casillas originales restan 20
 // puntos; las nuevas restan 10 puntos (10 % de la energía máxima de 100).
@@ -182,7 +121,6 @@ export class FireLandsScene extends Phaser.Scene {
     this.add.image(WORLD_WIDTH / 2, WORLD_HEIGHT / 2, BACKGROUND_TEXTURE_KEY)
       .setDisplaySize(WORLD_WIDTH, WORLD_HEIGHT)
       .setDepth(0);
-    this.createGridGuide();
     this.createPlayer();
     this.cursors = this.input.keyboard!.createCursorKeys();
     this.mapKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.M);
@@ -224,12 +162,16 @@ export class FireLandsScene extends Phaser.Scene {
     const dx = movement.x * distance;
     const dy = movement.y * distance;
 
-    // Separar ejes permite bordear orillas sin atravesar la lava.
-    if (this.isWalkableFootPoint(this.player.x + dx, this.player.y)) {
-      this.player.x += dx;
-    }
-    if (this.isWalkableFootPoint(this.player.x, this.player.y + dy)) {
-      this.player.y += dy;
+    // Keep feet on the actual painted surfaces, including narrow bridge decks.
+    // Small steps prevent skipped edges; axis separation allows sliding along them.
+    const steps = Math.max(1, Math.ceil(distance / 3));
+    for (let step = 0; step < steps; step += 1) {
+      if (this.isWalkableFootPoint(this.player.x + dx / steps, this.player.y)) {
+        this.player.x += dx / steps;
+      }
+      if (this.isWalkableFootPoint(this.player.x, this.player.y + dy / steps)) {
+        this.player.y += dy / steps;
+      }
     }
 
     if (Math.abs(movement.x) > Math.abs(movement.y)) {
@@ -278,16 +220,15 @@ export class FireLandsScene extends Phaser.Scene {
     const cell = `${foot.column}:${foot.row}`;
     if (cell === this.lastStatusCell) return;
     this.lastStatusCell = cell;
-    const zone = FIRE_DAMAGE_CELLS.has(cell) ? ' · DAÑO' : ' · TRANSITABLE';
+    const zone = FIRE_DAMAGE_CELLS.has(cell) ? ' · PELIGRO' : '';
     this.ui.updateStatus(
-      `FUEGO · C${foot.column}F${foot.row}${zone}`
+      `TIERRAS DEL FUEGO${zone}`
       + (this.overviewEnabled ? ' · M: VOLVER' : ' · M: VER MAPA')
     );
   }
 
   private isWalkableFootPoint(spriteX: number, spriteY: number): boolean {
-    const foot = this.getFootCell(spriteX, spriteY);
-    return !!foot && FIRE_WALKABLE_CELLS.has(`${foot.column}:${foot.row}`);
+    return isFireLandsWalkable(spriteX, spriteY + FOOT_OFFSET_Y);
   }
 
   private checkDamageTile(time: number): void {
@@ -359,78 +300,6 @@ export class FireLandsScene extends Phaser.Scene {
     (this.player.body as Phaser.Physics.Arcade.Body)
       .setSize(28, 24)
       .setOffset(18, 36);
-  }
-
-  private createGridGuide(): void {
-    if (this.textures.exists(GRID_TEXTURE_KEY)) this.textures.remove(GRID_TEXTURE_KEY);
-    const texture = this.textures.createCanvas(GRID_TEXTURE_KEY, WORLD_WIDTH, WORLD_HEIGHT);
-    if (!texture) return;
-    const ctx = texture.context;
-
-    // El mapa entero está bloqueado por defecto: rojo.
-    ctx.clearRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
-    ctx.fillStyle = 'rgba(220, 39, 45, 0.34)';
-    ctx.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
-
-    // Abrimos únicamente las casillas solicitadas y les damos fondo verde.
-    for (const key of FIRE_WALKABLE_CELLS) {
-      const [column, row] = key.split(':').map(Number);
-      const x = (column - 1) * GRID_SIZE;
-      const y = (row - 1) * GRID_SIZE;
-      ctx.clearRect(x, y, GRID_SIZE, GRID_SIZE);
-      ctx.fillStyle = 'rgba(21, 190, 84, 0.45)';
-      ctx.fillRect(x, y, GRID_SIZE, GRID_SIZE);
-    }
-
-    // El amarillo tiene prioridad visual sobre el verde, sin impedir el paso.
-    for (const key of FIRE_DAMAGE_CELLS) {
-      const [column, row] = key.split(':').map(Number);
-      const x = (column - 1) * GRID_SIZE;
-      const y = (row - 1) * GRID_SIZE;
-      ctx.clearRect(x, y, GRID_SIZE, GRID_SIZE);
-      ctx.fillStyle = 'rgba(255, 214, 26, 0.65)';
-      ctx.fillRect(x, y, GRID_SIZE, GRID_SIZE);
-    }
-
-    ctx.strokeStyle = 'rgba(21, 16, 16, 0.76)';
-    ctx.lineWidth = 1;
-    for (let column = 0; column <= WORLD_COLUMNS; column += 1) {
-      const x = column * GRID_SIZE + 0.5;
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, WORLD_HEIGHT);
-      ctx.stroke();
-    }
-    for (let row = 0; row <= WORLD_ROWS; row += 1) {
-      const y = row * GRID_SIZE + 0.5;
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(WORLD_WIDTH, y);
-      ctx.stroke();
-    }
-
-    // Coordenadas visibles a zoom 2: C2 / F68, etc.
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = 'bold 8px Arial';
-    for (let row = 1; row <= WORLD_ROWS; row += 1) {
-      for (let col = 1; col <= WORLD_COLUMNS; col += 1) {
-        const x = (col - 0.5) * GRID_SIZE;
-        const y = (row - 1) * GRID_SIZE;
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
-        ctx.fillStyle = '#ffffff';
-        ctx.strokeText(`C${col}`, x, y + 11);
-        ctx.fillText(`C${col}`, x, y + 11);
-        ctx.strokeText(`F${row}`, x, y + 23);
-        ctx.fillText(`F${row}`, x, y + 23);
-      }
-    }
-
-    texture.refresh();
-    this.add.image(WORLD_WIDTH / 2, WORLD_HEIGHT / 2, GRID_TEXTURE_KEY)
-      .setDepth(8)
-      .setAlpha(0.92);
   }
 
 }
