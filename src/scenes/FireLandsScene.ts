@@ -2,6 +2,7 @@ import * as Phaser from 'phaser';
 import { characters, type CharacterId } from '../gameData';
 import { getVillageProgress, setVillageEnergy } from '../villageProgress';
 import { isFireLandsWalkable, FIRE_LANDS_HOUSES, FIRE_LANDS_ART_SCALE } from '../fireLandsNavigation';
+import { createFireVillagers, preloadFireVillagers, updateFireVillagers, type FireVillager } from '../fireLandsVillagers';
 import { createPlayableUi, preloadPlayableUiAssets, type PlayableUiController } from '../playableSceneUi';
 
 interface FireLandsSceneData {
@@ -88,6 +89,7 @@ export class FireLandsScene extends Phaser.Scene {
   private overviewEnabled = false;
   private lastDamageAt = -FIRE_DAMAGE_COOLDOWN_MS;
   private gameOver = false;
+  private villagers: FireVillager[] = [];
 
   constructor() {
     super('FireLandsScene');
@@ -107,6 +109,7 @@ export class FireLandsScene extends Phaser.Scene {
     for (const house of FIRE_LANDS_HOUSES) {
       this.load.image(`fire-house-${house.id}`, `./assets/world/fire-lands/houses/${house.id}.webp`);
     }
+    preloadFireVillagers(this);
     preloadPlayableUiAssets(this);
     const characterKey = this.characterId === 'lupe' ? 'lupe' : 'tiana';
     Object.entries(CHARACTER_ASSETS[characterKey]).forEach(([key, path]) => {
@@ -132,6 +135,7 @@ export class FireLandsScene extends Phaser.Scene {
         .setDisplaySize(house.width * FIRE_LANDS_ART_SCALE, house.height * FIRE_LANDS_ART_SCALE)
         .setDepth(y);
     }
+    this.villagers = createFireVillagers(this);
     this.createPlayer();
     this.cursors = this.input.keyboard!.createCursorKeys();
     this.mapKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.M);
@@ -152,6 +156,7 @@ export class FireLandsScene extends Phaser.Scene {
 
   update(time: number, delta: number): void {
     if (this.gameOver) return;
+    updateFireVillagers(this.villagers, delta);
     if (Phaser.Input.Keyboard.JustDown(this.mapKey)) this.toggleOverview();
     (this.player.body as Phaser.Physics.Arcade.Body).setVelocity(0);
     let x = 0;
