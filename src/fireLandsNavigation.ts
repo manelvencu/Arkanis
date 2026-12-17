@@ -11,6 +11,29 @@ export const FIRE_LANDS_HOUSES = [
 
 export const FIRE_LANDS_ART_SCALE = 4096 / 1400;
 
+// Exterior prop catalog. Coordinates and sizes match the same 1400 × 1050
+// reference as houses. Placements remain empty until the creators choose them.
+export const FIRE_LANDS_PROP_TYPES = {
+  'basalt-bench': { width: 35, height: 21, footprintWidth: 29, footprintDepth: 10 },
+  'forge': { width: 58, height: 55, footprintWidth: 51, footprintDepth: 22 },
+  'stone-pot': { width: 12, height: 14, footprintWidth: 10, footprintDepth: 7 },
+  'stone-barrel': { width: 14, height: 18, footprintWidth: 12, footprintDepth: 8 },
+  'volcanic-tree': { width: 56, height: 58, footprintWidth: 16, footprintDepth: 13 }
+} as const;
+export type FireLandsPropType = keyof typeof FIRE_LANDS_PROP_TYPES;
+export const FIRE_LANDS_PROPS: readonly {
+  type: FireLandsPropType; x: number; y: number;
+}[] = [];
+
+function isFireLandsPropFootprint(x: number, y: number): boolean {
+  return FIRE_LANDS_PROPS.some(prop => {
+    const data = FIRE_LANDS_PROP_TYPES[prop.type];
+    return Math.abs(x - prop.x) <= data.footprintWidth / 2
+      && y >= prop.y - data.footprintDepth && y <= prop.y;
+  });
+}
+
+
 export function isFireLandsHouseFootprint(referenceX: number, referenceY: number): boolean {
   return FIRE_LANDS_HOUSES.some(house => {
     const dx = Math.abs(referenceX - house.x);
@@ -87,7 +110,8 @@ export function isFireLandsWalkable(x: number, y: number): boolean {
   const ry = y * REFERENCE_HEIGHT / FIRE_WORLD_HEIGHT;
   return WALKABLE.some(p => insidePolygon(rx, ry, p))
     && !OBSTACLES.some(p => insidePolygon(rx, ry, p))
-    && !isFireLandsHouseFootprint(rx, ry);
+    && !isFireLandsHouseFootprint(rx, ry)
+    && !isFireLandsPropFootprint(rx, ry);
 }
 
 // Unobtrusive patrol graph. All segments follow the actual map surfaces.
