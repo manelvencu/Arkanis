@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { createCoinBadge, preloadCoinIcon } from '../coinWalletHud';
 import { getCharacterPlatformAssets, getCharacterDisplayScale } from '../characterAssets';
 import { type CharacterId } from '../gameData';
 import { getVillageProgress } from '../villageProgress';
@@ -78,6 +79,7 @@ export class FireVolcanoScene extends Phaser.Scene {
   }
 
   preload(): void {
+    preloadCoinIcon(this);
     if (!this.textures.exists(BACKDROP))
       this.load.image(BACKDROP, './assets/world/fire-lands/volcano/cavern.webp');
     if (!this.textures.exists(BASALT))
@@ -365,6 +367,7 @@ export class FireVolcanoScene extends Phaser.Scene {
       .lineTo(w / 2 + x(90), x(96)).strokePath();
     this.trailIcons = [-90, 0, 90].map(offset =>
       this.add.circle(w / 2 + x(offset), x(96), x(7), 0x70464a).setStrokeStyle(x(1.8), 0xbc8b73));
+    createCoinBadge(this, w - x(626), x(75), uiScale);
     this.add.text(w - x(496), x(41), 'PROTECCIÓN', font(16, PAL.muted, true));
     this.heartIcons = [0, 1, 2].map(n =>
       this.add.text(w - x(499) + x(n * 42), x(64), '♥', font(37, PAL.ember, true)));

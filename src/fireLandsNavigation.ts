@@ -22,7 +22,7 @@ export const FIRE_LANDS_ART_SCALE = 4096 / 1400;
 // Exterior prop catalog. Coordinates and sizes match the same 1400 × 1050
 // reference as houses. Each placed object blocks only its feet-level footprint.
 export const FIRE_LANDS_PROP_TYPES = {
-  'basalt-bench': { width: 35, height: 21, footprintWidth: 29, footprintDepth: 10 },
+  'basalt-bench': { width: 19, height: 11.4, footprintWidth: 16, footprintDepth: 5.5 },
   'forge': { width: 58, height: 55, footprintWidth: 51, footprintDepth: 22 },
   'stone-pot': { width: 12, height: 14, footprintWidth: 10, footprintDepth: 7 },
   'stone-barrel': { width: 14, height: 18, footprintWidth: 12, footprintDepth: 8 },

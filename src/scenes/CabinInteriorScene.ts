@@ -1,3 +1,4 @@
+import { createCoinBadge, preloadCoinIcon } from '../coinWalletHud';
 import { getCharacterAssets } from '../characterAssets';
 import * as Phaser from 'phaser';
 import type { CharacterId } from '../gameData';
@@ -29,9 +30,6 @@ const ROOM_WIDTH = 960;
 const ROOM_HEIGHT = 540;
 const PLAYER_SIZE = 68;
 const PLAYER_SPEED = 135;
-const TRAINING_RETURN_ROW = 12;
-const TRAINING_GRID_SIZE = 32;
-const TRAINING_RETURN_Y = (TRAINING_RETURN_ROW - 1) * TRAINING_GRID_SIZE + TRAINING_GRID_SIZE / 2;
 const CABIN_ASSET_ROOT = './assets/environment/interiors/cabin/';
 const DOOR_X = ROOM_WIDTH / 2;
 const DOOR_HALF_WIDTH = 72;
@@ -87,6 +85,7 @@ export abstract class CabinInteriorScene extends Phaser.Scene {
   }
 
   preload(): void {
+    preloadCoinIcon(this);
     const p = this.cabinConfig.assetPrefix;
     const background = this.cabinConfig.sceneKey === 'CabinTwoScene'
       ? 'cabin-interior-furnished-02.png'
@@ -124,6 +123,7 @@ export abstract class CabinInteriorScene extends Phaser.Scene {
 
     this.cursors = this.input.keyboard!.createCursorKeys();
     this.createTouchControls();
+    createCoinBadge(this, ROOM_WIDTH - 60, 33, .55);
     this.cameras.main.fadeIn(220, 18, 12, 8);
   }
 
@@ -269,15 +269,16 @@ export abstract class CabinInteriorScene extends Phaser.Scene {
     (this.player.body as Phaser.Physics.Arcade.Body).setVelocity(0);
     this.cameras.main.fadeOut(260, 20, 12, 8);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+      // Direct entries from the developer menu may not have a live camp to wake.
+      if (!this.scene.isSleeping('TrainingScene')) {
+        this.scene.start('TrainingScene', { characterId: this.characterId });
+        return;
+      }
       const training = this.scene.get('TrainingScene') as unknown as {
-        player?: Phaser.Physics.Arcade.Sprite;
+        returnFromCabin: (x: number) => void;
         cameras: Phaser.Cameras.Scene2D.CameraManager;
-        __cabinTransitioning?: boolean;
-        __cabin1Transitioning?: boolean;
       };
-      training.player?.setPosition(this.cabinConfig.returnX, TRAINING_RETURN_Y);
-      training.__cabinTransitioning = false;
-      training.__cabin1Transitioning = false;
+      training.returnFromCabin(this.cabinConfig.returnX);
       this.scene.wake('TrainingScene');
       training.cameras.main.fadeIn(260, 18, 12, 8);
       this.scene.stop();

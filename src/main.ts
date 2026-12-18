@@ -1,3 +1,4 @@
+import { COIN_REGISTRY_KEY, observeCoinBalance } from './coinWallet';
 import * as Phaser from 'phaser';
 import './style.css';
 import { IntroScene } from './scenes/IntroScene';
@@ -22,16 +23,7 @@ import { MazeScene } from './scenes/MazeScene';
 import { DesertJewelRevealScene } from './scenes/DesertJewelRevealScene';
 import { EmeraldSeaScene } from './scenes/EmeraldSeaScene';
 import { DevMenuScene } from './scenes/DevMenuScene';
-import { installTrainingGameOverHook } from './gameOverHook';
-import { installTrainingTerrainRefinement } from './trainingTerrainRefinement';
-import { installTianaSideWalkRefinement } from './tianaSideWalkRefinement';
-import { installTianaPhysicsRefinement } from './tianaPhysicsRefinement';
-import { installLupeCharacterRefinement } from './lupeCharacterRefinement';
-import { installCabinOneTransitionRefinement } from './cabinOneTransitionRefinement';
-import { installWorldMapTransitionRefinement } from './worldMapTransitionRefinement';
 import { installWorldMapVisualRefinement } from './worldMapVisualRefinement';
-import { installHdRenderingRefinement } from './hdRenderingRefinement';
-import { installDevMenuRefinement } from './devMenuRefinement';
 import { installArkanisTypography, waitForArkanisFont } from './arkanisTypography';
 import { installAldeaVillageRefinement } from './aldeaVillageRefinement';
 import { installAldeaFountainRefinement } from './aldeaFountainRefinement';
@@ -42,16 +34,7 @@ import { installInteriorGridRefinement } from './interiorGridRefinement';
 import { installAldeaWalkableGridRefinement } from './aldeaWalkableGridRefinement';
 
 installArkanisTypography();
-installTrainingGameOverHook();
-installTrainingTerrainRefinement();
-installTianaSideWalkRefinement();
-installTianaPhysicsRefinement();
-installLupeCharacterRefinement();
-installCabinOneTransitionRefinement();
-installWorldMapTransitionRefinement();
 installWorldMapVisualRefinement();
-installHdRenderingRefinement();
-installDevMenuRefinement();
 installAldeaVillageRefinement();
 installAldeaFountainRefinement();
 installVillageVisualAndAccessRefinement();
@@ -67,6 +50,13 @@ const config: Phaser.Types.Core.GameConfig = {
   height: 1080,
   backgroundColor: '#111111',
   pixelArt: false,
+  callbacks: {
+    postBoot: game => {
+      // Compatibility projection only: no scene reads Registry to restore money.
+      const stop = observeCoinBalance(balance => game.registry.set(COIN_REGISTRY_KEY, balance));
+      game.events.once(Phaser.Core.Events.DESTROY, stop);
+    }
+  },
   render: {
     antialias: true,
     antialiasGL: true,

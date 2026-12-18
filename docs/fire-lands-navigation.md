@@ -81,3 +81,11 @@ escena en `src/scenes/FireLandsScene.ts`, guardianes en
 Verificación: `node scripts/test-fire-lands-navigation.mjs`,
 `node scripts/test-fire-lands-adventure.mjs` y
 `node scripts/test-fire-lands-guardian.mjs`.
+
+### Ajuste de escala de los bancos de basalto
+
+Los cuatro bancos mantienen su emplazamiento y anclaje, pero pasan de
+35 × 21 a 19 × 11,4 unidades de referencia (54 % del tamaño visual previo),
+con base de colisión ajustada de 29 × 10 a 16 × 5,5. Se regenera la máscara
+de lava para que el suelo antes oculto por el banco conserve sus peligros
+reales; las rutas, guardianes y provisiones no cambian.

@@ -82,7 +82,6 @@ export class DesertMarketScene extends Phaser.Scene {
       this.characterId,
       character.name,
       progress.energy,
-      progress.coins,
       {
         controlsEnabled: false,
         carpetOwned: progress.desertCarpetPurchased
@@ -144,7 +143,6 @@ export class DesertMarketScene extends Phaser.Scene {
 
   private buyCarpet(): void {
     const result = purchaseDesertCarpet(CARPET_PRICE);
-    const progress = getVillageProgress();
 
     if (result === 'insufficient') {
       this.showOffer();
@@ -156,9 +154,7 @@ export class DesertMarketScene extends Phaser.Scene {
       return;
     }
 
-    this.registry.set('arkanis.player.coins', progress.coins);
     this.registry.set('arkanis.player.desertCarpetPurchased', true);
-    this.ui.updateCoins(progress.coins);
     this.ui.updateCarpetOwned(true);
     this.ui.pulseCoins();
 

@@ -72,3 +72,18 @@ Mientras no se defina expresamente una habilidad propia de un personaje, todos l
 - El módulo `src/characterAssets.ts` centraliza rutas. Las escenas incluyen el identificador de personaje en las claves de textura y animación, de modo que elegir otra persona no reutiliza por error los gráficos de la anterior.
 - El reto del volcán utiliza láminas individuales WebP RGBA de 384×384 px, con los pies a un 94 % del lienzo. Reutiliza el arte lateral original de Tiana y Lupe; las nuevas poses son subida/bajada de salto y dos fases de empuje. Cambia la pose, no el tamaño del lienzo ni la colisión del personaje.
 - Verificación de recursos: `node scripts/test-character-assets.mjs`.
+
+## Salto y empuje cenital en la Zona de Entrenamiento
+
+Cada protagonista cuenta con nueve poses adicionales en
+`public/assets/characters/<id>/training-actions/`, sin sustituir sus poses
+de marcha. `getCharacterTrainingActionAssets(id)` devuelve una postura
+recogida de salto y dos fases de empuje por vista: frontal (`down`),
+posterior (`up`) y lateral derecha (`side`). Para la izquierda se refleja
+la lateral. El salto desplaza el sprite en pantalla; ni la sombra ni la
+huella de juego deben subir con el dibujo.
+
+Todos los marcos usan WebP RGBA de 384 × 384 px con pies al 94 %, el mismo
+tamaño aparente y las prendas y accesorios de cada protagonista. Las dos
+fases de empuje mantienen los brazos adelantados y alternan la zancada.
+Verificación: `node scripts/test-training-action-assets.mjs`.

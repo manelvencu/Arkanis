@@ -2,7 +2,7 @@ import { getCharacterAssets } from '../characterAssets';
 import * as Phaser from 'phaser';
 import { characters, type CharacterId } from '../gameData';
 import { createPlayableUi, preloadPlayableUiAssets, type PlayableUiController } from '../playableSceneUi';
-import { collectVillageCabinCoin, getVillageProgress, setVillageEnergy, type VillageCabinKind } from '../villageProgress';
+import { collectVillageCabinCoin, hasVillageCabinCoin, getVillageProgress, setVillageEnergy, type VillageCabinKind } from '../villageProgress';
 import { VILLAGE_CABIN_COLLISION_MAPS } from '../villageInteriorCollisionMaps';
 import {
   buildWalkableCellSet,
@@ -114,7 +114,7 @@ export class VillageCabinScene extends Phaser.Scene {
 
     const characterData = characters.find((item) => item.id === this.characterId) ?? characters[0];
     const progress = getVillageProgress();
-    this.ui = createPlayableUi(this, this.characterId, characterData.name, progress.energy, progress.coins);
+    this.ui = createPlayableUi(this, this.characterId, characterData.name, progress.energy);
     this.cameras.main.fadeIn(260, 20, 12, 8);
 
     if (this.kind === 'blessing') {
@@ -202,9 +202,8 @@ export class VillageCabinScene extends Phaser.Scene {
         [390, 220], [480, 210], [570, 220], [400, 310], [500, 300],
         [600, 315], [350, 390], [460, 405], [570, 390], [675, 405]
       ];
-      const progress = getVillageProgress();
       positions.forEach(([x, y], index) => {
-        if (progress.collectedCabinCoins.includes(index)) return;
+        if (hasVillageCabinCoin(index)) return;
         const coin = this.add.image(x, y, 'village-cabin-coin').setDisplaySize(30, 30).setDepth(15);
         this.coinEntries.push({ index, sprite: coin });
         this.tweens.add({ targets: coin, y: y - 7, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
@@ -229,7 +228,7 @@ export class VillageCabinScene extends Phaser.Scene {
       this.tweens.killTweensOf(entry.sprite);
       entry.sprite.destroy();
       this.coinEntries = this.coinEntries.filter((coin) => coin !== entry);
-      this.ui.updateCoins(getVillageProgress().coins);
+      this.ui.pulseCoins();
     }
   }
 

@@ -127,7 +127,7 @@ export class ChurchInteriorScene extends Phaser.Scene {
     this.cursors = this.input.keyboard!.createCursorKeys();
     const characterData = characters.find((item) => item.id === this.characterId) ?? characters[0];
     const progress = getVillageProgress();
-    this.ui = createPlayableUi(this, this.characterId, characterData.name, progress.energy, progress.coins);
+    this.ui = createPlayableUi(this, this.characterId, characterData.name, progress.energy);
 
     this.priestHint = this.add.text(PRIEST_X, PRIEST_Y + 72, 'ESPACIO / TOCAR · HABLAR', {
       fontFamily: 'Georgia, Times New Roman, serif',

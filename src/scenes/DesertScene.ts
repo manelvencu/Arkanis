@@ -314,7 +314,6 @@ const SCORPION_SIZE = 20;
 const SCORPION_DAMAGE = 20;
 
 const REGISTRY_ENERGY_KEY = 'arkanis.player.energy';
-const REGISTRY_COINS_KEY = 'arkanis.player.coins';
 
 /**
  * El Desierto de Mil Soles.
@@ -428,9 +427,6 @@ export class DesertScene extends Phaser.Scene {
     this.cameras.main.startFollow(this.player, true, 0.1, 0.1);
     this.cameras.main.fadeIn(700, 8, 5, 2);
 
-    // VillageProgress contiene el estado más reciente después de ZE y La Aldea.
-    // No restauramos desde Registry aquí porque las monedas pueden haber cambiado
-    // dentro de las cabañas de La Aldea después de la primera sincronización.
     const progress = getVillageProgress();
     const character = characters.find((item) => item.id === this.characterId) ?? characters[0];
 
@@ -439,13 +435,11 @@ export class DesertScene extends Phaser.Scene {
       this.characterId,
       character.name,
       progress.energy,
-      progress.coins,
       { carpetOwned: progress.desertCarpetPurchased }
     );
 
     // Registry sigue reflejando el estado actual para futuras transiciones.
     this.registry.set(REGISTRY_ENERGY_KEY, progress.energy);
-    this.registry.set(REGISTRY_COINS_KEY, progress.coins);
     this.registry.set('arkanis.player.desertCarpetPurchased', progress.desertCarpetPurchased);
   }
 
@@ -570,9 +564,7 @@ export class DesertScene extends Phaser.Scene {
     this.transitioningToInterior = false;
 
     const progress = getVillageProgress();
-    this.ui.updateCoins(progress.coins);
     this.ui.updateCarpetOwned(progress.desertCarpetPurchased);
-    this.registry.set(REGISTRY_COINS_KEY, progress.coins);
     this.registry.set('arkanis.player.desertCarpetPurchased', progress.desertCarpetPurchased);
     this.updateWorldDepths();
   }
