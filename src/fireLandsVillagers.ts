@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { isFireLavaCrack } from './fireLandsAdventure';
 import {
   FIRE_LANDS_ART_SCALE, FIRE_VILLAGER_NODES, FIRE_VILLAGER_EDGES, isFireLandsWalkable,
   type FireVillagerNode
@@ -94,7 +95,7 @@ export function updateFireVillagers(villagers: FireVillager[], delta: number): v
     const nextX = npc.x + dx / distance * move;
     const nextY = npc.y + dy / distance * move;
     // Defensive guard; every authored path segment is also tested offline.
-    if (!isFireLandsWalkable(nextX, nextY)) continue;
+    if (!isFireLandsWalkable(nextX, nextY) || isFireLavaCrack(nextX / FIRE_LANDS_ART_SCALE, nextY / FIRE_LANDS_ART_SCALE)) continue;
     npc.x = nextX; npc.y = nextY;
     npc.strideTime += ms;
     const side = Math.abs(dx) >= Math.abs(dy);

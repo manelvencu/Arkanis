@@ -1,49 +1,67 @@
 import assert from 'node:assert/strict';
 import {
-  createGuardianState, stepGuardian, isGuardianTerritory, OBSIDIAN_GUARDIAN_PATROL
+  createGuardianState, stepGuardian, isGuardianTerritory, OBSIDIAN_GUARDIAN_STATIONS
 } from '../src/fireLandsGuardianBehavior.ts';
-import { damagingFireFissure, FIRE_CACHES, newFireAdventure } from '../src/fireLandsAdventure.ts';
+import { isFireLavaCrack, FIRE_CACHES } from '../src/fireLandsAdventure.ts';
 import { FIRE_LANDS_ART_SCALE as scale, isFireLandsWalkable } from '../src/fireLandsNavigation.ts';
 
-const cold = newFireAdventure();
-const safe = p => isFireLandsWalkable(p.x * scale, p.y * scale) && !damagingFireFissure(cold, p.x, p.y);
+const safe = p => isFireLandsWalkable(p.x * scale, p.y * scale) && !isFireLavaCrack(p.x, p.y);
 const run = (state, player, frames, targetIsSafe = false) => {
   let hits = 0;
   let movement = 0;
   for (let frame = 0; frame < frames; frame++) {
     const { x, y } = state;
     if (stepGuardian(state, player, 16, safe, targetIsSafe)) hits++;
-    assert(isGuardianTerritory(state));
-    assert(safe(state));
+    assert(isGuardianTerritory(state, state.station), state.station.id + ': station boundary');
+    assert(safe(state), state.station.id + ': patrol or pursuit moves onto safe ground only');
     movement += Math.hypot(state.x - x, state.y - y);
   }
   return { hits, movement };
 };
-for (const cache of FIRE_CACHES) assert(!isGuardianTerritory(cache), 'caches stay safe');
-for (const point of OBSIDIAN_GUARDIAN_PATROL) assert(safe(point), 'patrol point lies on safe ground');
 
-const far = { x: 900, y: 800 };
-const guardian = createGuardianState();
-const patrol = run(guardian, far, 600);
-assert.equal(patrol.hits, 0);
-assert(patrol.movement > 120, 'travels a visibly animated loop while undisturbed');
+assert.deepEqual(OBSIDIAN_GUARDIAN_STATIONS.map(s => s.id), ['quarry', 'watch', 'crossroads', 'portal'],
+  'one guardian on each of the four intermediate islands and none in the village or volcano');
+for (const station of OBSIDIAN_GUARDIAN_STATIONS) {
+  const title = station.id + ': ';
+  for (const cache of FIRE_CACHES) assert(!isGuardianTerritory(cache, station), title+'caches stay safe');
+  for (const [index, point] of station.patrol.entries()) {
+    const next = station.patrol[(index+1)%station.patrol.length];
+    for (let i=0;i<=100;i++) {
+      const probe = {x:point.x+(next.x-point.x)*i/100, y:point.y+(next.y-point.y)*i/100};
+      assert(safe(probe), title+'the full patrol segment is on safe ground, not only the waypoints');
+    }
+  }
 
-const chase = createGuardianState();
-const near = { x: 1031, y: 788 };
-const result = run(chase, near, 50);
-assert.equal(chase.mode, 'chase');
-assert.equal(result.hits, 1, 'contact after beginning a chase');
-assert(chase.stride > 250, 'animated stride, rather than a fully static frame');
-assert.equal(run(chase, near, 50).hits, 0, 'hit cooldown holds');
-assert.equal(run(chase, far, 1).hits, 0);
-assert.equal(chase.mode, 'return', 'leaving the territory ends the chase immediately');
-assert.equal(run(chase, far, 240).hits, 0);
-assert.equal(chase.mode, 'patrol');
+  const far = { x: station.territory.west - 1, y: station.patrol[0].y };
+  const guardian = createGuardianState(station);
+  const patrol = run(guardian, far, 600);
+  assert.equal(patrol.hits, 0);
+  assert(patrol.movement > 120, title+'travels a visibly animated loop while undisturbed');
 
-const hint = createGuardianState();
-assert.equal(run(hint, near, 100, true).hits, 0, 'a protected character is ignored');
-const tired = createGuardianState();
-run(tired, near, 210);
-assert(tired.mode !== 'chase', 'stationary player can still wait out the limited chase');
+  const chase = createGuardianState(station);
+  const near = station.patrol[1];
+  let firstHit = 0;
+  for (let i=0;i<55 && !firstHit;i++) firstHit = run(chase, near, 1).hits;
+  assert.equal(chase.mode, 'chase');
+  assert.equal(firstHit, 1, title+'contact after beginning a chase');
+  assert(chase.stride > 0, title+'animated stride, rather than a fully static frame');
+  assert.equal(run(chase, near, 90).hits, 0, title+'hit cooldown holds for 1.44 seconds');
+  assert.equal(run(chase, far, 1).hits, 0);
+  assert.equal(chase.mode, 'return', title+'leaving the territory ends the chase immediately');
+  assert.equal(run(chase, far, 240).hits, 0);
+  assert.equal(chase.mode, 'patrol');
+  assert.equal(chase.trail.length, 0);
 
-console.log('Fire Lands guardian: safe animated patrol, chase, contact cooldown, escape, and reset.');
+  const protectedHero = createGuardianState(station);
+  assert.equal(run(protectedHero, near, 100, true).hits, 0, title+'a protected character is ignored');
+  assert.equal(protectedHero.mode, 'patrol');
+  const tired = createGuardianState(station);
+  run(tired, near, 210);
+  assert(tired.mode !== 'chase', title+'stationary player can still wait out the limited chase');
+
+  const reset = createGuardianState(station);
+  assert.equal(reset.x, station.patrol[0].x);
+  assert.equal(reset.y, station.patrol[0].y);
+  assert.equal(reset.mode, 'patrol');
+}
+console.log('Fire Lands guardians: four independent safe animated patrols, chase and escape verified, no village/volcano sentries.');

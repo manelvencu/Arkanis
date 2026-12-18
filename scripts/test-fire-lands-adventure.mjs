@@ -1,84 +1,92 @@
 import assert from 'node:assert/strict';
 import {
-  FIRE_CACHES, FIRE_FISSURES, FIRE_VOLCANO_ENTRY, FIRE_VOLCANO_RETURN, FIRE_ONWARD_PORTAL,
-  newFireAdventure, collectFireCache, sealFireFissure, damagingFireFissure, canEnterFireVolcano, isOnFireFrostTile
+  FIRE_CACHES, FIRE_VOLCANO_ENTRY, FIRE_VOLCANO_RETURN, FIRE_ONWARD_PORTAL,
+  newFireAdventure, collectFireCache, findFireTilePlacement, placeFireTile,
+  damagingFireFissure, isFireLavaCrack, isOnFireFrostTile
 } from '../src/fireLandsAdventure.ts';
 import { isFireLandsWalkable, FIRE_LANDS_ART_SCALE as scale } from '../src/fireLandsNavigation.ts';
 
-const totals = FIRE_CACHES.reduce((sum,c) => sum + c.units, 0);
-const required = FIRE_CACHES.filter(c => c.rest);
-assert.equal(totals, 8);
-assert.equal(required.reduce((sum,c) => sum + c.units, 0), FIRE_FISSURES.length);
-assert.equal(FIRE_FISSURES.length, 7);
-const run = newFireAdventure();
-assert.equal(canEnterFireVolcano(run), false);
-assert.equal(sealFireFissure(run, FIRE_FISSURES[0]), false);
-for (const cache of required) {
-  assert(collectFireCache(run, cache));
-  assert.equal(collectFireCache(run, cache), false);
-}
-for (const fissure of FIRE_FISSURES) {
-  assert.equal(damagingFireFissure(run, fissure.x, fissure.y)?.id, fissure.id);
-  assert(sealFireFissure(run, fissure));
-  assert.equal(sealFireFissure(run, fissure), false);
-  assert.equal(damagingFireFissure(run, fissure.x, fissure.y), undefined);
-  const uncovered = fissure.lines.flat().filter(([x,y]) => !isOnFireFrostTile(fissure,x,y));
-  assert(uncovered.length >= 2, fissure.id+' must extend beyond both sides of the tile');
-  for(const [x,y] of uncovered) {
-    assert.equal(damagingFireFissure(run,x,y)?.id, fissure.id,
-      fissure.id+' remains hot outside the tile');
-  }
-}
-assert.equal(run.tiles, 0);
-assert(canEnterFireVolcano(run));
-assert(collectFireCache(run, FIRE_CACHES.at(-1)));
-assert.equal(run.tiles, 1);
-assert.equal(run.checkpoint, 'vigia');
-
-const cold = newFireAdventure();
 const walk = (x,y) => isFireLandsWalkable(x*scale,y*scale);
-const pitch=2, cols=700, rows=525;
-function reachable(state, start = 369*cols+8) {
-  const seen = new Uint8Array(cols*rows);
-  const q = [start];
-  seen[start]=1;
-  for(let i=0;i<q.length;i++){
-    const p=q[i],x=p%cols,y=Math.floor(p/cols);
-    for(const [a,b] of [[x-1,y],[x+1,y],[x,y-1],[x,y+1]]){
-      const idx=b*cols+a,X=a*pitch,Y=b*pitch;
+const run = newFireAdventure();
+// The spot circled in Manel's report is a hot branch, not the old fixed
+// anchor (388,702). Testing from either side follows the nearby painted crack.
+assert(isFireLavaCrack(390,686));
+assert(damagingFireFissure(run,390,686));
+const west = findFireTilePlacement(run,380,685,22);
+const east = findFireTilePlacement(run,403,685,22);
+assert(west && east);
+assert(west.x < east.x);
+assert(Math.hypot(west.x-380,west.y-685) <= 5, 'place beside the player, not at the old anchor');
+assert(!placeFireTile(run,west), 'find an interaction even with an empty inventory');
+assert(collectFireCache(run,FIRE_CACHES[0]));
+assert(!collectFireCache(run,FIRE_CACHES[0]));
+assert.equal(run.checkpoint,FIRE_CACHES[0].id);
+assert(placeFireTile(run,west));
+assert.deepEqual(run.placedTiles,[west]);
+assert.equal(run.tiles,FIRE_CACHES[0].units-1);
+assert(isOnFireFrostTile(west,west.x,west.y));
+assert(!damagingFireFissure(run,west.x,west.y));
+assert(!placeFireTile(run,west), 'duplicates must not consume resources');
+assert.equal(findFireTilePlacement(run,west.x,west.y,22),undefined,'no accidental double placement on protected ground');
+assert(damagingFireFissure(run,394,705), 'remaining painted branch still burns');
+assert(placeFireTile(run,east), 'a second distinct part of the same network can be covered');
+assert.equal(run.tiles,FIRE_CACHES[0].units-2);
+assert(!placeFireTile(run,{...west,x:461,y:660}), 'cold ground is not a valid placement');
+assert(!placeFireTile(run,{...west,x:320,y:420}), 'never place in the lava sea');
+assert.equal(run.tiles,FIRE_CACHES[0].units-2);
+assert.equal(findFireTilePlacement(run,461,660,12),undefined);
+
+// The scanner reaches every inhabited platform rather than only seven dots.
+for (const [x,y] of [[968,778],[1066,720],[1070,518],[770,290],[1175,253],[443,229]]) {
+  assert(isFireLavaCrack(x,y), `painted creek at ${x},${y} should burn`);
+  assert(findFireTilePlacement(newFireAdventure(),x,y,22), `usable tile on painted creek at ${x},${y}`);
+}
+// Entry route, timber bridges incl. their gold edging, and stair tread are cool.
+for (const [x,y] of [[16,738],[185,788],[275,749],[273,740],[710,711],[1045,589],[941,418],
+    [540,254],[850,287],[957,274],[1105,231],[1215,211]]) {
+  assert(!isFireLavaCrack(x,y), `ordinary route must not burn at ${x},${y}`);
+}
+const stock = newFireAdventure();
+assert.equal(FIRE_CACHES.length, 5);
+assert.equal(FIRE_CACHES.filter(c => c.rest).reduce((n,c)=>n+c.units,0), 11);
+for(const c of FIRE_CACHES) {
+  assert(walk(c.x,c.y), c.id+' cache must have ground support');
+  assert(!isFireLavaCrack(c.x,c.y), c.id+' cache must be on cool ground');
+  assert(collectFireCache(stock,c));
+  assert(!collectFireCache(stock,c));
+}
+assert.equal(stock.tiles,13,'all finite inventory exactly once');
+assert.equal(stock.checkpoint,'refugio','portal reserve must not reset the safe checkpoint');
+for (const point of [FIRE_VOLCANO_ENTRY,FIRE_VOLCANO_RETURN,FIRE_ONWARD_PORTAL]) {
+  assert(walk(point.x,point.y), 'transition point must be on walkable ground');
+}
+
+// A tile chosen by the player opens a real passage from the bridge bank to
+// the chamber bank. There is no sealing list or mandatory number of tiles.
+const canCrossSeam = state => {
+  const pitch=1, cols=95, rows=85, x0=398,y0=196, start=[480,231];
+  const i0=(start[1]-y0)*cols+start[0]-x0;
+  const seen=new Uint8Array(cols*rows), queue=[i0];
+  seen[i0]=1;
+  for(let i=0;i<queue.length;i++) {
+    const p=queue[i],x=p%cols,y=Math.floor(p/cols);
+    if(x+x0<410&&y+y0>253)return true;
+    for(const [a,b] of [[x-1,y],[x+1,y],[x,y-1],[x,y+1]]) {
+      const idx=b*cols+a,X=a*pitch+x0,Y=b*pitch+y0;
       if(a<0||b<0||a>=cols||b>=rows||seen[idx]||!walk(X,Y)||damagingFireFissure(state,X,Y))continue;
       seen[idx]=1;
-      q.push(idx);
-    }
-  }
-  return seen;
-}
-const seen = reachable(cold);
-function canReachAction(point,maxDistance,visited=seen) {
-  for(let x=Math.ceil((point.x-maxDistance)/pitch);x<=(point.x+maxDistance)/pitch;x++){
-    for(let y=Math.ceil((point.y-maxDistance)/pitch);y<=(point.y+maxDistance)/pitch;y++){
-      if(Math.hypot(x*pitch-point.x,y*pitch-point.y)<=maxDistance && visited[y*cols+x]) return true;
+      queue.push(idx);
     }
   }
   return false;
+};
+for (const [x,y] of [[443,225],[436,225]]) {
+  const state=newFireAdventure();
+  state.tiles=1;
+  assert(!canCrossSeam(state), 'the visible seam has no dry shortcut');
+  const crossing = findFireTilePlacement(state,x,y,22);
+  assert(crossing && placeFireTile(state,crossing));
+  assert(canCrossSeam(state), 'one dynamically chosen tile can make a safe crossing');
+  assert.equal(state.tiles,0);
 }
-for(const f of FIRE_FISSURES){
-  assert(walk(f.x,f.y),f.id+' must be on the existing walkable surface');
-  for(const [dx,dy] of [[-f.halfWidth,0],[f.halfWidth,0],[0,-f.halfHeight],[0,f.halfHeight]]) {
-    assert(walk(f.x+dx,f.y+dy),f.id+' tile footprint crosses a blocked geometry');
-  }
-  assert(canReachAction(f,20),f.id+' must have a safe action approach');
-}
-for(const c of FIRE_CACHES){
-  assert(walk(c.x,c.y),c.id+' must be on the existing walkable surface');
-  assert(canReachAction(c,17),c.id+' needs safe access even before sealing fissures');
-  assert(!damagingFireFissure(cold,c.x,c.y),c.id+' cannot be a dangerous checkpoint');
-}
-for(const point of [FIRE_VOLCANO_ENTRY,FIRE_VOLCANO_RETURN,FIRE_ONWARD_PORTAL]){
-  assert(walk(point.x,point.y), 'transition point must be on walkable ground');
-  assert(canReachAction(point,20,reachable(run)), 'transition point needs safe access after placing tiles');
-}
-assert(!canReachAction(FIRE_VOLCANO_ENTRY,20), 'bridge landing requires a protected crossing to the chamber');
-const withoutVolcan = {...run, sealed:run.sealed.filter(id=>id!=='volcan')};
-assert(!canReachAction(FIRE_VOLCANO_ENTRY,20,reachable(withoutVolcan)), 'no safe bypass over the pillar or around the final fissure');
-console.log('Fire Lands: seven valid seals, eight finite tiles, safe access to all objectives, recovery and no tile softlock.');
+console.log('Fire Lands: all-platform scan, actual placement near feet, local damage protection, single-claim finite loot, two safe choices across the final seam.');

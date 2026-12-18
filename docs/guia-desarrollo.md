@@ -67,15 +67,15 @@ En La Aldea, el sacerdote entrega el portador. Los fragmentos se conceden **una 
 
 Mapa fijo de 4096 × 3072 píxeles. La geometría está definida sobre la misma ilustración a **1400 × 1050** y se escala al mundo. Consulta [navegación](fire-lands-navigation.md) y no edites el fondo para mover una casa o grieta. El primer poblado mantiene las cuatro viviendas aprobadas. Los elementos con huella sólida bloquean solo su base real. Los cuatro aldeanos pasean sin impedir al jugador el paso; la malla de rutas debe evitar huellas y riesgos, incluso tras añadir una vasija o árbol.
 
-`FIRE_FISSURES` declara las **siete** grietas activas y sus trazados completos y ramificaciones relevantes. El daño se calcula por distancia a los tramos calientes, no solo en el punto de colocación. Otras vetas decorativas siguen siendo parte del fondo. `FIRE_CACHES` declara los alijos: tres losetas en el poblado, dos en la zona minera, dos en la atalaya y una de reserva cerca del portal. Siete bastan para la entrada del volcán. La reserva no es necesaria ni está detrás de la puerta del reto.
+`scripts/scan-fire-lands-lava.mjs` escanea la ilustración a 1400 × 1050 px, distingue lava incandescente del suelo, excluye caminos de enlace y partes doradas de la arquitectura y genera `src/fireLandsLavaMask.ts`: intervalos horizontales de calor sobre terreno transitable. Si cambia el mapa o su geometría, regenera la máscara y revisa visualmente la superposición. La escena no modifica la ilustración. `FIRE_CACHES` declara cinco alijos finitos: tres losetas en el poblado, tres en la cantera, tres en la atalaya, dos en la encrucijada y dos de reserva cerca del portal. Cuatro son refugios que reponen energía; el último es opcional, sin curación.
 
-Abre un arcón una sola vez para recibir su contenido. Los cofres se muestran al 80 % de su tamaño anterior; una animación lleva cada loseta al contador del HUD sin alterar el inventario real. Si pulsas Espacio cerca del punto de paso de una grieta con losetas disponibles, queda una loseta superpuesta, se descuenta una unidad y se protege únicamente su propia superficie: el resto de la grieta sigue quemando. La loseta **no se recoge ni se reutiliza** y no amplía la zona de paso sobre precipicios. Un puesto seguro permite reponer energía; caer por daño no deshace los arcones abiertos, inventario ni losetas puestas. El mapa general distingue grietas sin loseta, pasos protegidos y arcones. Suelta y vuelve a pulsar la acción para cada colocación; quedarse encima de una grieta no debe consumir recursos automáticamente.
+Abre un arcón una sola vez para recibir su contenido. Los cofres se muestran al 80 % de su tamaño anterior; una animación lleva cada loseta al contador del HUD sin alterar el inventario real. Al acercarse a una grieta, una previsualización tenue indica el lugar donde se puede colocar una loseta. **Espacio** o acción táctil coloca una loseta en el tramo caliente cercano a los pies que tenga soporte sólido, descuenta una unidad y protege únicamente su propia superficie: el resto de la grieta sigue quemando. No hay puntos de colocación fijos, ni contador de grietas, ni obligación de gastar losetas para entrar al volcán. La loseta **no se recoge ni se reutiliza** y no amplía la zona de paso sobre precipicios. Caer por daño no deshace los arcones abiertos, inventario ni posiciones de losetas puestas, que persisten en `FireAdventureProgress.placedTiles` durante la aventura. El mapa general distingue losetas colocadas y arcones. Suelta y vuelve a pulsar la acción; una colocación inválida no consume recursos.
 
-En la cantera patrulla un guardián de obsidiana hostil, distinto de los cuatro aldeanos. Detecta al personaje dentro de su territorio, persigue durante un tiempo limitado a menor velocidad que el protagonista y causa 15 puntos de daño al alcanzarlo. Se puede escapar sin necesidad de combatir; no sigue fuera de su territorio ni a los puestos seguros. La lógica está en `fireLandsGuardianBehavior.ts` y la animación en `fireLandsGuardian.ts`; al recuperar energía por derrota se reinicia su patrulla.
+Cuatro guardianes de obsidiana hostiles patrullan de forma independiente la cantera, la atalaya, la encrucijada y la plataforma del portal. No hay guardianes en el poblado inicial ni en la plataforma de la Cámara. Detectan al personaje dentro de su territorio, persiguen durante un tiempo limitado a menor velocidad que el protagonista y causan 15 puntos de daño al alcanzarlo. Se puede escapar sin necesidad de combatir; no siguen fuera de su territorio, por grietas ni a los puestos seguros. La lógica está en `fireLandsGuardianBehavior.ts` y la animación en `fireLandsGuardian.ts`; al recuperar energía por derrota se reinician sus patrullas.
 
 ### La Fragua del Volcán
 
-Nivel lateral con cámara de avance. Llega al interior desde el volcán del noroeste después de colocar las siete losetas de paso. Las bolas de lava salen sin aviso de emisión ni círculos marcadores; algunas suben desde el suelo y otras caen del techo. Los puntos de control son tótems de piedra con runas de lava, de altura similar al personaje; la runa se ilumina al activarlos. No se muestran instrucciones de solución durante el reto. Hay tramos de salto y un bloque que se empuja sobre una placa para abrir una reja. La protección y los refugios están separados de la energía del exterior. Al caer en lava o agotar la protección, el intento retoma el último refugio; el progreso exterior no se pierde. Acercarse al fragmento tras superar la reja concede el logro y muestra la cinemática. Escape o el botón de retorno permiten abandonar el interior sin concederlo.
+Nivel lateral con cámara de avance. Llega al interior desde el volcán del noroeste tan pronto como alcances su entrada; no hay una condición artificial de grietas tapadas. Las bolas de lava salen sin aviso de emisión ni círculos marcadores; algunas suben desde el suelo y otras caen del techo. Los puntos de control son tótems de piedra con runas de lava, de altura similar al personaje; la runa se ilumina al activarlos. No se muestran instrucciones de solución durante el reto. Hay tramos de salto y un bloque que se empuja sobre una placa para abrir una reja. La protección y los refugios están separados de la energía del exterior. Al caer en lava o agotar la protección, el intento retoma el último refugio; el progreso exterior no se pierde. Acercarse al fragmento tras superar la reja concede el logro y muestra la cinemática. Escape o el botón de retorno permiten abandonar el interior sin concederlo.
 
 Ajusta huecos, apoyos, márgenes de salto, puntos de control, placa o surtidores en `fireVolcanoCourse.ts`. Cambia el dibujo y textos en `FireVolcanoScene.ts`. Si cambias alturas o saltos, prueba el recorrido entero tanto en teclado como con el mando táctil en pantalla antes de publicar.
 
@@ -102,7 +102,7 @@ npm run dev
 `npm run build` ejecuta TypeScript sin emitir y construye `dist/`. `npm run preview` sirve el empaquetado para probar las rutas finales. Para regenerar los planos SVG del laberinto, usa `npm run export:maze`. Las pruebas de modelo no sustituyen una partida en navegador:
 
 - **Inicio:** selección de los cuatro protagonistas; recorrer al menos una escena de entrenamiento e interior sin fotogramas ausentes ni cambio de identidad.
-- **Fuego exterior:** probar entrada, puentes, poblado, alijos, consumo único, persistencia al volver, daño dentro/fuera de la loseta, huida del guardián, recuperación y portal bloqueado sin fragmento.
+- **Fuego exterior:** probar entrada, puentes, poblado, alijos, consumo único, persistencia al volver, daño dentro/fuera de la loseta, huida de los guardianes, recuperación y portal bloqueado sin fragmento.
 - **Volcán:** probar una caída, una bola ascendente y otra descendente sin aviso, el empuje del bloque, reja, último refugio, recompensa y retorno. Confirmar que no se concede el fragmento al salir por Escape.
 - **Historia:** comprobar que el portador muestra solo los fragmentos ganados y que el portal lleva al Desierto. Verificar de nuevo el laberinto después de tocar la joya o los controles compartidos.
 - En navegador: controlar la consola y las peticiones de assets, comprobar HUD y resolución normal y estrecha, y verificar que una pulsación táctil de salto/dirección puede convivir con la otra.
@@ -149,3 +149,22 @@ La validación familiar del ritmo, dificultad y estética no se sustituye por es
   misma patrulla y pausa al hablar, huella ajustada a sus pies y versión interior coherente.
   En iglesia, el párroco conserva su papel y posición con proporciones
   naturales y parpadeo; acercamiento y entrega del portador comprobados.
+
+## Revisión de supervivencia (18/12/2026, posterior al pulido)
+
+- Escaneo completo de 1.470.000 píxeles de la referencia: 34.757 píxeles
+  de calor sobre suelo transitable; contraste visual en las seis plataformas.
+  No se modificó el fondo. Las ocho suites y el build pasan.
+- Cinco arcones, 13 losetas en total, 11 antes de la cámara si se recogen
+  los cuatro refugios y dos de reserva en el portal. El análisis geométrico
+  de ruta muestra que buscar caminos fríos reduce mucho el gasto;
+  se comprobaron dos cruces distintos con una sola loseta cada uno en la
+  grieta de acceso al volcán. La dificultad no depende de un contador.
+- Chromium: Cintia abrió un arcón, previsualizó y colocó donde pisaba
+  en el poblado, dejó de perder energía sobre la loseta, puso otra en la
+  misma red de lava más adelante; la acción repetida desde una loseta
+  protegida no gasta otra. Entró en la Cámara con inventario cero y
+  dos posiciones colocadas, regresó con ambas coordenadas intactas.
+- Cuatro guardianes comprobados individualmente en Chromium: persecución,
+  daño de 15 puntos y escape al salir del territorio. Los 22 tramos
+  de los aldeanos del poblado permanecen libres de lava.

@@ -195,21 +195,20 @@ export function fireNorthwestBridgeHorizontalStep(
   if (isFireLandsWalkable(nextX, nextY)) return { x: nextX, y: nextY };
 }
 
-// Ambient villagers stay in the safe settlement and its immediate paths.
+// Ambient villagers stay inside the populated first platform; they never cross
+// a burning seam or enter a guardian's island.
 export const FIRE_VILLAGER_NODES = {
-  a:[380,655], b:[535,647], c:[430,750], d:[548,730], west:[360,700],
+  a:[380,655], b:[535,647], c:[450,706], d:[539,730], west:[360,700],
   hub:[465,673], north:[465,615], south:[485,740], east:[600,675],
-  leftBridge:[333,720], leftBridge2:[280,746], entry:[235,772], entryPath:[180,779],
-  rightBridge:[650,683], rightBridge2:[720,713], rightBridge3:[790,744],
-  southeastWest:[850,762], northPath:[490,647]
+  northPath:[490,647], court:[500,680], base:[490,710], westCourtyard:[420,650]
 } as const;
 
 export type FireVillagerNode = keyof typeof FIRE_VILLAGER_NODES;
 export const FIRE_VILLAGER_EDGES: readonly (readonly [FireVillagerNode, FireVillagerNode])[] = [
-  ["b", "east"], ["b", "northPath"], ["northPath", "north"],
-  ["d", "c"], ["a", "west"], ["a", "hub"], ["b", "hub"],
-  ["c", "south"], ["d", "south"], ["hub", "north"], ["hub", "south"],
-  ["hub", "east"], ["west", "leftBridge"], ["leftBridge", "leftBridge2"],
-  ["leftBridge2", "entry"], ["entry", "entryPath"], ["east", "rightBridge"],
-  ["rightBridge", "rightBridge2"], ["rightBridge2", "rightBridge3"], ["rightBridge3", "southeastWest"]
+  ["a","west"], ["a","westCourtyard"], ["westCourtyard","hub"], ["a","hub"],
+  ["b","east"], ["east","court"], ["b","court"], ["b","northPath"],
+  ["northPath","north"], ["north","hub"], ["hub","northPath"], ["hub","court"],
+  ["hub","c"], ["c","d"], ["d","south"], ["south","base"], ["base","court"],
+  ["c","base"], ["c","westCourtyard"], ["hub","south"], ["b","south"],
+  ["base","northPath"]
 ];
