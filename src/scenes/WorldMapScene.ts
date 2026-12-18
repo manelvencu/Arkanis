@@ -14,7 +14,8 @@ const MAP_TARGETS = {
   // Centro del rótulo pintado «Mar Esmeralda» sobre el mar.
   emeraldSea: { x: 481 / 1220, y: 510 / 1567 },
   // Centro del rótulo pintado «La Isla Perdida», en la isla noroeste.
-  lostIsland: { x: 246 / 1220, y: 259 / 1567 }
+  lostIsland: { x: 246 / 1220, y: 259 / 1567 },
+  nextWorld: { x: 830 / 1220, y: 958 / 1567 }
 } as const;
 
 type WorldMapDestination = keyof typeof MAP_TARGETS;
@@ -240,6 +241,8 @@ export class WorldMapScene extends Phaser.Scene {
             this.scene.start('DesertScene', { characterId: this.characterId });
           } else if (this.destination === 'emeraldSea') {
             this.scene.start('EmeraldSeaScene', { characterId: this.characterId });
+          } else if (this.destination === 'nextWorld') {
+            this.scene.start('FrozenMountainsArrivalScene', { characterId: this.characterId });
           } else if (this.destination === 'lostIsland') {
             this.scene.start('LostIslandScene', { characterId: this.characterId });
           } else {

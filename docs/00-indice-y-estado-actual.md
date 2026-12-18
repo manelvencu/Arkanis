@@ -16,8 +16,10 @@ La Joya de Arkanis se rompe en ocho fragmentos. El objetivo narrativo es reunirl
 | Desierto de Mil Soles | Exterior, templo, tienda, alfombra y laberinto. El laberinto entrega el fragmento del Desierto y habilita su salida. | El Mar Esmeralda. |
 | Mar Esmeralda | [Orilla y construcción de la balsa](emerald-shore.md), [travesía marítima](emerald-voyage.md) de 5120 × 3840 con viento, arrecifes, remolinos, serpientes, refugios y dos sellos de marea. | Los dos sellos son llaves, no fragmentos. Abren el Santuario de las Mareas. |
 | Santuario de las Mareas | [Interior habitado y mural deslizante de imagen 4 × 4](emerald-sanctuary.md), dificultad intermedia; sin cronómetro. | Recuperar el único fragmento del Mar Esmeralda. Volver a la balsa y cruzar el último temporal hasta la bruma. |
-| La Isla Perdida | Transición por el mapa con zoom al rótulo y llegada a la playa, exploración inicial. | Su propia aventura y fragmento están pendientes. |
-| Resto de mundos / Castillo | Hay arte para los fragmentos de bosque, cocodrilos, hielo, isla y ruinas; disponer de arte no equivale a disponer de un mundo jugable. | Diseñar rutas y retos antes de conectarlos al flujo de juego. |
+| La Isla Perdida | [Exploración de playa, selva, laguna, ruinas y poblado](lost-island.md); obstáculos, peligros y secretos. | Acceder al Templo de la Luz, resolver el reto de espejos y obtener su fragmento. |
+| Regreso por Mar Esmeralda | Travesía independiente de noroeste a sudeste tras obtener el fragmento insular. | Atracar en la costa y viajar por el mapa a Las Montañas Heladas. |
+| Las Montañas Heladas | Llegada jugable a la playa nevada; conserva personaje y portajoyas. | La aventura de las montañas y su fragmento quedan pendientes. |
+| Resto de mundos / Castillo | Hay arte para los fragmentos de bosque, cocodrilos, hielo y ruinas; disponer de arte no equivale a disponer de un mundo jugable. | Diseñar rutas y retos antes de conectarlos al flujo de juego. |
 
 **La Aldea y el entrenamiento son prólogos jugables**, no fragmentos adicionales. Los rótulos del menú de desarrollo agrupan pantallas y no son posiciones del portador. Los ocho motivos dibujados en la joya representan fuego, bosque, mar, desierto, ruinas, cocodrilos, isla y hielo; ese inventario de arte no fija por sí solo el orden futuro del mapa.
 
@@ -33,14 +35,16 @@ La Joya de Arkanis se rompe en ocho fragmentos. El objetivo narrativo es reunirl
 | Plataformas del volcán | Flechas izquierda/derecha o A/D; Espacio, ↑ o W para saltar; empuje al avanzar contra el bloque; Escape para salir. | Controles laterales y botón de salto. |
 | Mar Esmeralda: navegar / mapa / vela | Flechas o WASD / M / V; Espacio para atracar y actuar. | Cruceta, botón mapa, vela y acción. |
 | Santuario: mural deslizante | Espacio para abrir; flechas mueven el hueco, clic en pieza adyacente. | Toque en pieza adyacente; botones numerar, reiniciar y cerrar. |
+| Isla: explorar y actuar | Flechas / acción contextual (Espacio); empujar avanzando. | Cruceta y acción. |
+| Templo de la Luz | Flechas para elegir espejo, Espacio para girarlo, Escape para salir. | Tocar espejo; botones de pista, reinicio, recogida y regreso. |
 | Portador | J en escenas con el HUD común cuando está disponible; Escape o J para cerrar. | Tocar el icono del portador; botón «Volver a la aventura» para cerrar. |
-| Menú de prueba | Botón de menú en versión de desarrollo; Escape para volver. | Menú, deslizamiento por la lista y toque al soltar. |
+| Menú de prueba | Acceso reservado (no visible en HUD); Escape para volver. | Una vez abierto, deslizamiento por la lista y toque al soltar. |
 
 Espacio **no es una acción global**: su significado depende de la escena. Las indicaciones que aparecen en pantalla prevalecen para acciones concretas.
 
 ## Punto de entrada para revisar Fuego
 
-1. Desde la intro, elige personaje y abre el menú técnico desde el HUD de entrenamiento.
+1. Desde la intro, elige personaje y abre el acceso reservado al menú técnico.
 2. Desplázate a «Las Tierras del Fuego» y elige «Entrada a Las Tierras del Fuego» para probar todo el exterior, o «Interior del volcán (prueba del desafío)» para probar el tramo lateral aisladamente.
 3. Para comprobar la historia real, sigue la salida de La Aldea y completa Fuego sin usar el atajo. El menú es solo una herramienta de pruebas.
 
@@ -73,3 +77,4 @@ Se conservan los números repetidos `06` y `23` para no romper enlaces. Para un 
 - [Orilla del Mar Esmeralda](emerald-shore.md): recolección y seis fases de balsa.
 - [Travesía marítima](emerald-voyage.md): controles, corrientes, sellos, refugios y salida.
 - [Santuario de las Mareas](emerald-sanctuary.md): custodios, mural deslizante y entrega de la joya.
+- [La Isla Perdida](lost-island.md): recorrido, arte, templo, cuarto fragmento y regreso por el mar.

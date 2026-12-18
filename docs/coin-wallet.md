@@ -15,7 +15,8 @@ sobrescribir.
 | Rey del Templo | +30 una vez. La animación de monedas no vuelve a pagar ni puede restaurar una cifra antigua. |
 | Mercado del Desierto | −40 por comprar la alfombra cuando hay saldo suficiente; la opción no puede cobrar dos veces. |
 | Refugio de los Navegantes (Mar Esmeralda) | +6 al amarrar por primera vez; el cofre no paga de nuevo tras naufragio o regreso. |
-| Mapa, iglesia, Tierras del Fuego, volcán, resto del Desierto, laberinto, orilla, santuario y llegada a La Isla Perdida | Muestran o transmiten el mismo saldo sin reinicios ni ajustes automáticos. |
+| Tesoro olvidado de La Isla Perdida | Recompensa única de 8 monedas; no se repone. |
+| Mapa, iglesia, Tierras del Fuego, volcán, resto del Desierto, laberinto, orilla, santuario, La Isla Perdida, Templo de la Luz, travesía de regreso y llegada a Las Montañas Heladas | Muestran o transmiten el mismo saldo sin reinicios ni ajustes automáticos. |
 
 El HUD compartido y los indicadores de escenas con interfaz propia escuchan
 los cambios del saldo. Un panel abierto o una escena dormida nunca vuelve a

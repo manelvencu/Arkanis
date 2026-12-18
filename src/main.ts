@@ -29,6 +29,10 @@ import { EmeraldVoyageScene } from './scenes/EmeraldVoyageScene';
 import { EmeraldSanctuaryScene } from './scenes/EmeraldSanctuaryScene';
 import { EmeraldJewelRevealScene } from './scenes/EmeraldJewelRevealScene';
 import { LostIslandScene } from './scenes/LostIslandScene';
+import { IslandTempleScene } from './scenes/IslandTempleScene';
+import { IslandJewelRevealScene } from './scenes/IslandJewelRevealScene';
+import { IslandReturnVoyageScene } from './scenes/IslandReturnVoyageScene';
+import { FrozenMountainsArrivalScene } from './scenes/FrozenMountainsArrivalScene';
 import { DevMenuScene } from './scenes/DevMenuScene';
 import { installWorldMapVisualRefinement } from './worldMapVisualRefinement';
 import { installArkanisTypography, waitForArkanisFont } from './arkanisTypography';
@@ -109,6 +113,10 @@ const config: Phaser.Types.Core.GameConfig = {
     EmeraldSanctuaryScene,
     EmeraldJewelRevealScene,
     LostIslandScene,
+    IslandTempleScene,
+    IslandJewelRevealScene,
+    IslandReturnVoyageScene,
+    FrozenMountainsArrivalScene,
     DevMenuScene,
     GameOverScene
   ]

@@ -13,6 +13,7 @@ export interface VillageProgress {
   desertFragmentObtained: boolean;
   fireFragmentObtained: boolean;
   seaFragmentObtained: boolean;
+  islandFragmentObtained: boolean;
   emeraldShore?: EmeraldShoreProgress;
 }
 
@@ -26,7 +27,8 @@ function initialVillageProgress(): VillageProgress {
     desertCarpetUsedInMaze: false,
     desertFragmentObtained: false,
     fireFragmentObtained: false,
-    seaFragmentObtained: false
+    seaFragmentObtained: false,
+    islandFragmentObtained: false
   };
 }
 
@@ -132,6 +134,13 @@ export function obtainSeaFragment(): boolean {
   return true;
 }
 
+/** Award only La Isla Perdida's fragment once; retain all earlier fragments and money. */
+export function obtainIslandFragment(): boolean {
+  if (progress.islandFragmentObtained) return false;
+  progress.islandFragmentObtained = true;
+  return true;
+}
+
 export function getCollectedFragmentCount(): number {
-  return Number(progress.fireFragmentObtained) + Number(progress.desertFragmentObtained) + Number(progress.seaFragmentObtained);
+  return Number(progress.fireFragmentObtained) + Number(progress.desertFragmentObtained) + Number(progress.seaFragmentObtained) + Number(progress.islandFragmentObtained);
 }
