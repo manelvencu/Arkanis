@@ -234,9 +234,15 @@ export class DevMenuScene extends Phaser.Scene {
   }
 
   private goTo(entry: DevEntry): void {
-    const source = this.sourceSceneKey;
-    if (source && this.scene.isActive(source)) this.scene.stop(source);
-    if (source && this.scene.isSleeping(source)) this.scene.stop(source);
+    // A cabin or jewel animation can leave its parent scene asleep/paused.
+    // Once a direct jump is chosen, discard the previous scene stack rather
+    // than leave stale scenes waiting to wake. ESC still resumes the original.
+    for (const scene of this.game.scene.getScenes(false)) {
+      const key = scene.scene.key;
+      if (key !== this.scene.key && (this.scene.isActive(key) || this.scene.isSleeping(key) || this.scene.isPaused(key))) {
+        this.scene.stop(key);
+      }
+    }
     this.scene.start(entry.sceneKey, entry.data ?? {});
   }
 }

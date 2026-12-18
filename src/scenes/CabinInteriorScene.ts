@@ -127,6 +127,9 @@ export abstract class CabinInteriorScene extends Phaser.Scene {
 
     this.cursors = this.input.keyboard!.createCursorKeys();
     this.createTouchControls();
+    const clearTouch = (): void => { this.touchDirections = {left:false,right:false,up:false,down:false}; };
+    this.events.on(Phaser.Scenes.Events.SLEEP, clearTouch);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.SLEEP, clearTouch));
     createCoinBadge(this, ROOM_WIDTH - 60, 33, .55);
     this.cameras.main.fadeIn(220, 18, 12, 8);
   }

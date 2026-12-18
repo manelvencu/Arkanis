@@ -4,7 +4,6 @@ import * as Phaser from 'phaser';
 import { characters, type CharacterId } from '../gameData';
 import { getCharacterAssets, getCharacterDisplayScale, getCharacterTrainingActionAssets } from '../characterAssets';
 import { createPlayableUi, preloadPlayableUiAssets, type PlayableUiController } from '../playableSceneUi';
-import { DEV_MODE } from '../devMode';
 import { setVillageEnergy } from '../villageProgress';
 import { claimCoins, hasCoinClaim } from '../coinWallet';
 import {
@@ -154,10 +153,9 @@ export class TrainingScene extends Phaser.Scene {
     });
     this.events.on(Phaser.Scenes.Events.WAKE, this.clearControlInputs, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.WAKE, this.clearControlInputs, this));
-    if (DEV_MODE) {
-      const menu = this.children.list.find(child => child instanceof Phaser.GameObjects.Image && child.texture.key === 'playable-menu');
-      menu?.on('pointerdown', () => this.syncEnergy());
-    }
+    this.events.on('prepare-development-menu', this.syncEnergy, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
+      this.events.off('prepare-development-menu', this.syncEnergy, this));
     this.refreshSkills();
     this.say('Campamento de aventureros · Gana cuatro runas para abrir el arco', 3700);
   }

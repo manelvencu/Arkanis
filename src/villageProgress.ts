@@ -113,6 +113,8 @@ export function grantDesertCarpetForMazeTest(): void {
 export function obtainDesertFragment(): boolean {
   if (progress.desertFragmentObtained) return false;
   progress.desertFragmentObtained = true;
+  // The fragment restores energy only when it is first claimed.
+  setVillageEnergy(100);
   return true;
 }
 
