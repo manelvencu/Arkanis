@@ -1,3 +1,4 @@
+import { raisedTouchY } from '../touchControlLayout';
 import { createCoinBadge, preloadCoinIcon } from '../coinWalletHud';
 import { getCharacterAssets } from '../characterAssets';
 import * as Phaser from 'phaser';
@@ -298,7 +299,7 @@ export abstract class CabinInteriorScene extends Phaser.Scene {
 
   private createTouchControls(): void {
     const centerX = 112;
-    const centerY = ROOM_HEIGHT - 108;
+    const centerY = raisedTouchY(ROOM_HEIGHT - 108, ROOM_WIDTH);
     const spacing = 56;
     const createButton = (x: number, y: number, label: string, direction: TouchDirection): void => {
       const button = this.add.circle(x, y, 34, 0x17100c, 0.72)

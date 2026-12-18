@@ -1,3 +1,4 @@
+import { raisedTouchY } from './touchControlLayout';
 import * as Phaser from 'phaser';
 import { DEV_MODE } from './devMode';
 import { bindCoinCounter, preloadCoinIcon } from './coinWalletHud';
@@ -15,10 +16,10 @@ const ENERGY_CENTER_Y = 90 * HD_SCALE;
 const ENERGY_MAX_WIDTH = 300 * HD_SCALE;
 const ENERGY_MAX_HEIGHT = 74 * HD_SCALE;
 const DPAD_CENTER_X = 112 * HD_SCALE;
-const DPAD_CENTER_Y = (LOGICAL_HEIGHT - 108) * HD_SCALE;
+const DPAD_CENTER_Y = raisedTouchY((LOGICAL_HEIGHT - 108) * HD_SCALE);
 const DPAD_SPACING = 56 * HD_SCALE;
 const MAGIC_X = (LOGICAL_WIDTH - 105) * HD_SCALE;
-const MAGIC_Y = (LOGICAL_HEIGHT - 105) * HD_SCALE;
+const MAGIC_Y = raisedTouchY((LOGICAL_HEIGHT - 105) * HD_SCALE);
 const UI_DEPTH = 1200;
 const ENERGY_LEVELS = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100] as const;
 

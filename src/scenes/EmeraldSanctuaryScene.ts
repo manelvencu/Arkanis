@@ -1,3 +1,4 @@
+import { raisedTouchY } from '../touchControlLayout';
 import * as Phaser from 'phaser';
 import { getCharacterAssets, getCharacterDisplayScale } from '../characterAssets';
 import type { CharacterId } from '../gameData';
@@ -367,9 +368,9 @@ export class EmeraldSanctuaryScene extends Phaser.Scene {
     if (this.sys.game.device.input.touch) {
       this.input.addPointer(2);
       const addButton = (x:number,y:number,label:string,callback:(p:Phaser.Input.Pointer)=>void) => {
-        const base = this.add.circle(x,y,39,0x173d3c,0.92).setDepth(4010).setStrokeStyle(2,0x98cab5)
+        const base = this.add.circle(x,raisedTouchY(y),39,0x173d3c,0.92).setDepth(4010).setStrokeStyle(2,0x98cab5)
           .setInteractive({useHandCursor:true});
-        this.add.text(x,y,label,{fontFamily:'Arial',fontSize:'32px',color:'#f9edbc'}).setOrigin(0.5).setDepth(4011);
+        this.add.text(x,raisedTouchY(y),label,{fontFamily:'Arial',fontSize:'32px',color:'#f9edbc'}).setOrigin(0.5).setDepth(4011);
         base.on('pointerdown',callback);
       };
       addButton(73,907,'←',p=>this.touch.set(p.id,'left'));

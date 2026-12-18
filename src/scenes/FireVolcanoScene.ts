@@ -1,3 +1,4 @@
+import { raisedTouchY } from '../touchControlLayout';
 import * as Phaser from 'phaser';
 import { createCoinBadge, preloadCoinIcon } from '../coinWalletHud';
 import { getCharacterPlatformAssets, getCharacterDisplayScale } from '../characterAssets';
@@ -376,7 +377,7 @@ export class FireVolcanoScene extends Phaser.Scene {
     }).setOrigin(1, 0).setInteractive({ useHandCursor: true });
     exit.on('pointerdown', () => this.goBack());
     const touch = (label: string, cx: number, callback: (pointer: Phaser.Input.Pointer) => void): void => {
-      const btn = this.add.text(cx, h - x(112), label, {
+      const btn = this.add.text(cx, raisedTouchY(h - x(112), w), label, {
         ...font(30, PAL.cream, true), backgroundColor: '#422735', padding: { x: x(23), y: x(13) }
       }).setOrigin(0.5, 1).setAlpha(0.87).setInteractive({ useHandCursor: true });
       btn.on('pointerdown', callback);

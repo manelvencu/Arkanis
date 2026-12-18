@@ -1,3 +1,4 @@
+import { raisedTouchY } from './touchControlLayout';
 import * as Phaser from 'phaser';
 import { TrainingScene } from './scenes/TrainingScene';
 
@@ -28,7 +29,7 @@ export function installTrainingTouchControlsVisualRefinement(): void {
 
     const runtime = this as unknown as TrainingRuntime;
     const logicalCenterX = 112;
-    const logicalCenterY = LOGICAL_HEIGHT - 108;
+    const logicalCenterY = raisedTouchY(LOGICAL_HEIGHT - 108, LOGICAL_WIDTH);
     const spacing = 56;
     const centerX = logicalCenterX * HD_SCALE;
     const centerY = logicalCenterY * HD_SCALE;
@@ -67,7 +68,7 @@ export function installTrainingTouchControlsVisualRefinement(): void {
     });
 
     const magicX = (LOGICAL_WIDTH - 105) * HD_SCALE;
-    const magicY = (LOGICAL_HEIGHT - 105) * HD_SCALE;
+    const magicY = raisedTouchY((LOGICAL_HEIGHT - 105) * HD_SCALE);
 
     const rayLabel = this.children.list.find((child) =>
       child instanceof Phaser.GameObjects.Text && child.text === 'RAYO'

@@ -39,6 +39,10 @@ El juego es una aplicación estática: **Phaser 4.2.1, TypeScript y Vite**, sin 
 4. Si una acción depende de una tecla mantenida, distingue pulsación única (`JustDown`) de movimiento continuo. Los listeners añadidos a teclado o juego deben retirarse al cerrar o reiniciar la escena. Revisa también la alternativa táctil para las acciones nuevas.
 5. El estado de aventura conserva la energía y los fragmentos. El [monedero de la aventura](coin-wallet.md) conserva el único saldo de monedas. Registry refleja el saldo, no lo restaura al cambiar de escena.
 
+### Controles táctiles en tablets
+
+`src/touchControlLayout.ts` centraliza la elevación de controles de juego: 160 px en el lienzo 1920 × 1080 (aproximadamente media altura del mando de dirección), escalados a 80 px en los interiores lógicos de 960 × 540. Se mantiene la coordenada horizontal, el tamaño y las acciones. Tanto las figuras y sus etiquetas como el punto de referencia del gesto del mando se desplazan juntos. Usa `raisedTouchY` también para salto, acción y vela en las pantallas con controles propios. El HUD y los botones de los puzles no se desplazan.
+
 ## Personajes y arte
 
 | ID | Identidad visual | Convención |

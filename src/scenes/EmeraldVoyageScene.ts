@@ -1,3 +1,4 @@
+import { raisedTouchY } from '../touchControlLayout';
 import * as Phaser from 'phaser';
 import { characters, type CharacterId } from '../gameData';
 import { createPlayableUi, preloadPlayableUiAssets, type PlayableUiController } from '../playableSceneUi';
@@ -164,7 +165,7 @@ export class EmeraldVoyageScene extends Phaser.Scene {
       backgroundColor:'#10333adb',padding:{x:16,y:10}
     }).setOrigin(.5).setScrollFactor(0).setDepth(1250).setInteractive({useHandCursor:true}));
     button(960,144,'MAPA · M').on('pointerdown',()=>this.askedMap=true);
-    this.sailButton=button(1690,681,'VELA · V');
+    this.sailButton=button(1690,raisedTouchY(681),'VELA · V');
     this.sailButton.on('pointerdown',()=>this.askedSail=true);
     this.compass=show(this.add.text(960,214,'',{
       fontFamily:'Georgia',fontSize:'27px',color:'#fff4c9',stroke:'#0b343b',strokeThickness:6
@@ -173,7 +174,7 @@ export class EmeraldVoyageScene extends Phaser.Scene {
       fontFamily:'Georgia',fontSize:'30px',color:'#fff4d3',
       backgroundColor:'#10252ded',padding:{x:24,y:12},wordWrap:{width:1050},align:'center'
     }).setOrigin(.5).setScrollFactor(0).setDepth(1250));
-    show(this.add.text(1710,955,'ACCIÓN',{
+    show(this.add.text(1710,raisedTouchY(955),'ACCIÓN',{
       fontFamily:'Arial',fontSize:'22px',fontStyle:'bold',color:'#fff4d3',stroke:'#1b303a',strokeThickness:5
     }).setOrigin(.5).setScrollFactor(0).setDepth(1250));
   }
