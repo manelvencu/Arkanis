@@ -43,6 +43,8 @@ El juego es una aplicación estática: **Phaser 4.2.1, TypeScript y Vite**, sin 
 
 `src/touchControlLayout.ts` centraliza la elevación de controles de juego: 160 px en el lienzo 1920 × 1080 (aproximadamente media altura del mando de dirección), escalados a 80 px en los interiores lógicos de 960 × 540. Se mantiene la coordenada horizontal, el tamaño y las acciones. Tanto las figuras y sus etiquetas como el punto de referencia del gesto del mando se desplazan juntos. Usa `raisedTouchY` también para salto, acción y vela en las pantallas con controles propios. El HUD y los botones de los puzles no se desplazan.
 
+Los mandos usan las imágenes de artefactos mágicos de `public/assets/ui/touch/` (reposo y pulsado, lienzos alfa 256 × 256 homogéneos). `magicTouchControls.ts` carga y cambia los estados sin modificar el área táctil ni la escala. Dirección azul, acción rubí, salto ámbar y vela/remo turquesa; la última indica el modo de navegación real. Conserva los eventos y el control por teclado al añadir nuevos mundos.
+
 ## Personajes y arte
 
 | ID | Identidad visual | Convención |

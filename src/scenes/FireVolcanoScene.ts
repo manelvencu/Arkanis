@@ -1,3 +1,4 @@
+import { createMagicTouchButton, preloadMagicTouchControls, bindMagicTouchFeedback, type MagicTouchKind } from '../magicTouchControls';
 import { raisedTouchY } from '../touchControlLayout';
 import * as Phaser from 'phaser';
 import { createCoinBadge, preloadCoinIcon } from '../coinWalletHud';
@@ -86,6 +87,7 @@ export class FireVolcanoScene extends Phaser.Scene {
   }
 
   preload(): void {
+    preloadMagicTouchControls(this);
     preloadCoinIcon(this);
     if (!this.textures.exists(BACKDROP))
       this.load.image(BACKDROP, './assets/world/fire-lands/volcano/cavern.webp');
@@ -376,18 +378,17 @@ export class FireVolcanoScene extends Phaser.Scene {
       ...font(21, PAL.cream, true), backgroundColor: '#482631', padding: {x: x(17), y: x(13)}
     }).setOrigin(1, 0).setInteractive({ useHandCursor: true });
     exit.on('pointerdown', () => this.goBack());
-    const touch = (label: string, cx: number, callback: (pointer: Phaser.Input.Pointer) => void): void => {
-      const btn = this.add.text(cx, raisedTouchY(h - x(112), w), label, {
-        ...font(30, PAL.cream, true), backgroundColor: '#422735', padding: { x: x(23), y: x(13) }
-      }).setOrigin(0.5, 1).setAlpha(0.87).setInteractive({ useHandCursor: true });
+    const touch = (kind: MagicTouchKind, cx: number, diameter: number, callback: (pointer: Phaser.Input.Pointer) => void): void => {
+      const btn = createMagicTouchButton(this,cx,raisedTouchY(h - x(145),w),x(diameter),kind);
+      bindMagicTouchFeedback(btn,kind);
       btn.on('pointerdown', callback);
     };
     if (this.sys.game.device.input.touch) {
       const needed = 2 - this.input.manager.pointersTotal;
       if (needed > 0) this.input.addPointer(needed);
-      touch('◀', x(80), p => this.touchL.add(p.id));
-      touch('▶', x(176), p => this.touchR.add(p.id));
-      touch('↑ Saltar', w - x(120), () => { this.touchJump = true; });
+      touch('left', x(80), 84, p => this.touchL.add(p.id));
+      touch('right', x(176), 84, p => this.touchR.add(p.id));
+      touch('jump', w - x(120), 116, () => { this.touchJump = true; });
     }
     this.mainCamera.ignore(this.children.getAll().filter(o => !worldBefore.has(o)));
   }

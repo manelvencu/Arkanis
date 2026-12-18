@@ -1,3 +1,4 @@
+import { createMagicTouchButton, setMagicTouchState } from '../magicTouchControls';
 import { raisedTouchY } from '../touchControlLayout';
 import * as Phaser from 'phaser';
 import { characters, type CharacterId } from '../gameData';
@@ -39,7 +40,9 @@ export class EmeraldVoyageScene extends Phaser.Scene {
   private ui!:PlayableUiController;
   private aid!:Phaser.GameObjects.Text;
   private compass!:Phaser.GameObjects.Text;
-  private sailButton!:Phaser.GameObjects.Text;
+  private sailButton!:Phaser.GameObjects.Image;
+  private sailLabel!:Phaser.GameObjects.Text;
+  private sailButtonPressed=false;
   private mapOverlay!:Phaser.GameObjects.Container;
   private message='';
   private messageUntil=0;
@@ -76,7 +79,7 @@ export class EmeraldVoyageScene extends Phaser.Scene {
   }
 
   preload():void {
-    preloadPlayableUiAssets(this);
+    preloadPlayableUiAssets(this,true);
     preloadEmeraldRaft(this,this.characterId);
     for(const id of ART)this.load.image(t(id),'./assets/world/emerald-voyage/'+id+'.webp');
     this.load.image(t('water'),'./assets/world/emerald-shore/sea.webp');
@@ -165,8 +168,15 @@ export class EmeraldVoyageScene extends Phaser.Scene {
       backgroundColor:'#10333adb',padding:{x:16,y:10}
     }).setOrigin(.5).setScrollFactor(0).setDepth(1250).setInteractive({useHandCursor:true}));
     button(960,144,'MAPA · M').on('pointerdown',()=>this.askedMap=true);
-    this.sailButton=button(1690,raisedTouchY(681),'VELA · V');
-    this.sailButton.on('pointerdown',()=>this.askedSail=true);
+    this.sailButtonPressed=false;
+    this.sailButton=show(createMagicTouchButton(this,1690,raisedTouchY(681),112,this.boat.sail?'sail':'row')
+      .setScrollFactor(0).setDepth(1250));
+    this.sailLabel=show(this.add.text(1690,raisedTouchY(751),'',{
+      fontFamily:'Arial',fontSize:'22px',fontStyle:'bold',color:'#fff4d3',stroke:'#1b303a',strokeThickness:5
+    }).setOrigin(.5).setScrollFactor(0).setDepth(1250));
+    this.sailButton.on('pointerdown',()=>{this.sailButtonPressed=true;this.askedSail=true;});
+    const releaseSail=()=>{this.sailButtonPressed=false;setMagicTouchState(this.sailButton,this.boat.sail?'sail':'row',false);};
+    this.sailButton.on('pointerup',releaseSail).on('pointerupoutside',releaseSail).on('pointerout',releaseSail);
     this.compass=show(this.add.text(960,214,'',{
       fontFamily:'Georgia',fontSize:'27px',color:'#fff4c9',stroke:'#0b343b',strokeThickness:6
     }).setOrigin(.5).setScrollFactor(0).setDepth(1229));
@@ -327,7 +337,8 @@ export class EmeraldVoyageScene extends Phaser.Scene {
     const label=dist<10?name:compass+'  ·  '+name+' · '+dist+' m';
     if(this.compass.text!==label)this.compass.setText(label);
     const sail=this.boat.sail?'VELA ALTA · V':'A REMO · V';
-    if(this.sailButton.text!==sail)this.sailButton.setText(sail);
+    if(this.sailLabel.text!==sail)this.sailLabel.setText(sail);
+    setMagicTouchState(this.sailButton,this.boat.sail?'sail':'row',this.sailButtonPressed);
     let hint='';
     if(this.navTime<this.messageUntil)hint=this.message;
     else if(current){

@@ -1,3 +1,4 @@
+import { createMagicTouchButton, preloadMagicTouchControls, setMagicTouchState, bindMagicTouchFeedback } from './magicTouchControls';
 import { raisedTouchY } from './touchControlLayout';
 import * as Phaser from 'phaser';
 import { DEV_MODE } from './devMode';
@@ -56,8 +57,9 @@ function fitEnergySprite(image: Phaser.GameObjects.Image): void {
   image.setDisplaySize(source.width * scale, source.height * scale);
 }
 
-export function preloadPlayableUiAssets(scene: Phaser.Scene): void {
+export function preloadPlayableUiAssets(scene: Phaser.Scene, maritime = false): void {
   preloadJewelHolderAssets(scene);
+  preloadMagicTouchControls(scene, maritime);
   scene.load.image('playable-hudFrame', './assets/environment/hud-frame.png');
   ENERGY_LEVELS.forEach((level) => {
     scene.load.image(
@@ -211,47 +213,23 @@ export function createPlayableUi(
     { direction: 'down', label: '▼', x: DPAD_CENTER_X, y: DPAD_CENTER_Y + DPAD_SPACING }
   ];
 
+  const directionButtons = new Map<TouchDirection, Phaser.GameObjects.Image>();
   if (controlsEnabled) {
-    directions.forEach(({ label, x, y }) => {
-      remember(scene.add.circle(x, y, 50, 0x171421, 0.68)
-        .setStrokeStyle(6, 0xf1d16a, 0.9)
-        .setScrollFactor(0)
-        .setDepth(UI_DEPTH));
-      remember(scene.add.text(x, y, label, {
-        fontFamily: 'Arial',
-        fontSize: '50px',
-        color: '#fff1ad',
-        fontStyle: 'bold'
-      }).setOrigin(0.5).setScrollFactor(0).setDepth(UI_DEPTH + 1));
+    directions.forEach(({ direction, x, y }) => {
+      const button = remember(createMagicTouchButton(scene, x, y, 100, direction, false)
+        .setScrollFactor(0).setDepth(UI_DEPTH));
+      directionButtons.set(direction, button);
     });
   }
 
   const magicButton = controlsEnabled
-    ? remember(scene.add.circle(MAGIC_X, MAGIC_Y, 68, 0x7a302d, 0.84)
-      .setStrokeStyle(6, 0xf0a08c, 0.98)
-      .setScrollFactor(0)
-      .setDepth(UI_DEPTH)
-      .setInteractive({ useHandCursor: true }))
+    ? remember(createMagicTouchButton(scene, MAGIC_X, MAGIC_Y, 136, 'action')
+      .setScrollFactor(0).setDepth(UI_DEPTH))
     : null;
 
   if (magicButton) {
-    remember(scene.add.text(MAGIC_X, MAGIC_Y, '✦', {
-      fontFamily: 'Arial',
-      fontSize: '62px',
-      color: '#ffe9df',
-      fontStyle: 'bold'
-    }).setOrigin(0.5).setScrollFactor(0).setDepth(UI_DEPTH + 1));
-
-    magicButton.on('pointerdown', () => {
-      shootRequested = true;
-      magicButton.setFillStyle(0xa9473b, 0.96);
-    });
-    const restoreMagic = (): void => {
-      magicButton.setFillStyle(0x7a302d, 0.84);
-    };
-    magicButton.on('pointerup', restoreMagic);
-    magicButton.on('pointerout', restoreMagic);
-    magicButton.on('pointerupoutside', restoreMagic);
+    bindMagicTouchFeedback(magicButton, 'action');
+    magicButton.on('pointerdown', () => { shootRequested = true; });
   }
 
   let dpadPointerId: number | null = null;
@@ -260,6 +238,7 @@ export function createPlayableUi(
     touchDirections.right = false;
     touchDirections.up = false;
     touchDirections.down = false;
+    directionButtons.forEach((button, direction) => setMagicTouchState(button, direction, false));
   };
   const updateDirectionFromPointer = (pointer: Phaser.Input.Pointer): void => {
     const dx = pointer.x - DPAD_CENTER_X;
@@ -268,11 +247,12 @@ export function createPlayableUi(
     clearDirections();
     if (Math.abs(dx) > deadZone) touchDirections[dx < 0 ? 'left' : 'right'] = true;
     if (Math.abs(dy) > deadZone) touchDirections[dy < 0 ? 'up' : 'down'] = true;
+    directionButtons.forEach((button, direction) => setMagicTouchState(button, direction, touchDirections[direction]));
   };
 
   scene.input.addPointer(2);
   scene.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-    if (Phaser.Math.Distance.Between(pointer.x, pointer.y, DPAD_CENTER_X, DPAD_CENTER_Y) <= 200) {
+    if (controlsEnabled && Phaser.Math.Distance.Between(pointer.x, pointer.y, DPAD_CENTER_X, DPAD_CENTER_Y) <= 200) {
       dpadPointerId = pointer.id;
       updateDirectionFromPointer(pointer);
     }

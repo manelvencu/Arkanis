@@ -1,3 +1,4 @@
+import { createMagicTouchButton, preloadMagicTouchControls, bindMagicTouchFeedback } from '../magicTouchControls';
 import { raisedTouchY } from '../touchControlLayout';
 import { createCoinBadge, preloadCoinIcon } from '../coinWalletHud';
 import { getCharacterAssets } from '../characterAssets';
@@ -87,6 +88,7 @@ export abstract class CabinInteriorScene extends Phaser.Scene {
 
   preload(): void {
     preloadCoinIcon(this);
+    preloadMagicTouchControls(this);
     const p = this.cabinConfig.assetPrefix;
     const background = this.cabinConfig.sceneKey === 'CabinTwoScene'
       ? 'cabin-interior-furnished-02.png'
@@ -302,10 +304,8 @@ export abstract class CabinInteriorScene extends Phaser.Scene {
     const centerY = raisedTouchY(ROOM_HEIGHT - 108, ROOM_WIDTH);
     const spacing = 56;
     const createButton = (x: number, y: number, label: string, direction: TouchDirection): void => {
-      const button = this.add.circle(x, y, 34, 0x17100c, 0.72)
-        .setStrokeStyle(4, 0xd6a84b, 0.9).setDepth(200).setInteractive({ useHandCursor: true });
-      this.add.text(x, y, label, { fontFamily: 'Arial', fontSize: '28px', color: '#fff0c7' })
-        .setOrigin(0.5).setDepth(201);
+      const button = createMagicTouchButton(this, x, y, 68, direction).setDepth(200);
+      bindMagicTouchFeedback(button, direction);
       const down = (): void => { this.touchDirections[direction] = true; };
       const up = (): void => { this.touchDirections[direction] = false; };
       button.on('pointerdown', down);

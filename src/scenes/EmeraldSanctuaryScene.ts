@@ -1,3 +1,4 @@
+import { createMagicTouchButton, preloadMagicTouchControls, bindMagicTouchFeedback, type MagicTouchKind } from '../magicTouchControls';
 import { raisedTouchY } from '../touchControlLayout';
 import * as Phaser from 'phaser';
 import { getCharacterAssets, getCharacterDisplayScale } from '../characterAssets';
@@ -82,6 +83,7 @@ export class EmeraldSanctuaryScene extends Phaser.Scene {
   }
 
   preload(): void {
+    preloadMagicTouchControls(this);
     for (const texture of TEXTURES) {
       this.load.image(`sanctuary-${texture}`, `${PATH}/${texture}.webp`);
     }
@@ -367,17 +369,16 @@ export class EmeraldSanctuaryScene extends Phaser.Scene {
     }
     if (this.sys.game.device.input.touch) {
       this.input.addPointer(2);
-      const addButton = (x:number,y:number,label:string,callback:(p:Phaser.Input.Pointer)=>void) => {
-        const base = this.add.circle(x,raisedTouchY(y),39,0x173d3c,0.92).setDepth(4010).setStrokeStyle(2,0x98cab5)
-          .setInteractive({useHandCursor:true});
-        this.add.text(x,raisedTouchY(y),label,{fontFamily:'Arial',fontSize:'32px',color:'#f9edbc'}).setOrigin(0.5).setDepth(4011);
+      const addButton = (x:number,y:number,kind:MagicTouchKind,callback:(p:Phaser.Input.Pointer)=>void) => {
+        const base = createMagicTouchButton(this,x,raisedTouchY(y),78,kind).setDepth(4010);
+        bindMagicTouchFeedback(base,kind);
         base.on('pointerdown',callback);
       };
-      addButton(73,907,'←',p=>this.touch.set(p.id,'left'));
-      addButton(158,907,'→',p=>this.touch.set(p.id,'right'));
-      addButton(115,835,'↑',p=>this.touch.set(p.id,'up'));
-      addButton(115,979,'↓',p=>this.touch.set(p.id,'down'));
-      addButton(1801,922,'✦',()=>{ this.touchAction = true; });
+      addButton(73,907,'left',p=>this.touch.set(p.id,'left'));
+      addButton(158,907,'right',p=>this.touch.set(p.id,'right'));
+      addButton(115,835,'up',p=>this.touch.set(p.id,'up'));
+      addButton(115,979,'down',p=>this.touch.set(p.id,'down'));
+      addButton(1801,922,'action',()=>{ this.touchAction = true; });
     }
     const release = (p:Phaser.Input.Pointer) => { this.touch.delete(p.id); };
     const clear = () => { this.touch.clear(); this.buffered.clear(); this.touchAction = false; };

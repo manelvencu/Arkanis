@@ -1,3 +1,4 @@
+import { createMagicTouchButton, bindMagicTouchFeedback } from '../magicTouchControls';
 import { raisedTouchY } from '../touchControlLayout';
 import * as Phaser from 'phaser';
 import { characters, type CharacterId } from '../gameData';
@@ -269,15 +270,11 @@ export class TrainingScene extends Phaser.Scene {
   }
 
   private makeTrainingUi(): void {
-    const jump = this.add.circle(1543, raisedTouchY(871), 58, 0x1d5262, .88)
-      .setStrokeStyle(5, 0xb5edf4, 1).setScrollFactor(0).setDepth(1200)
-      .setInteractive({ useHandCursor: true });
-    jump.on('pointerdown', () => { this.wantsJump = true; jump.setFillStyle(0x398798, .94); });
-    const restore = (): void => { jump.setFillStyle(0x1d5262, .88); };
-    jump.on('pointerup', restore).on('pointerout', restore).on('pointerupoutside', restore);
-    const icon = this.add.text(1543, raisedTouchY(862), '↑', { fontFamily: 'Arial', fontSize: '49px', color: '#e8ffff', fontStyle: 'bold' })
-      .setOrigin(.5).setScrollFactor(0).setDepth(1201);
-    const label = this.add.text(1543, raisedTouchY(901), 'SALTO', { fontFamily: 'Arial', fontSize: '14px', color: '#e8ffff', fontStyle: 'bold' })
+    const jump = createMagicTouchButton(this, 1543, raisedTouchY(871), 116, 'jump')
+      .setScrollFactor(0).setDepth(1200);
+    bindMagicTouchFeedback(jump, 'jump');
+    jump.on('pointerdown', () => { this.wantsJump = true; });
+    const label = this.add.text(1543, raisedTouchY(944), 'SALTO', { fontFamily: 'Arial', fontSize: '22px', color: '#fff3d4', fontStyle: 'bold', stroke: '#211821', strokeThickness: 5 })
       .setOrigin(.5).setScrollFactor(0).setDepth(1201);
     this.hint = this.add.text(960, 1002, '', {
       fontFamily: 'Georgia, serif', fontSize: '30px', color: '#fff2d6', align: 'center',
@@ -290,7 +287,7 @@ export class TrainingScene extends Phaser.Scene {
     reset.on('pointerdown', () => this.resetBlockIfNearby());
     reset.setVisible(false);
     this.resetButton = reset;
-    for (const item of [jump, icon, label, this.hint, reset]) this.ui.showOnUiCamera(item);
+    for (const item of [jump, label, this.hint, reset]) this.ui.showOnUiCamera(item);
   }
 
   private resetButton!: Phaser.GameObjects.Text;
