@@ -33,16 +33,19 @@ export const TRAINING_COINS: readonly TrainingPoint[] = [
   { x: 525, y: 738 }, { x: 645, y: 719 }, { x: 785, y: 682 },
   { x: 946, y: 698 }, { x: 1147, y: 708 }
 ];
-export const TRAINING_BLOCK = { x: 909, y: 489 };
-export const TRAINING_PLATE = { x: 909, y: 427 };
-export const TRAINING_GATE = { x: 909, y: 372 };
-export const TRAINING_REWARD = { x: 909, y: 344 };
+// The jump is in the upper-right clearing; strength is in the lower-right corral.
+export const TRAINING_BLOCK = { x: 1055, y: 712 };
+export const TRAINING_PLATE = { x: 1055, y: 650 };
+export const TRAINING_GATE = { x: 1055, y: 595 };
+export const TRAINING_REWARD = { x: 1055, y: 567 };
 export const TRAINING_ARCH = { x: 1215, y: 357 };
-export const TRAINING_LOG = { x: 1055, y: 637, w: 234, h: 28 };
-export const TRAINING_BLOCK_LANE = { x: 804, y: 417, w: 208, h: 100 };
+export const TRAINING_LOG = { x: 1010, y: 420, w: 117, h: 14 };
+export const TRAINING_LOG_DISPLAY = { w: 122, h: 43.5 };
+export const TRAINING_BLOCK_LANE = { x: 950, y: 640, w: 208, h: 100 };
+// A closed corral back replaces the previous cabin back wall.
 export const TRAINING_GATE_WALLS: readonly TrainingPoint[] = [
-  { x: 837, y: 377 }, { x: 837, y: 350 }, { x: 837, y: 325 },
-  { x: 981, y: 377 }, { x: 981, y: 350 }, { x: 981, y: 325 }
+  ...[600, 573, 546].flatMap(y => [{ x: 983, y }, { x: 1127, y }]),
+  ...[1012, 1041, 1070, 1099].map(x => ({ x, y: 546 }))
 ];
 export const TRAINING_JUMP_MS = 490;
 export const TRAINING_JUMP_SPEED = 230;

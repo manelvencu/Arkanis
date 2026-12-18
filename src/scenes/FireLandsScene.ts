@@ -7,6 +7,7 @@ import {
   findFireTilePlacement, placeFireTile, damagingFireFissure, isFireLavaCrack,
   type FireAdventureProgress, type FireFrostTile, type FireCache
 } from '../fireLandsAdventure';
+import { FIRE_LAVA_MASK } from '../fireLandsLavaMask';
 import { getVillageProgress, setVillageEnergy } from '../villageProgress';
 import { isFireLandsWalkable, FIRE_LANDS_HOUSES, FIRE_LANDS_ART_SCALE, FIRE_LANDS_PROP_TYPES, FIRE_LANDS_PROPS, FIRE_NORTHWEST_BRIDGE_OCCLUDERS, fireNorthwestBridgeHorizontalStep } from '../fireLandsNavigation';
 import { createFireVillagers, preloadFireVillagers, updateFireVillagers, type FireVillager } from '../fireLandsVillagers';
@@ -53,6 +54,9 @@ const CACHE_CLOSED_HEIGHT = 15 * CACHE_ART_SCALE;
 const CACHE_OPEN_HEIGHT = 22 * CACHE_ART_SCALE;
 const HUD_TILE_X = 1356;
 const HUD_TILE_Y = 82;
+const DAMAGE_OVERLAY_KEY = 'fire-damage-diagnostic';
+const DAMAGE_MASK_WIDTH = 1400;
+const DAMAGE_MASK_HEIGHT = 1050;
 
 type ActionTarget =
   | { kind: 'tile'; tile: FireFrostTile }
@@ -67,6 +71,12 @@ export class FireLandsScene extends Phaser.Scene {
   private facing: Facing = 'side';
   private ui!: PlayableUiController;
   private mapRequested = false;
+  private damageViewEnabled = false;
+  private damageViewRevision = -1;
+  private damageViewLayer?: Phaser.GameObjects.Image;
+  private damageViewFeet?: Phaser.GameObjects.Arc;
+  private damageViewButton!: Phaser.GameObjects.Text;
+  private damageViewLegend!: Phaser.GameObjects.Text;
   private actionRequested = false;
   private overviewEnabled = false;
   private lastDamageAt = -FIRE_DAMAGE_COOLDOWN_MS;
@@ -95,6 +105,10 @@ export class FireLandsScene extends Phaser.Scene {
     this.facing = 'side';
     this.overviewEnabled = false;
     this.mapRequested = false;
+    this.damageViewEnabled = false;
+    this.damageViewRevision = -1;
+    this.damageViewLayer = undefined;
+    this.damageViewFeet = undefined;
     this.actionRequested = false;
     this.lastDamageAt = -FIRE_DAMAGE_COOLDOWN_MS;
     this.recovering = false;
@@ -168,10 +182,13 @@ export class FireLandsScene extends Phaser.Scene {
     const askAction = (event: KeyboardEvent): void => { if (!event.repeat) this.actionRequested = true; };
     const askMap = (event: KeyboardEvent): void => { if (!event.repeat) this.mapRequested = true; };
     keyboard.on('keydown-SPACE', askAction);
+    const askDamageView = (event: KeyboardEvent): void => { if (!event.repeat) this.toggleDamageView(); };
     keyboard.on('keydown-M', askMap);
+    keyboard.on('keydown-G', askDamageView);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       keyboard.off('keydown-SPACE', askAction);
       keyboard.off('keydown-M', askMap);
+      keyboard.off('keydown-G', askDamageView);
     });
 
     this.cameras.main.setZoom(2);
@@ -285,6 +302,73 @@ export class FireLandsScene extends Phaser.Scene {
     }
     this.rebuildOverviewMarkers();
     this.updateAdventureHud();
+  }
+
+  private toggleDamageView(): void {
+    if (this.recovering || this.transitioning || !this.damageViewButton) return;
+    this.damageViewEnabled = !this.damageViewEnabled;
+    this.damageViewButton.setBackgroundColor(this.damageViewEnabled ? '#8b2159' : '#211821');
+    this.damageViewLegend.setVisible(this.damageViewEnabled);
+    this.updateDamageView();
+  }
+
+  private updateDamageView(): void {
+    if (!this.damageViewEnabled) {
+      this.damageViewLayer?.setVisible(false);
+      this.damageViewFeet?.setVisible(false);
+      return;
+    }
+    const texture = this.textures.exists(DAMAGE_OVERLAY_KEY)
+      ? this.textures.get(DAMAGE_OVERLAY_KEY) as Phaser.Textures.CanvasTexture
+      : this.textures.createCanvas(DAMAGE_OVERLAY_KEY, DAMAGE_MASK_WIDTH, DAMAGE_MASK_HEIGHT);
+    if (!texture) return;
+    if (!this.damageViewLayer) {
+      // The collision predicate rounds to the nearest artwork pixel. Shift
+      // texture edges half a pixel so each span is centered on that sample.
+      this.damageViewLayer = this.add.image(-WORLD_SCALE/2, -WORLD_SCALE/2, DAMAGE_OVERLAY_KEY)
+        .setOrigin(0,0).setDisplaySize(WORLD_WIDTH,WORLD_HEIGHT).setDepth(4150);
+      this.ui.ignoreWorldObject(this.damageViewLayer);
+      this.damageViewFeet = this.add.circle(0,0,9,0x55ffef).setStrokeStyle(3,0x102328).setDepth(4250);
+      this.ui.ignoreWorldObject(this.damageViewFeet);
+    }
+    if (this.damageViewRevision !== this.adventure.placedTiles.length) {
+      const ctx = texture.getContext();
+      ctx.clearRect(0,0,DAMAGE_MASK_WIDTH,DAMAGE_MASK_HEIGHT);
+      ctx.fillStyle = 'rgba(255,24,164,0.82)';
+      for (const [row,spans] of Object.entries(FIRE_LAVA_MASK)) {
+        const y = Number(row);
+        for (let i=0;i<spans.length;i+=2) ctx.fillRect(spans[i],y,spans[i+1]-spans[i],1);
+      }
+      // Match isOnFireFrostTile's diamond exactly: already protected heat
+      // is removed from the magenta mask, not just covered by an icon.
+      ctx.save();
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.fillStyle = '#fff';
+      for (const tile of this.adventure.placedTiles) {
+        const x=tile.x+0.5,y=tile.y+0.5;
+        ctx.beginPath();
+        ctx.moveTo(x-tile.halfWidth,y);
+        ctx.lineTo(x,y-tile.halfHeight);
+        ctx.lineTo(x+tile.halfWidth,y);
+        ctx.lineTo(x,y+tile.halfHeight);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+      texture.refresh();
+      this.damageViewRevision=this.adventure.placedTiles.length;
+    }
+    const {x,y} = this.playerFeet();
+    const raw = isFireLavaCrack(x,y);
+    const dangerous = damagingFireFissure(this.adventure,x,y);
+    const status = dangerous ? 'lava activa' : raw ? 'lava protegida por loseta' : 'sin lava activa';
+    this.damageViewLayer.setVisible(true);
+    this.damageViewFeet?.setPosition(x*WORLD_SCALE,y*WORLD_SCALE)
+      .setRadius(this.overviewEnabled ? 15 : 9).setVisible(true);
+    const legend = `Magenta: daño del suelo · Punto turquesa: tus pies · Los guardianes no se marcan
+`
+      + `Pies (${x.toFixed(1)}, ${y.toFixed(1)}): ${status}`;
+    if (this.damageViewLegend.text !== legend) this.damageViewLegend.setText(legend);
   }
 
   private isWalkableFootPoint(spriteX: number, spriteY: number): boolean {
@@ -401,6 +485,15 @@ export class FireLandsScene extends Phaser.Scene {
       backgroundColor: '#211821', padding: { x: 17, y: 9 }
     }).setOrigin(0.5).setScrollFactor(0).setDepth(1230).setInteractive({ useHandCursor: true }));
     mapButton.on('pointerdown', () => { if (!this.recovering && !this.transitioning) this.toggleOverview(); });
+    this.damageViewButton = show(this.add.text(1140, 140, 'DAÑO  ·  G', {
+      fontFamily: 'Arial', color: '#fff0f8', fontSize: '24px', fontStyle: 'bold',
+      backgroundColor: '#211821', padding: { x: 17, y: 9 }
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(1230).setInteractive({ useHandCursor: true }));
+    this.damageViewButton.on('pointerdown', () => this.toggleDamageView());
+    this.damageViewLegend = show(this.add.text(960, 194, '', {
+      fontFamily: 'Arial', color: '#fff2f9', fontSize: '22px', align: 'center',
+      backgroundColor: '#211821ee', padding: { x: 16, y: 8 }
+    }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(1230).setVisible(false));
     show(this.add.text(1710, 964, 'ACCIÓN', {
       fontFamily: 'Arial', color: '#ffead2', fontSize: '22px', fontStyle: 'bold',
       stroke: '#211821', strokeThickness: 5
@@ -432,6 +525,7 @@ export class FireLandsScene extends Phaser.Scene {
   }
 
   private updateAdventureHud(): void {
+    this.updateDamageView();
     const status = 'TIERRAS DEL FUEGO';
     if (status !== this.status) {
       this.status = status;

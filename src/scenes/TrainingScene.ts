@@ -8,7 +8,7 @@ import { claimCoins, hasCoinClaim } from '../coinWallet';
 import {
   TRAINING_SKILLS, TRAINING_WORLD, TRAINING_GROUND, TRAINING_START, TRAINING_CABINS,
   DEXTERITY_MARKERS, TRAINING_BRAMBLES, TRAINING_POTS, TRAINING_COINS, TRAINING_BLOCK,
-  TRAINING_PLATE, TRAINING_GATE, TRAINING_REWARD, TRAINING_ARCH, TRAINING_LOG,
+  TRAINING_PLATE, TRAINING_GATE, TRAINING_REWARD, TRAINING_ARCH, TRAINING_LOG, TRAINING_LOG_DISPLAY,
   TRAINING_BLOCK_LANE, TRAINING_GATE_WALLS, TRAINING_FOOT_RADIUS, TRAINING_JUMP_MS,
   TRAINING_JUMP_SPEED, TRAINING_LOG_CLEARANCE, advanceDexterity, canExitTraining,
   clearedTrainingLog, insideTrainingRect, trainingDistance, trainingJumpHeight,
@@ -35,6 +35,7 @@ const ART = {
   coin: './assets/environment/coin-gold-01.png',
   ray: './assets/effects/magic-ray-gold-01.png',
   brambles: './assets/training/ze-brambles.webp',
+  marker: './assets/training/ze-waystone.webp',
   block: './assets/training/ze-block.webp',
   plate: './assets/training/ze-plate.webp',
   gate: './assets/training/ze-gate.webp',
@@ -72,7 +73,7 @@ export class TrainingScene extends Phaser.Scene {
   private shots: Shot[] = [];
   private solid: TrainingRect[] = [];
   private hazards: TrainingRect[] = [];
-  private markerImages: Phaser.GameObjects.Arc[] = [];
+  private markerImages: { stone: Phaser.GameObjects.Image; glow: Phaser.GameObjects.Ellipse }[] = [];
   private worldRunes: Phaser.GameObjects.Arc[] = [];
   private gate!: Phaser.GameObjects.Image;
   private plate!: Phaser.GameObjects.Image;
@@ -232,9 +233,11 @@ export class TrainingScene extends Phaser.Scene {
       this.hazards.push(centered(thorn, 51, 24));
     }
     for (const marker of DEXTERITY_MARKERS) {
-      const image = this.add.circle(marker.x, marker.y, 13, 0x524033, .65)
-        .setStrokeStyle(2, 0xc8aa7b, .8).setDepth(12);
-      this.markerImages.push(image);
+      const glow = this.add.ellipse(marker.x, marker.y + 1, 39, 27, 0xf2d588, 0)
+        .setDepth(11).setBlendMode(Phaser.BlendModes.ADD);
+      const stone = this.add.image(marker.x, marker.y, art('marker'))
+        .setDisplaySize(36, 27).setDepth(12);
+      this.markerImages.push({ stone, glow });
     }
     for (const point of TRAINING_POTS) {
       const image = this.staticSprite(point, 'pot', 40, 43, .83);
@@ -247,11 +250,11 @@ export class TrainingScene extends Phaser.Scene {
     }
     this.plate = this.staticSprite(TRAINING_PLATE, 'plate', 65, 39, .55).setDepth(15);
     this.gate = this.staticSprite(TRAINING_GATE, 'gate', 137, 91, .82);
-    // Posts remain solid after the panels open; rear wall aligns to the cabin.
+    // Posts remain solid after the panels open; the stone corral encloses the reward.
     this.solid.push(centered({ x: TRAINING_GATE.x - 59, y: TRAINING_GATE.y }, 18, 19));
     this.solid.push(centered({ x: TRAINING_GATE.x + 59, y: TRAINING_GATE.y }, 18, 19));
     this.block = this.staticSprite(TRAINING_BLOCK, 'block', 52, 60, .76);
-    this.staticSprite(TRAINING_LOG, 'log', 244, 87, .72);
+    this.staticSprite(TRAINING_LOG, 'log', TRAINING_LOG_DISPLAY.w, TRAINING_LOG_DISPLAY.h, .72);
     this.staticSprite(TRAINING_ARCH, 'arch', ARCH_WIDTH, ARCH_HEIGHT);
     this.solid.push(centered({ x: TRAINING_ARCH.x - 51, y: TRAINING_ARCH.y - 10 }, 27, 24));
     this.solid.push(centered({ x: TRAINING_ARCH.x + 51, y: TRAINING_ARCH.y - 10 }, 27, 24));
@@ -262,19 +265,6 @@ export class TrainingScene extends Phaser.Scene {
         .setBlendMode(Phaser.BlendModes.ADD).setDepth(26 + TRAINING_ARCH.y);
       this.worldRunes.push(rune);
     });
-    this.siteName('I · DESTREZA', 293, 379, SKILLS.dexterity.color);
-    this.siteName('II · MAGIA', 654, 481, SKILLS.magic.color);
-    this.siteName('III · FUERZA', 981, 466, SKILLS.strength.color);
-    this.siteName('IV · SALTO', 1065, 562, SKILLS.jump.color);
-  }
-
-  private siteName(text: string, x: number, y: number, tint: number): void {
-    const color = `#${tint.toString(16)}`;
-    this.add.text(x, y, text, {
-      fontFamily: 'Georgia, serif', fontSize: '13px', fontStyle: 'bold', color,
-      stroke: '#322414', strokeThickness: 3, backgroundColor: '#302317d9',
-      padding: { left: 7, right: 7, top: 3, bottom: 3 }
-    }).setOrigin(.5).setDepth(18);
   }
 
   private makeTrainingUi(): void {
@@ -479,8 +469,9 @@ export class TrainingScene extends Phaser.Scene {
     this.markerImages.forEach((marker, index) => {
       const current = index === this.dexterityNext;
       const done = index < this.dexterityNext;
-      marker.setFillStyle(done ? 0x399a69 : current ? 0xf2d588 : 0x524033, done || current ? .85 : .55)
-        .setStrokeStyle(current ? 3 : 2, current ? 0xffefb7 : done ? 0xbdf9cf : 0xc8aa7b, .92);
+      marker.stone.setTint(done ? 0x9fe0b0 : current ? 0xffe6a1 : 0x81796a);
+      marker.glow.setFillStyle(done ? 0x70edab : 0xffd66c, done ? .28 : current ? .65 : 0)
+        .setStrokeStyle(current ? 2 : 0, 0xffe9ae, current ? .85 : 0);
     });
   }
 
@@ -552,7 +543,7 @@ export class TrainingScene extends Phaser.Scene {
       const missing = TRAINING_SKILLS.filter(skill => !this.skills.has(skill)).map(skill => SKILLS[skill].name);
       text = missing.length ? `Runas pendientes: ${missing.join(' · ')}` : 'Arco abierto · Sigue hacia arriba';
     } else if (!text && nearBlock) text = 'Empuja el bloque sobre la placa';
-    else if (!text && p.x >= 870 && p.y >= 558 && !this.skills.has('jump')) text = 'Cruza el tronco de un salto · Shift o ↑ SALTO';
+    else if (!text && trainingDistance(p, TRAINING_LOG) <= 135 && !this.skills.has('jump')) text = 'Cruza el tronco de un salto · Shift o ↑ SALTO';
     else if (!text && p.x >= 502 && p.x <= 817 && p.y >= 495 && !this.skills.has('magic'))
       text = `Rompe las vasijas con el rayo · Espacio o ✦ · ${this.potsDestroyed}/${TRAINING_POTS.length}`;
     else if (!text && p.x <= 498 && p.y >= 375 && !this.skills.has('dexterity'))
