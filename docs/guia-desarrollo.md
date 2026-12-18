@@ -56,7 +56,7 @@ Las escenas nuevas cargan los fotogramas cenitales con `getCharacterAssets(id)`.
 | Cofres leídos del entrenamiento | `trainingProgress.ts`: clave `arkanis.training.progress` en `localStorage`. | Sobrevive a la recarga si el navegador permite almacenamiento. No es un archivo de partida completo. |
 | Vasijas, monedas y energía de la visita al entrenamiento | Instancia de `TrainingScene`. | Mientras se pausa o duerme la escena; no prometen persistencia tras recargar. |
 | Energía, monedas compartidas, objetos del Desierto, portador y fragmentos | `villageProgress.ts`; algunas cifras se reflejan en Phaser Registry. | Dentro de la aventura en memoria. Elegir personaje para empezar una nueva aventura reinicia ese estado. |
-| Arcones abiertos, losetas disponibles, grietas selladas y puesto seguro | Estado `FireAdventureProgress` en Registry bajo `arkanis.fireLands.<id>`. | Visitas exterior/interior y recuperación dentro de la partida. Se elimina el registro correspondiente al iniciar una aventura nueva con ese personaje. |
+| Arcones abiertos, losetas disponibles, pasos protegidos y puesto seguro | Estado `FireAdventureProgress` en Registry bajo `arkanis.fireLands.<id>`. | Visitas exterior/interior y recuperación dentro de la partida. Se elimina el registro correspondiente al iniciar una aventura nueva con ese personaje. |
 | Refugios, protección y bloque empujable del volcán | Estado de `FireVolcanoScene` y `fireVolcanoCourse.ts`. | Dentro del intento en el volcán; salir y volver inicia otro intento. |
 
 En La Aldea, el sacerdote entrega el portador. Los fragmentos se conceden **una vez** por aventura; el fuego y el desierto ocupan sectores diferentes. No habilites una salida solo por mostrar una imagen de recompensa: la condición debe leer el logro real. La interfaz del portador admite vacío, fuego, desierto o ambos sin rellenar piezas no obtenidas. Los demás cuadros de ensamblaje del directorio `story/` son arte preparado, no progreso activado.
@@ -67,13 +67,15 @@ En La Aldea, el sacerdote entrega el portador. Los fragmentos se conceden **una 
 
 Mapa fijo de 4096 × 3072 píxeles. La geometría está definida sobre la misma ilustración a **1400 × 1050** y se escala al mundo. Consulta [navegación](fire-lands-navigation.md) y no edites el fondo para mover una casa o grieta. El primer poblado mantiene las cuatro viviendas aprobadas. Los elementos con huella sólida bloquean solo su base real. Los cuatro aldeanos pasean sin impedir al jugador el paso; la malla de rutas debe evitar huellas y riesgos, incluso tras añadir una vasija o árbol.
 
-`FIRE_FISSURES` declara las **siete** grietas activas y sus huellas; otras vetas visibles forman parte de la ilustración, no son daño por sí mismas. `FIRE_CACHES` declara los alijos: tres losetas en el poblado, dos en la zona minera, dos en la atalaya y una de reserva cerca del portal. Siete bastan para la entrada del volcán. La reserva no es necesaria ni está detrás de la puerta del reto.
+`FIRE_FISSURES` declara las **siete** grietas activas y sus trazados completos y ramificaciones relevantes. El daño se calcula por distancia a los tramos calientes, no solo en el punto de colocación. Otras vetas decorativas siguen siendo parte del fondo. `FIRE_CACHES` declara los alijos: tres losetas en el poblado, dos en la zona minera, dos en la atalaya y una de reserva cerca del portal. Siete bastan para la entrada del volcán. La reserva no es necesaria ni está detrás de la puerta del reto.
 
-Abre un arcón una sola vez para recibir su contenido. Si pulsas Espacio cerca de una grieta activa con losetas disponibles, queda superpuesto un sprite de escarcha en esa grieta, se descuenta una unidad y la zona deja de dañar. La loseta **no se recoge ni se reutiliza** y no amplía la zona de paso sobre precipicios. Un puesto seguro permite reponer energía; caer por daño no deshace los arcones abiertos, inventario ni losetas puestas. El mapa general distingue activos, sellados y arcones. Suelta y vuelve a pulsar la acción para cada colocación; quedarse encima de una grieta no debe consumir recursos automáticamente.
+Abre un arcón una sola vez para recibir su contenido. Los cofres se muestran al 80 % de su tamaño anterior; una animación lleva cada loseta al contador del HUD sin alterar el inventario real. Si pulsas Espacio cerca del punto de paso de una grieta con losetas disponibles, queda una loseta superpuesta, se descuenta una unidad y se protege únicamente su propia superficie: el resto de la grieta sigue quemando. La loseta **no se recoge ni se reutiliza** y no amplía la zona de paso sobre precipicios. Un puesto seguro permite reponer energía; caer por daño no deshace los arcones abiertos, inventario ni losetas puestas. El mapa general distingue grietas sin loseta, pasos protegidos y arcones. Suelta y vuelve a pulsar la acción para cada colocación; quedarse encima de una grieta no debe consumir recursos automáticamente.
+
+En la cantera patrulla un guardián de obsidiana hostil, distinto de los cuatro aldeanos. Detecta al personaje dentro de su territorio, persigue durante un tiempo limitado a menor velocidad que el protagonista y causa 15 puntos de daño al alcanzarlo. Se puede escapar sin necesidad de combatir; no sigue fuera de su territorio ni a los puestos seguros. La lógica está en `fireLandsGuardianBehavior.ts` y la animación en `fireLandsGuardian.ts`; al recuperar energía por derrota se reinicia su patrulla.
 
 ### La Fragua del Volcán
 
-Nivel lateral con cámara de avance. Llega al interior desde el volcán del noroeste después de sellar las siete grietas. Las columnas de lava **avisan antes de disparar**; algunas salen desde el suelo y otras caen del techo. Hay tramos de salto y un bloque que se empuja sobre una placa para abrir una reja. La protección y los refugios están separados de la energía del exterior. Al caer en lava o agotar la protección, el intento retoma el último refugio; el progreso exterior no se pierde. Acercarse al fragmento tras superar la reja concede el logro y muestra la cinemática. Escape o el botón de retorno permiten abandonar el interior sin concederlo.
+Nivel lateral con cámara de avance. Llega al interior desde el volcán del noroeste después de colocar las siete losetas de paso. Las bolas de lava salen sin aviso de emisión ni círculos marcadores; algunas suben desde el suelo y otras caen del techo. Los puntos de control son tótems de piedra con runas de lava, de altura similar al personaje; la runa se ilumina al activarlos. No se muestran instrucciones de solución durante el reto. Hay tramos de salto y un bloque que se empuja sobre una placa para abrir una reja. La protección y los refugios están separados de la energía del exterior. Al caer en lava o agotar la protección, el intento retoma el último refugio; el progreso exterior no se pierde. Acercarse al fragmento tras superar la reja concede el logro y muestra la cinemática. Escape o el botón de retorno permiten abandonar el interior sin concederlo.
 
 Ajusta huecos, apoyos, márgenes de salto, puntos de control, placa o surtidores en `fireVolcanoCourse.ts`. Cambia el dibujo y textos en `FireVolcanoScene.ts`. Si cambias alturas o saltos, prueba el recorrido entero tanto en teclado como con el mando táctil en pantalla antes de publicar.
 
@@ -91,14 +93,17 @@ node scripts/test-fire-lands-navigation.mjs
 node scripts/test-fire-lands-adventure.mjs
 node scripts/test-fire-volcano.mjs
 node scripts/test-fire-jewel-progress.mjs
+node scripts/test-fire-lands-guardian.mjs
+node scripts/test-village-explorer-assets.mjs
+node scripts/test-church-priest-asset.mjs
 npm run dev
 ```
 
 `npm run build` ejecuta TypeScript sin emitir y construye `dist/`. `npm run preview` sirve el empaquetado para probar las rutas finales. Para regenerar los planos SVG del laberinto, usa `npm run export:maze`. Las pruebas de modelo no sustituyen una partida en navegador:
 
 - **Inicio:** selección de los cuatro protagonistas; recorrer al menos una escena de entrenamiento e interior sin fotogramas ausentes ni cambio de identidad.
-- **Fuego exterior:** probar entrada, puentes, poblado, alijos, consumo único, persistencia al volver, grieta antes/después, recuperación y portal bloqueado sin fragmento.
-- **Volcán:** probar una caída, un aviso ascendente y otro descendente, el empuje del bloque, reja, último refugio, recompensa y retorno. Confirmar que no se concede el fragmento al salir por Escape.
+- **Fuego exterior:** probar entrada, puentes, poblado, alijos, consumo único, persistencia al volver, daño dentro/fuera de la loseta, huida del guardián, recuperación y portal bloqueado sin fragmento.
+- **Volcán:** probar una caída, una bola ascendente y otra descendente sin aviso, el empuje del bloque, reja, último refugio, recompensa y retorno. Confirmar que no se concede el fragmento al salir por Escape.
 - **Historia:** comprobar que el portador muestra solo los fragmentos ganados y que el portal lleva al Desierto. Verificar de nuevo el laberinto después de tocar la joya o los controles compartidos.
 - En navegador: controlar la consola y las peticiones de assets, comprobar HUD y resolución normal y estrecha, y verificar que una pulsación táctil de salto/dirección puede convivir con la otra.
 
@@ -120,8 +125,27 @@ No publiques pruebas sueltas de consola, archivos temporales ni copias completas
 
 - Cinco suites `npm test` y compilación TypeScript/Vite: correctas. Navegación: 62.050 puntos de muestreo conectados y 47 tramos seguros de patrulla; los cinco puntos aislados de la malla de muestreo no afectan a las rutas de objetivos verificadas.
 - Navegador Chromium: selección real y animaciones de los dos adultos, marcha en cuatro direcciones, disparo y transición a La Aldea; cambio de identidad sin reutilizar texturas de otro personaje. Las cuatro identidades pasan la validación de 9 fotogramas cenitales y 7 laterales.
-- Exterior: apertura de arcón sin duplicar recursos, daño en grieta y ausencia de daño después del sellado, acción táctil, mapa centrado, siete sellos, entrada y conservación al volver del volcán. La conectividad entre objetivos se verifica aparte por geometría; la comprobación de acciones en navegador coloca al jugador en sus proximidades para aislar cada caso.
+- Exterior: apertura de arcón sin duplicar recursos, daño en el foco de grieta y protección tras colocar la loseta, acción táctil, mapa centrado, siete sellos, entrada y conservación al volver del volcán. La conectividad entre objetivos se verifica aparte por geometría; la comprobación de acciones en navegador coloca al jugador en sus proximidades para aislar cada caso.
 - Volcán: recorrido completo con entradas de control, saltos, empuje hasta la placa y dos refugios sin recibir impactos; controles de toque y avatar de Cintia. Pruebas independientes confirman también caída, impacto de lava y retorno al refugio. El fragmento se concede una sola vez.
 - Portador: cinemática real, variante del fuego 1/8, retorno al exterior y visualización del portador desde el HUD; el desierto se registra aparte.
 
 La validación familiar del ritmo, dificultad y estética no se sustituye por estas pruebas automatizadas. Sigue pendiente diseñar el juego completo de los mundos posteriores al Desierto; tampoco hay todavía un guardado de partida completo tras recargar.
+
+## Pulido y renovación de NPC (revisión 2026-12-18)
+
+- Ocho suites de regresión y compilación correctas. Navegación: 62.376
+  puntos de muestreo conectados, cinco aislados sin afectar objetivos, 20
+  tramos de patrulla seguros. La ruta a la cámara tiene un cruce térmico
+  que no se puede rodear sin daño.
+- Chromium: cruzamos el puente noroeste con una flecha, colocamos una loseta,
+  atravesamos la zona protegida con energía intacta y pisamos un tramo vecino
+  de la misma grieta: perdió 10 puntos. El arcón entrega sus tres unidades
+  una sola vez, anima los sprites hasta el indicador y mantiene el conteo.
+- Guardián: contacto real quitó 15 puntos a Manel; escapar de su territorio
+  detuvo la persecución y el mapa pausó su estado.
+- Volcán: 13 saltos, dos tótems activados, placa y reja superadas; el
+  fragmento sigue desbloqueándose, sin ayudas de solución ni preavisos.
+- La Aldea: explorador verde renovado y animado en tres direcciones;
+  misma patrulla y pausa al hablar, huella ajustada a sus pies y versión interior coherente.
+  En iglesia, el párroco conserva su papel y posición con proporciones
+  naturales y parpadeo; acercamiento y entrega del portador comprobados.

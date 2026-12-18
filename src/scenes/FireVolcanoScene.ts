@@ -12,6 +12,8 @@ const BACKDROP = 'fire-volcano-cavern';
 const SHARD = 'fire-volcano-shard';
 const BASALT = 'fire-volcano-basalt';
 const MAGMA = 'fire-volcano-magma';
+const TOTEM = 'fire-volcano-totem';
+const TOTEM_GLYPH = 'fire-volcano-totem-glyph';
 type Pose = keyof ReturnType<typeof getCharacterPlatformAssets>;
 const textureKey = (character: CharacterId, pose: Pose): string => `volcano-${character}-${pose}`;
 const CHAPTERS = [
@@ -19,7 +21,7 @@ const CHAPTERS = [
 ] as const;
 const PAL = {
   cream: '#fff2db', muted: '#cfb39c', amber: '#ffc575',
-  cyan: '#79e1fb', ember: '#ff8661', ink: 0x17121c
+  ember: '#ff8661'
 } as const;
 
 export class FireVolcanoScene extends Phaser.Scene {
@@ -45,15 +47,13 @@ export class FireVolcanoScene extends Phaser.Scene {
   private left = false;
   private owned = false;
   private chapterText!: Phaser.GameObjects.Text;
-  private statusText!: Phaser.GameObjects.Text;
+  private totems: { stone: Phaser.GameObjects.Image; rune: Phaser.GameObjects.Image }[] = [];
   private heartIcons: Phaser.GameObjects.Text[] = [];
   private trailIcons: Phaser.GameObjects.Arc[] = [];
   private lastHit = 0;
   private lastRespawn = 0;
   private lastCheckpoint = 0;
   private lastGateOpen = false;
-  private hint = '';
-  private hintUntil = 0;
   private pose?: Pose;
 
   constructor() {
@@ -72,8 +72,7 @@ export class FireVolcanoScene extends Phaser.Scene {
     this.trailIcons = [];
     this.lastHit = this.lastRespawn = this.lastCheckpoint = 0;
     this.lastGateOpen = false;
-    this.hint = '';
-    this.hintUntil = 0;
+    this.totems = [];
     this.pose = undefined;
     this.owned = getVillageProgress().fireFragmentObtained;
   }
@@ -85,6 +84,10 @@ export class FireVolcanoScene extends Phaser.Scene {
       this.load.image(BASALT, './assets/world/fire-lands/volcano/basalt.webp');
     if (!this.textures.exists(MAGMA))
       this.load.image(MAGMA, './assets/world/fire-lands/volcano/magma.webp');
+    if (!this.textures.exists(TOTEM))
+      this.load.image(TOTEM, './assets/world/fire-lands/volcano/checkpoint-totem.webp');
+    if (!this.textures.exists(TOTEM_GLYPH))
+      this.load.image(TOTEM_GLYPH, './assets/world/fire-lands/volcano/checkpoint-rune.webp');
     if (!this.textures.exists(SHARD)) this.load.image(SHARD, './assets/story/fire-fragment-item.webp');
     for (const [pose, path] of Object.entries(getCharacterPlatformAssets(this.characterId))) {
       const key = textureKey(this.characterId, pose as Pose);
@@ -117,6 +120,16 @@ export class FireVolcanoScene extends Phaser.Scene {
       VOLCANO_CRATE.h, BASALT).setOrigin(0).setDepth(5).setTileScale(0.46)
       .setTilePosition(83, 24).setTint(0xffcfb2);
     this.crate = this.add.graphics().setDepth(5.1);
+    // Size against the visible body (sprites have transparent margins), not the frame.
+    const totemHeight = 68 * getCharacterDisplayScale(this.characterId) * 0.88;
+    this.totems = VOLCANO_CHECKPOINTS.map(point => {
+      const stone = this.add.image(point.x - 26, point.y, TOTEM).setOrigin(0.5, 1).setDepth(5.3);
+      const rune = this.add.image(stone.x, stone.y, TOTEM_GLYPH).setOrigin(0.5, 1).setDepth(5.4)
+        .setBlendMode(Phaser.BlendModes.ADD);
+      stone.setScale(totemHeight / stone.height);
+      rune.setScale(totemHeight / rune.height);
+      return { stone, rune };
+    });
     this.avatar = this.add.image(this.state.x, this.state.feet, textureKey(this.characterId, 'side'))
       .setOrigin(0.5, 0.94).setDepth(6);
     this.setPose('side');
@@ -177,20 +190,16 @@ export class FireVolcanoScene extends Phaser.Scene {
 
     if (this.state.respawnCount !== this.lastRespawn) {
       this.lastRespawn = this.state.respawnCount;
-      this.setHint('La llama guía te ha devuelto al último refugio.');
       this.mainCamera.flash(230, 238, 120, 71);
     } else if (this.state.checkpoint !== this.lastCheckpoint) {
       this.lastCheckpoint = this.state.checkpoint;
-      this.setHint('Refugio encendido · protección restaurada');
-      this.mainCamera.flash(260, 74, 161, 180);
+      this.mainCamera.flash(260, 238, 140, 62);
     } else if (this.state.hitCount !== this.lastHit) {
-      this.setHint('¡Cuidado! La luz de la grieta anuncia la próxima bola.');
       this.mainCamera.shake(95, 0.0025);
     }
     this.lastHit = this.state.hitCount;
     if (this.state.gateOpen && !this.lastGateOpen) {
       this.lastGateOpen = true;
-      this.setHint('¡La forja se abre! Salta por encima del bloque y sigue.');
       this.mainCamera.shake(160, 0.0016);
     }
 
@@ -215,11 +224,6 @@ export class FireVolcanoScene extends Phaser.Scene {
     if (this.left) return;
     this.left = true;
     this.scene.start('FireLandsScene', { characterId: this.characterId, returnFromVolcano: true });
-  }
-
-  private setHint(label: string): void {
-    this.hint = label;
-    this.hintUntil = this.state.clock + 3.6;
   }
 
   private setPose(pose: Pose): void {
@@ -252,11 +256,6 @@ export class FireVolcanoScene extends Phaser.Scene {
     graphics.fillStyle(0x261d2b).fillRect(gate.x - 9, gate.y + 10, 4, gate.h - 11)
       .fillRect(gate.x + gate.w + 5, gate.y + 10, 4, gate.h - 11);
 
-    for (const point of VOLCANO_CHECKPOINTS) {
-      graphics.fillStyle(0x222033).fillRoundedRect(point.x - 10, point.y - 25, 20, 25, 3);
-      graphics.lineStyle(2, 0xc49b70).strokeRoundedRect(point.x - 10, point.y - 25, 20, 25, 3);
-      graphics.fillStyle(0x81716a).fillRect(point.x - 14, point.y - 4, 28, 4);
-    }
     const altarX = VOLCANO_JEWEL.x;
     graphics.fillStyle(0x68434a).fillRoundedRect(altarX - 56, 371, 112, 12, 3);
     graphics.fillStyle(0x362734).fillRoundedRect(altarX - 45, 362, 90, 12, 3);
@@ -266,18 +265,6 @@ export class FireVolcanoScene extends Phaser.Scene {
     for (let i = 0; i < 12; i++) {
       const a = i * Math.PI / 6;
       graphics.fillStyle(0xfaa358, 0.62).fillCircle(altarX + Math.cos(a) * 50, 330 + Math.sin(a) * 61, 2.2);
-    }
-
-    for (const [x, y, label] of [
-      [189, 362, '→  LA FRAGUA'],
-      [526, 356, 'SALTO'],
-      [1841, 332, 'EMPUJA EL BLOQUE →'],
-      [3608, 320, 'EL FRAGMENTO →']
-    ] as const) {
-      this.add.text(x, y, label, {
-        fontFamily: 'Arial, sans-serif', fontSize: '10px', fontStyle: 'bold',
-        color: '#ffc899', backgroundColor: '#281824', padding: {x: 7, y: 4}
-      }).setOrigin(0.5).setDepth(3);
     }
   }
 
@@ -307,15 +294,11 @@ export class FireVolcanoScene extends Phaser.Scene {
       g.fillStyle(i % 3 ? 0xffa245 : 0xf6d391, 0.48 * (1 - ascent / 273))
         .fillCircle(x + Math.sin(t * 0.8 + i) * 13, y, i % 4 === 0 ? 2.2 : 1.15);
     }
-    for (const [index, point] of VOLCANO_CHECKPOINTS.entries()) {
-      if (point.x < worldLeft - 35 || point.x > worldRight + 35) continue;
-      const alive = index <= s.checkpoint;
-      const glow = 0.74 + Math.sin(t * 7 + index) * 0.12;
-      g.fillStyle(alive ? 0x63d9fa : 0x985e41, alive ? glow * 0.16 : 0.12)
-        .fillCircle(point.x, point.y - 22, 23);
-      g.fillStyle(alive ? 0xaaf2ff : 0xa67352, alive ? glow : 0.55)
-        .fillEllipse(point.x, point.y - 27, 8, 13);
-    }
+    this.totems.forEach(({ stone, rune }, index) => {
+      const lit = index <= s.checkpoint;
+      stone.setTint(lit ? 0xffffff : 0xaa8982);
+      rune.setAlpha(lit ? 0.48 + Math.sin(t * 3.6 + index) * 0.12 : 0.08);
+    });
     const gate = VOLCANO_GATE;
     if (!s.gateOpen) {
       g.fillStyle(0x39293a).fillRect(gate.x, gate.y, gate.w, gate.h);
@@ -331,19 +314,6 @@ export class FireVolcanoScene extends Phaser.Scene {
       if (vent.x < worldLeft - 30 || vent.x > worldRight + 30) continue;
       const inAir = volcanoVentState(vent, t);
       const direction = Math.sign(vent.endY - vent.y);
-      const pulse = inAir.warning ? 0.43 + 0.53 * Math.abs(Math.sin(t * 26)) : 0.15;
-      g.fillStyle(0x201626).fillEllipse(vent.x, vent.y, 47, 13);
-      g.lineStyle(2, 0xf78e46, pulse).strokeEllipse(vent.x, vent.y, 47, 13);
-      g.fillStyle(0xffa948, pulse * 0.25).fillCircle(vent.x, vent.y, 22 + inAir.warning * 11);
-      if (inAir.warning > 0) {
-        for (let n = 0; n < 8; n++) g.fillStyle(0xffa955, pulse * (0.62 - n * 0.044))
-          .fillRect(vent.x - 1, vent.y + (direction * (14 + n * 19)), 2, 8);
-        for (let n = 0; n < 3; n++) {
-          const y = vent.y + direction * (20 + n * 11);
-          g.lineStyle(1.7, 0xffcd6f, pulse).beginPath().moveTo(vent.x - 6, y - direction * 3)
-            .lineTo(vent.x, y + direction * 3).lineTo(vent.x + 6, y - direction * 3).strokePath();
-        }
-      }
       if (inAir.projectileY !== null) {
         const y = inAir.projectileY;
         g.fillStyle(0xff9838, 0.21).fillCircle(vent.x, y, 22);
@@ -402,10 +372,6 @@ export class FireVolcanoScene extends Phaser.Scene {
       ...font(21, PAL.cream, true), backgroundColor: '#482631', padding: {x: x(17), y: x(13)}
     }).setOrigin(1, 0).setInteractive({ useHandCursor: true });
     exit.on('pointerdown', () => this.goBack());
-    this.statusText = this.add.text(w / 2, h - x(24), '', {
-      ...font(21, PAL.cream), backgroundColor: '#1b121e', align: 'center',
-      padding: { x: x(15), y: x(8) }, wordWrap: { width: w * 0.73 }
-    }).setOrigin(0.5, 1);
     const touch = (label: string, cx: number, callback: (pointer: Phaser.Input.Pointer) => void): void => {
       const btn = this.add.text(cx, h - x(112), label, {
         ...font(30, PAL.cream, true), backgroundColor: '#422735', padding: { x: x(23), y: x(13) }
@@ -428,13 +394,6 @@ export class FireVolcanoScene extends Phaser.Scene {
     this.trailIcons.forEach((dot, index) => dot.setFillStyle(
       index <= s.checkpoint ? 0xffab68 : 0x593744, index <= s.checkpoint ? 1 : 0.75));
     this.chapterText.setText(CHAPTERS[s.checkpoint]);
-    const instruction = s.clock < this.hintUntil ? this.hint :
-      this.owned ? 'El fragmento está en el portador. Esc para volver al exterior.' :
-        s.x >= 1620 && s.x < 2080 && !s.gateOpen ? 'Empuja el bloque hasta la placa para abrir la reja.' :
-          s.x < 580 ? '← →  Mover     ·     Espacio  Saltar     ·     Esc  Volver' :
-            s.x > 3500 ? 'Acércate al fragmento para colocarlo en el portador.' :
-              'Fíjate en las señales de lava. Las llamas azules guardan tu avance.';
-    this.statusText.setText(instruction);
   }
 }
 

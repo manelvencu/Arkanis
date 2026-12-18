@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "export:maze": "node scripts/export-maze-svg.mjs",
-    "test": "node scripts/test-character-assets.mjs && node scripts/test-fire-lands-navigation.mjs && node scripts/test-fire-lands-adventure.mjs && node scripts/test-fire-volcano.mjs && node scripts/test-fire-jewel-progress.mjs"
+    "test": "node scripts/test-character-assets.mjs && node scripts/test-fire-lands-navigation.mjs && node scripts/test-fire-lands-adventure.mjs && node scripts/test-fire-volcano.mjs && node scripts/test-fire-jewel-progress.mjs && node scripts/test-fire-lands-guardian.mjs && node scripts/test-village-explorer-assets.mjs && node scripts/test-church-priest-asset.mjs"
   },
   "dependencies": {
     "phaser": "4.2.1",

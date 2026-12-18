@@ -10,9 +10,9 @@ La Joya de Arkanis se rompe en ocho fragmentos. El objetivo narrativo es reunirl
 | --- | --- | --- |
 | Inicio | Intro, selección de Tiana, Lupe, Manel o Cintia. | Entrenamiento. |
 | Entrenamiento | Movimiento, rayos, vasijas, monedas y tres interiores con cofres. | El portal aparece al completar sus objetivos. Viaje por el mapa a La Aldea. |
-| La Aldea | Exploración, vecinos, cabañas de monedas, vino y bendición, e iglesia. El sacerdote entrega el portador. | La salida lleva a Las Tierras del Fuego, no directamente al Desierto. |
-| Tierras del Fuego | Poblado de basalto, caminos y puentes, alijos de losetas y grietas térmicas. [Navegación](fire-lands-navigation.md). | Sellar las grietas marcadas y entrar en el volcán. |
-| Interior del volcán | Tramo lateral de plataformas, lava desde arriba y abajo, obstáculo empujable, puntos de control y desafío final. | Recuperar el fragmento de fuego. La cinemática lo encaja en el portador y el portal del exterior permite viajar al Desierto. |
+| La Aldea | Exploración, vecinos, cabañas de monedas, vino y bendición, e iglesia. Explorador con marcha animada y párroco renovado; este entrega el portador. | La salida lleva a Las Tierras del Fuego, no directamente al Desierto. |
+| Tierras del Fuego | Poblado de basalto, caminos y puentes, alijos animados de losetas, grietas térmicas y guardián de obsidiana. [Navegación](fire-lands-navigation.md). | Proteger con losetas siete pasos, esquivar peligros y entrar en el volcán. |
+| Interior del volcán | Tramo lateral de plataformas, bolas de lava desde arriba y abajo sin aviso, obstáculo empujable, tótems de control y desafío final. | Recuperar el fragmento de fuego. La cinemática lo encaja en el portador y el portal del exterior permite viajar al Desierto. |
 | Desierto de Mil Soles | Exterior, templo, tienda, alfombra y laberinto. El laberinto entrega el fragmento del Desierto y habilita su salida. | El Mar Esmeralda. |
 | Mar Esmeralda | Prototipo de llegada con movimiento; **no** aventura ni fragmento terminado. | Diseñar su primer reto. |
 | Resto de mundos / Castillo | Hay arte para los fragmentos de bosque, cocodrilos, hielo, isla y ruinas, además del mar; disponer de arte no equivale a disponer de un mundo jugable. | Diseñar rutas y retos antes de conectarlos al flujo de juego. |

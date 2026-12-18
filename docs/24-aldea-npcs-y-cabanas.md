@@ -69,7 +69,12 @@ Entradas:
 
 ## NPC móviles
 
-La Aldea reutiliza NPC niño y niña.
+La Aldea reutiliza NPC niño y niña. El niño explorador lleva camiseta
+verde oliva, pantalón marrón y botas; su arte se dibuja en nueve fotogramas
+alineados (frontal, lateral y posterior), todos con lienzo cuadrado y los pies
+al 94 % del alto. Hay dos copias ambientales del mismo explorador, y las
+cabañas reutilizan el fotograma neutral frontal. El cambio de aspecto no
+altera las rutas ni la secuencia de diálogos.
 
 Los NPC pueden:
 
@@ -151,6 +156,13 @@ La zona jugable es exclusivamente el pasillo central:
 Definición:
 
 `src/churchInteriorCollisionMap.ts`
+
+El párroco permanece junto al altar y conserva el diálogo que entrega el
+contenedor de la Joya de Arkanis. Su lámina transparente
+`public/assets/characters/npcs/npc-priest-idle.webp` contiene dos fotogramas
+cuadrados de 384 px, con ambos pies alineados al 94 % del alto. Se dibuja a
+la escala del personaje y parpadea de forma sutil sin desplazarse ni
+interferir en la interacción.
 
 ## Grid visual
 

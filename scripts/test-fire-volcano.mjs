@@ -10,8 +10,8 @@ const tick = (s, n, axis = 0, jump = false) => {
 
 for (const vent of VOLCANO_VENTS) {
   const beginning = vent.cycle - vent.offset;
-  const warning = volcanoVentState(vent, beginning + 0.3);
-  assert(warning.warning > 0 && warning.projectileY === null);
+  assert.deepEqual(volcanoVentState(vent, beginning + 0.3), { projectileY: null },
+    'no warning or marker state precedes the projectile');
   const initial = volcanoVentState(vent, beginning + 0.85);
   const later = volcanoVentState(vent, beginning + 1.05);
   assert(initial.projectileY !== null && later.projectileY !== null);
@@ -69,4 +69,4 @@ assert.equal(course.checkpoint, 2);
 assert.equal(course.respawnCount, 0);
 assert.equal(course.hitCount, 0);
 assert(course.gateOpen && course.hearts === 3);
-console.log(`Volcano: jumps, collision, push, gate, warnings, both projectile directions, hit, two checkpoints and flawless route (${course.clock.toFixed(1)} s) passed.`);
+console.log(`Volcano: jumps, collision, push, gate, unannounced launches, both projectile directions, hit, two checkpoints and flawless route (${course.clock.toFixed(1)} s) passed.`);

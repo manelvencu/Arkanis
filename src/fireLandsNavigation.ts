@@ -116,17 +116,33 @@ const WALKABLE: readonly Polygon[] = [
   // plataforma central
   [[607,276],[615,264],[641,261],[665,252],[684,253],[704,267],[721,265],[734,272],[751,270],[770,274],[787,288],[808,292],[824,305],[845,313],[843,332],[844,354],[856,370],[840,389],[815,407],[796,413],[784,426],[761,430],[739,425],[721,434],[705,425],[684,419],[660,417],[641,407],[623,395],[614,375],[607,355],[599,338],[598,315],[600,293]],
   // puente noroeste
-  [[477,235],[490,229],[615,274],[614,286],[604,294],[476,244]],
+  [[479,224],[486,222],[608,271],[614,283],[605,292],[596,282],[482,239],[474,232]],
+  // Landing above the foreground pillar, then across the painted lava seam.
+  [[423,212],[440,205],[459,203],[480,205],[490,214],[485,228],[475,234],[465,236],[457,248],[445,254],[433,255],[419,248],[418,232]],
   // plataforma volcan
-  [[142,281],[165,273],[185,267],[203,258],[215,252],[236,258],[264,257],[280,264],[302,257],[320,257],[343,252],[364,259],[384,259],[408,257],[434,248],[457,242],[476,235],[492,239],[470,253],[456,270],[442,287],[428,302],[401,316],[374,324],[353,338],[329,344],[310,336],[289,350],[261,345],[239,339],[219,333],[196,338],[175,328],[153,321],[143,308]],
+  [[142,281],[165,273],[185,267],[203,258],[215,252],[236,258],[264,257],[280,264],[302,257],[320,257],[343,252],[364,259],[384,259],[408,257],[434,248],[450,245],[462,241],[466,250],[464,257],[456,270],[442,287],[428,302],[401,316],[374,324],[353,338],[329,344],[310,336],[289,350],[261,345],[239,339],[219,333],[196,338],[175,328],[153,321],[143,308]],
   // puente nordeste
   [[831,296],[842,289],[1104,220],[1111,231],[1104,239],[843,315]],
   // plataforma del portal
   [[1101,224],[1124,221],[1145,211],[1163,198],[1184,202],[1201,201],[1209,192],[1230,191],[1241,204],[1264,212],[1280,235],[1301,247],[1308,264],[1296,278],[1275,287],[1247,288],[1229,282],[1212,294],[1187,287],[1165,280],[1146,272],[1123,265],[1105,254]],
 ];
+/** Paint-over outlines cut from the original bridge illustration. Their bottom
+ * edge sorts in world depth so the traveler goes behind (not over) the pillars. */
+export const FIRE_NORTHWEST_BRIDGE_OCCLUDERS = [
+  { frontY: 257, outline: [[462,232],[468,229],[480,233],[483,239],[481,251],[476,255],[462,251]] },
+  { frontY: 227, outline: [[485,214],[490,209],[497,207],[504,211],[505,217],[500,224],[493,226],[485,224]] },
+  { frontY: 297, outline: [[576,277],[583,271],[598,275],[602,278],[599,292],[593,297],[577,291]] },
+  { frontY: 270, outline: [[600,260],[607,255],[614,256],[618,261],[617,267],[610,270],[602,267]] }
+] as const;
+
 const OBSTACLES: readonly Polygon[] = [
   [[1226,237],[1238,219],[1244,221],[1252,245],[1263,257],[1263,270],[1247,278],[1228,271],[1223,258]],
   [[833,708],[847,691],[858,692],[866,705],[856,717],[842,719]],
+  // Bases of the two left pillars. Neither can act as shortcut onto the bridge.
+  [[463,233],[471,229],[481,233],[480,240],[474,250],[462,247]],
+  [[486,213],[492,208],[502,214],[499,225],[492,229],[486,224]],
+  [[576,277],[583,273],[596,276],[600,280],[598,289],[576,286]],
+  [[600,261],[610,257],[615,260],[615,270],[604,268]],
   // Solid basalt at the cave's walls; the approach stays clear.
   [[259,261],[267,253],[302,253],[307,266],[294,270],[270,269]],
 ];
@@ -155,61 +171,45 @@ export function isFireLandsWalkable(x: number, y: number): boolean {
     && !isFireLandsPropFootprint(rx, ry);
 }
 
-// Unobtrusive patrol graph. All segments follow the actual map surfaces.
+/**
+ * A horizontal arrow follows the long axis of the painted northwest deck.
+ * Steering stays local to the deck and validates its destination, so this
+ * never snaps the character across a rail, a pillar or the approach fissure.
+ */
+export function fireNorthwestBridgeHorizontalStep(
+  x: number, y: number, dx: number
+): { x: number; y: number } | undefined {
+  const scale = FIRE_LANDS_ART_SCALE;
+  const rx = x / scale;
+  const centerY = (referenceX: number) => referenceX < 589
+    ? 232 + (referenceX - 480) * (37 / 109)
+    : 269 + (referenceX - 589) * (10 / 16);
+  const laneOffset = y / scale - centerY(rx);
+  if (rx < 480 || rx > 605 || Math.abs(laneOffset) > 5.5) return;
+  const stride = dx / Math.hypot(1, rx < 589 ? 37 / 109 : 10 / 16);
+  const nextX = x + stride;
+  const centerAdvance = (centerY(nextX / scale) - centerY(rx)) * scale;
+  const nextY = y + centerAdvance - Math.sign(laneOffset) * Math.min(
+    Math.abs(laneOffset) * scale, Math.abs(stride) * 0.30
+  );
+  if (isFireLandsWalkable(nextX, nextY)) return { x: nextX, y: nextY };
+}
+
+// Ambient villagers stay in the safe settlement and its immediate paths.
 export const FIRE_VILLAGER_NODES = {
- a:[380,655],b:[535,647],c:[430,750],d:[548,730],west:[360,700],hub:[465,673],north:[465,615],south:[485,740],east:[600,675],leftBridge:[333,720],leftBridge2:[280,746],entry:[235,772],entryPath:[180,779],
- rightBridge:[650,683],rightBridge2:[720,713],rightBridge3:[790,744],southeastWest:[850,762],quarryBypass:[975,765],southeast:[1000,790],southeastNorth:[1028,650],eastBridge:[1047,585],eastBridge2:[1055,540],eastIsland:[1055,520],eastVillage:[1180,510],eastIslandLeft:[1005,475],centerBridge:[972,435],centerBridge2:[900,399],centerBridge3:[841,374],center:[725,345],
- nwBridge:[600,279],nwBridge2:[540,255],nwBridge3:[485,238],volcanoUpper:[440,270],volcano:[288,305],
- neBridge:[843,302],neLanding:[815,316],neJoin:[844,312],neBridge2:[975,263],neBridge3:[1105,231],portalApproach:[1160,248],portal:[1215,205],southwestCorner:[385,746],westPath:[370,719],northPath:[490,647]
+  a:[380,655], b:[535,647], c:[430,750], d:[548,730], west:[360,700],
+  hub:[465,673], north:[465,615], south:[485,740], east:[600,675],
+  leftBridge:[333,720], leftBridge2:[280,746], entry:[235,772], entryPath:[180,779],
+  rightBridge:[650,683], rightBridge2:[720,713], rightBridge3:[790,744],
+  southeastWest:[850,762], northPath:[490,647]
 } as const;
 
 export type FireVillagerNode = keyof typeof FIRE_VILLAGER_NODES;
 export const FIRE_VILLAGER_EDGES: readonly (readonly [FireVillagerNode, FireVillagerNode])[] = [
-  ["b", "east"],
-  ["b", "northPath"],
-  ["northPath", "north"],
-  ["c", "southwestCorner"],
-  ["southwestCorner", "westPath"],
-  ["westPath", "west"],
-  ["d", "c"],
-  ["a", "west"],
-  ["a", "hub"],
-  ["b", "hub"],
-  ["c", "south"],
-  ["d", "south"],
-  ["hub", "north"],
-  ["hub", "south"],
-  ["hub", "east"],
-  ["west", "leftBridge"],
-  ["leftBridge", "leftBridge2"],
-  ["leftBridge2", "entry"],
-  ["entry", "entryPath"],
-  ["east", "rightBridge"],
-  ["rightBridge", "rightBridge2"],
-  ["rightBridge2", "rightBridge3"],
-  ["rightBridge3", "southeastWest"],
-  ["southeastWest", "quarryBypass"],
-  ["quarryBypass", "southeast"],
-  ["southeast", "southeastNorth"],
-  ["southeastNorth", "eastBridge"],
-  ["eastBridge", "eastBridge2"],
-  ["eastBridge2", "eastIsland"],
-  ["eastIsland", "eastVillage"],
-  ["eastIsland", "eastIslandLeft"],
-  ["eastIslandLeft", "centerBridge"],
-  ["centerBridge", "centerBridge2"],
-  ["centerBridge2", "centerBridge3"],
-  ["centerBridge3", "center"],
-  ["center", "nwBridge"],
-  ["nwBridge", "nwBridge2"],
-  ["nwBridge2", "nwBridge3"],
-  ["nwBridge3", "volcanoUpper"],
-  ["volcanoUpper", "volcano"],
-  ["center", "neLanding"],
-  ["neLanding", "neJoin"],
-  ["neJoin", "neBridge"],
-  ["neBridge", "neBridge2"],
-  ["neBridge2", "neBridge3"],
-  ["neBridge3", "portalApproach"],
-  ["portalApproach", "portal"],
+  ["b", "east"], ["b", "northPath"], ["northPath", "north"],
+  ["d", "c"], ["a", "west"], ["a", "hub"], ["b", "hub"],
+  ["c", "south"], ["d", "south"], ["hub", "north"], ["hub", "south"],
+  ["hub", "east"], ["west", "leftBridge"], ["leftBridge", "leftBridge2"],
+  ["leftBridge2", "entry"], ["entry", "entryPath"], ["east", "rightBridge"],
+  ["rightBridge", "rightBridge2"], ["rightBridge2", "rightBridge3"], ["rightBridge3", "southeastWest"]
 ];

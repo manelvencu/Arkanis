@@ -27,6 +27,9 @@ const EXIT_HALF_WIDTH = 74;
 const EXIT_Y = 500;
 const PRIEST_X = ENTRANCE_X;
 const PRIEST_Y = 190;
+const PRIEST_FEET_Y = 232;
+const PRIEST_SIZE = 68;
+const PRIEST_IDLE_TEXTURE = 'church-priest-idle';
 const PRIEST_REACH_X = 76;
 const PRIEST_REACH_Y = 326;
 const JEWEL_HOLDER_TEXTURE = 'church-arkanis-jewel-holder';
@@ -78,7 +81,10 @@ export class ChurchInteriorScene extends Phaser.Scene {
   preload(): void {
     preloadPlayableUiAssets(this);
     this.load.image('church-interior-furnished', './assets/environment/interiors/church/church-interior-furnished-01.png');
-    this.load.image('church-priest', './assets/characters/npcs/npc-priest-idle-down-01.png');
+    this.load.spritesheet(PRIEST_IDLE_TEXTURE, './assets/characters/npcs/npc-priest-idle.webp', {
+      frameWidth: 384,
+      frameHeight: 384
+    });
     this.load.image(JEWEL_HOLDER_TEXTURE, './assets/story/contenedor-joya-arkanis.png');
     Object.entries(getCharacterAssets(this.animatedCharacter)).forEach(([key, path]) => {
       this.load.image(`church-player-${this.animatedCharacter}-${key}`, path);
@@ -96,8 +102,16 @@ export class ChurchInteriorScene extends Phaser.Scene {
       .setDisplaySize(ROOM_WIDTH, ROOM_HEIGHT)
       .setDepth(0);
 
-    // El sacerdote sigue siendo un NPC independiente porque después entregará un objeto.
-    this.add.image(PRIEST_X, PRIEST_Y, 'church-priest').setDisplaySize(72, 86).setDepth(20);
+    // Same grounded position by the altar; the two poses blink without moving the feet.
+    const priest = this.add.sprite(PRIEST_X, PRIEST_FEET_Y, PRIEST_IDLE_TEXTURE, 0)
+      .setOrigin(0.5, 0.94).setDisplaySize(PRIEST_SIZE, PRIEST_SIZE).setDepth(20);
+    const priestBlink = this.time.addEvent({
+      delay: 4600, loop: true,
+      callback: () => {
+        priest.setFrame(1);
+        this.time.delayedCall(155, () => priest.setFrame(0));
+      }
+    });
 
     this.createPlayerAnimations();
     this.player = this.physics.add.sprite(
@@ -129,6 +143,7 @@ export class ChurchInteriorScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-SPACE', this.handlePriestInteraction, this);
     this.input.keyboard?.on('keydown-ENTER', this.handlePriestInteraction, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      priestBlink.remove();
       this.input.off('pointerdown', this.handlePriestInteraction, this);
       this.input.keyboard?.off('keydown-SPACE', this.handlePriestInteraction, this);
       this.input.keyboard?.off('keydown-ENTER', this.handlePriestInteraction, this);
