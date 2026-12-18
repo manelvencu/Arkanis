@@ -1,3 +1,4 @@
+import { raisedTouchY } from '../touchControlLayout';
 import * as Phaser from 'phaser';
 import { characters, type CharacterId } from '../gameData';
 import { getCharacterAssets, getCharacterDisplayScale } from '../characterAssets';
@@ -503,7 +504,7 @@ export class FireLandsScene extends Phaser.Scene {
       fontFamily: 'Arial', color: '#fff2f9', fontSize: '22px', align: 'center',
       backgroundColor: '#211821ee', padding: { x: 16, y: 8 }
     }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(1230).setVisible(false));
-    show(this.add.text(1710, 964, 'ACCIÓN', {
+    show(this.add.text(1710, raisedTouchY(964), 'ACCIÓN', {
       fontFamily: 'Arial', color: '#ffead2', fontSize: '22px', fontStyle: 'bold',
       stroke: '#211821', strokeThickness: 5
     }).setOrigin(0.5).setScrollFactor(0).setDepth(1201));

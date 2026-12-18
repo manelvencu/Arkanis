@@ -1,3 +1,4 @@
+import { raisedTouchY } from '../touchControlLayout';
 import * as Phaser from 'phaser';
 import { characters, type CharacterId } from '../gameData';
 import { getCharacterAssets, getCharacterDisplayScale, getCharacterTrainingActionAssets } from '../characterAssets';
@@ -124,7 +125,7 @@ export class FireWorkshopScene extends Phaser.Scene {
     this.hint = text(960,1004,'',32);
     this.reset = text(1548,155,'R  ·  REINICIAR PUZLE').setInteractive({useHandCursor:true});
     this.reset.on('pointerdown',() => { this.resetRequested = true; });
-    hud(this.add.text(1710,964,'ACCIÓN',{
+    hud(this.add.text(1710,raisedTouchY(964),'ACCIÓN',{
       fontFamily:'Arial',fontSize:'22px',color:'#ffead2',fontStyle:'bold',stroke:'#211821',strokeThickness:5
     }).setOrigin(.5).setScrollFactor(0).setDepth(1241));
 

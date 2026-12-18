@@ -1,3 +1,4 @@
+import { raisedTouchY } from '../touchControlLayout';
 import * as Phaser from 'phaser';
 import { getCharacterAssets, getCharacterDisplayScale, getCharacterTrainingActionAssets } from '../characterAssets';
 import { characters, type CharacterId } from '../gameData';
@@ -148,7 +149,7 @@ export class EmeraldSeaScene extends Phaser.Scene {
       fontFamily:FONT,fontSize:'44px',fontStyle:'bold',color:'#f9e4a5',align:'center',
       backgroundColor:'#103b3aed',padding:{x:28,y:14},stroke:'#173335',strokeThickness:4
     }).setVisible(false);
-    const actionLabel=this.add.text(1710,964,'ACCIÓN',{
+    const actionLabel=this.add.text(1710,raisedTouchY(964),'ACCIÓN',{
       fontFamily:'Arial',fontSize:'22px',color:'#fff5db',fontStyle:'bold',stroke:'#183431',strokeThickness:5
     }).setOrigin(.5).setScrollFactor(0).setDepth(1251);
     this.ui.showOnUiCamera(actionLabel);
