@@ -688,13 +688,13 @@ export class MazeScene extends Phaser.Scene {
   private statueShotIndex = 0;
   private blackSunTriggeredEver = false;
   private finalGateOpen = false;
-  private finalGateVisual?: Phaser.GameObjects.Rectangle;
-  private finalGateLabel?: Phaser.GameObjects.Text;
+  private finalGateVisual?: Phaser.GameObjects.Container;
   private fragmentObject?: Phaser.GameObjects.Container;
   private fragmentHintShown = false;
   private postFragmentRouteActive = false;
   private postFragmentSouthGate?: Phaser.GameObjects.Container;
   private northGateBlocks?: Phaser.GameObjects.Container;
+  private returnBridgeBlocks?: Phaser.GameObjects.Container;
   private secondBlackSunObject?: Phaser.GameObjects.Container;
   private secondBlackSunTriggered = false;
   private secondSacredBrazierLit = false;
@@ -730,12 +730,12 @@ export class MazeScene extends Phaser.Scene {
     this.blackSunTriggeredEver = false;
     this.finalGateOpen = getVillageProgress().desertFragmentObtained;
     this.finalGateVisual = undefined;
-    this.finalGateLabel = undefined;
     this.fragmentObject = undefined;
     this.fragmentHintShown = false;
     this.postFragmentRouteActive = getVillageProgress().desertFragmentObtained;
     this.postFragmentSouthGate = undefined;
     this.northGateBlocks = undefined;
+    this.returnBridgeBlocks = undefined;
     this.secondBlackSunObject = undefined;
     this.secondBlackSunTriggered = false;
     this.secondSacredBrazierLit = false;
@@ -1815,34 +1815,32 @@ export class MazeScene extends Phaser.Scene {
     });
   }
 
+  /** Render the exact cells used by isWalkableFootPoint, with the same modular
+   * stone as the surrounding maze. The local origin allows a gate to sink
+   * without changing the position of its neighbours.
+   */
+  private createGateBlocks(
+    columns: readonly number[],
+    rows: readonly number[]
+  ): Phaser.GameObjects.Container {
+    const centerX = ((Math.min(...columns) + Math.max(...columns)) / 2 - 0.5) * GRID_SIZE;
+    const centerY = ((Math.min(...rows) + Math.max(...rows)) / 2 - 0.5) * GRID_SIZE;
+    const blocks: Phaser.GameObjects.Image[] = [];
+    for (const row of rows) {
+      for (const column of columns) {
+        blocks.push(this.add.image(
+          (column - 0.5) * GRID_SIZE - centerX,
+          (row - 0.5) * GRID_SIZE - centerY,
+          'maze-moving-stone-block'
+        ).setDisplaySize(GRID_SIZE, GRID_SIZE));
+      }
+    }
+    return this.add.container(centerX, centerY, blocks).setDepth(132);
+  }
+
   private createFinalGate(): void {
-    const gateX = ((FINAL_GATE_COLUMNS[0] + FINAL_GATE_COLUMNS[3]) / 2 - 0.5) * GRID_SIZE;
-    const gateY = (FINAL_GATE_ROW - 0.5) * GRID_SIZE;
-
     if (this.finalGateOpen) return;
-
-    this.finalGateVisual = this.add.rectangle(
-      gateX,
-      gateY,
-      GRID_SIZE * FINAL_GATE_COLUMNS.length,
-      GRID_SIZE,
-      0x4a3025,
-      0.98
-    )
-      .setStrokeStyle(3, 0xd8ad67, 0.95)
-      .setDepth(125);
-
-    this.finalGateLabel = this.add.text(gateX, gateY, 'ACCESO FINAL\nSELLADO', {
-      fontFamily: 'Arial',
-      fontSize: '11px',
-      color: '#ffe9b0',
-      fontStyle: 'bold',
-      align: 'center',
-      stroke: '#3b2115',
-      strokeThickness: 3
-    })
-      .setOrigin(0.5)
-      .setDepth(126);
+    this.finalGateVisual = this.createGateBlocks(FINAL_GATE_COLUMNS, [FINAL_GATE_ROW]);
   }
 
   private checkFinalGateUnlock(): void {
@@ -1859,7 +1857,6 @@ export class MazeScene extends Phaser.Scene {
     this.cameras.main.shake(260, 0.004);
 
     const gate = this.finalGateVisual;
-    const label = this.finalGateLabel;
 
     if (gate) {
       this.tweens.add({
@@ -1872,17 +1869,7 @@ export class MazeScene extends Phaser.Scene {
       });
     }
 
-    if (label) {
-      this.tweens.add({
-        targets: label,
-        alpha: 0,
-        duration: 260,
-        onComplete: () => label.destroy()
-      });
-    }
-
     this.finalGateVisual = undefined;
-    this.finalGateLabel = undefined;
 
     this.time.delayedCall(2200, () => {
       if (this.scene.isActive()) this.ui.updateStatus('');
@@ -1941,19 +1928,20 @@ export class MazeScene extends Phaser.Scene {
       this.createClosedSouthGate();
     } else {
       this.createClosedNorthGate();
+      this.createClosedReturnBridge();
     }
   }
 
   private createClosedNorthGate(): void {
-    if (this.northGateBlocks) return;
-    const blocks = NORTH_GATE_COLUMNS.map((column) =>
-      this.add.image(
-        (column - 0.5) * GRID_SIZE,
-        (NORTH_GATE_ROW - 0.5) * GRID_SIZE,
-        'maze-moving-stone-block'
-      ).setDisplaySize(GRID_SIZE, GRID_SIZE)
-    );
-    this.northGateBlocks = this.add.container(0, 0, blocks).setDepth(132);
+    if (!this.northGateBlocks) {
+      this.northGateBlocks = this.createGateBlocks(NORTH_GATE_COLUMNS, [NORTH_GATE_ROW]);
+    }
+  }
+
+  private createClosedReturnBridge(): void {
+    if (!this.returnBridgeBlocks) {
+      this.returnBridgeBlocks = this.createGateBlocks(RETURN_BRIDGE_COLUMNS, RETURN_BRIDGE_ROWS);
+    }
   }
 
   private activatePostFragmentRoute(): void {
@@ -1962,6 +1950,8 @@ export class MazeScene extends Phaser.Scene {
     this.postFragmentRouteActive = true;
     this.northGateBlocks?.destroy();
     this.northGateBlocks = undefined;
+    this.returnBridgeBlocks?.destroy();
+    this.returnBridgeBlocks = undefined;
     this.createClosedSouthGate();
     this.createPostFragmentScorpionCracks();
 
@@ -1979,25 +1969,9 @@ export class MazeScene extends Phaser.Scene {
   }
 
   private createClosedSouthGate(): void {
-    if (this.postFragmentSouthGate) return;
-
-    const gateX =
-      ((FINAL_GATE_COLUMNS[0] + FINAL_GATE_COLUMNS[3]) / 2 - 0.5) * GRID_SIZE;
-    const gateY = (FINAL_GATE_ROW - 0.5) * GRID_SIZE;
-
-    // El cierre utiliza exactamente la textura de los muros móviles.
-    const blocks: Phaser.GameObjects.Image[] = [];
-    for (let index = 0; index < FINAL_GATE_COLUMNS.length; index += 1) {
-      blocks.push(
-        this.add.image(
-          (FINAL_GATE_COLUMNS[index] - 0.5) * GRID_SIZE - gateX,
-          0,
-          'maze-moving-stone-block'
-        ).setDisplaySize(GRID_SIZE, GRID_SIZE)
-      );
+    if (!this.postFragmentSouthGate) {
+      this.postFragmentSouthGate = this.createGateBlocks(FINAL_GATE_COLUMNS, [FINAL_GATE_ROW]);
     }
-    this.postFragmentSouthGate = this.add.container(gateX, gateY, blocks)
-      .setDepth(132);
   }
 
   private createSecondSacredBrazier(): void {
