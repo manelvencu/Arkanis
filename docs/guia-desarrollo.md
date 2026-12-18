@@ -249,3 +249,19 @@ salto y obstáculos, igual que los retos exteriores del laberinto y mar.
 Regresión: `node scripts/test-interior-walking.mjs` prueba el
 `postUpdate` real de Arcade, la marcha y bloqueo de los siete mapas
 de cabañas/iglesia y los tiempos de paso y empuje de la herrería.
+
+### Acceso de desarrollo y energía del fragmento del desierto
+
+El acceso de desarrollo no se dibuja ni carga como botón en el HUD.
+Se conserva un acceso reservado mediante la combinación de teclado
+acordada con el director del proyecto, sin indicaciones visibles.
+La entrada por teclado requiere un evento real y no se activa con el mando
+ni con controles táctiles; Escape vuelve a la pantalla previa. Al elegir
+otra pantalla se descarta la pila anterior (incluidas las escenas pausadas
+o dormidas). La combinación no es una contraseña ni una medida de control
+de acceso a código público.
+
+El fragmento del laberinto del Desierto de Mil Soles restaura la energía
+al 100 % al ser obtenido por primera vez. El estado global, el indicador
+del HUD y la cinemática reflejan esa recompensa; reintentar la recogida
+o visitar el altar después no cura al personaje de nuevo.

@@ -922,7 +922,7 @@ export class MazeScene extends Phaser.Scene {
     this.updateScorpionCracks(time, delta);
     this.updateStatueCorridor(time, delta);
     this.checkFinalGateUnlock();
-    this.checkDesertFragmentInteraction(actionRequested);
+    if (this.checkDesertFragmentInteraction(actionRequested)) return;
     this.checkSecondBlackSunActivation();
     this.checkSecondSacredBrazier();
     this.updatePostFragmentThreats(time);
@@ -1891,8 +1891,8 @@ export class MazeScene extends Phaser.Scene {
       .setDepth((42 - 0.5) * GRID_SIZE);
   }
 
-  private checkDesertFragmentInteraction(actionRequested: boolean): void {
-    if (!this.fragmentObject || getVillageProgress().desertFragmentObtained) return;
+  private checkDesertFragmentInteraction(actionRequested: boolean): boolean {
+    if (!this.fragmentObject || getVillageProgress().desertFragmentObtained) return false;
 
     const footY = this.player.y + PLAYER_FOOT_OFFSET_Y;
     const column = Math.floor(this.player.x / GRID_SIZE) + 1;
@@ -1904,7 +1904,7 @@ export class MazeScene extends Phaser.Scene {
         this.fragmentHintShown = false;
         this.ui.updateStatus('');
       }
-      return;
+      return false;
     }
 
     if (!this.fragmentHintShown) {
@@ -1912,15 +1912,18 @@ export class MazeScene extends Phaser.Scene {
       this.ui.updateStatus('ESPACIO / ACCIÓN · Recoger el fragmento de la Joya.');
     }
 
-    if (!actionRequested) return;
-    if (!obtainDesertFragment()) return;
+    if (!actionRequested) return false;
+    if (!obtainDesertFragment()) return false;
 
+    this.ui.updateEnergy(getVillageProgress().energy);
+    this.registry.set('arkanis.player.energy', getVillageProgress().energy);
     this.fragmentHintShown = false;
     // El altar permanece donde está: la recompensa solo se entrega una vez.
     this.activatePostFragmentRoute();
     this.ui.updateStatus('');
     this.scene.launch('DesertJewelRevealScene');
     this.scene.pause();
+    return true;
   }
 
   private createPostFragmentRouteVisuals(): void {

@@ -1,7 +1,6 @@
 import { createMagicTouchButton, preloadMagicTouchControls, setMagicTouchState, bindMagicTouchFeedback } from './magicTouchControls';
 import { raisedTouchY } from './touchControlLayout';
 import * as Phaser from 'phaser';
-import { DEV_MODE } from './devMode';
 import { bindCoinCounter, preloadCoinIcon } from './coinWalletHud';
 import type { CharacterId } from './gameData';
 import { getCollectedFragmentCount, getVillageProgress } from './villageProgress';
@@ -69,7 +68,6 @@ export function preloadPlayableUiAssets(scene: Phaser.Scene, maritime = false): 
   });
   preloadCoinIcon(scene);
   scene.load.image('playable-desertCarpet', './assets/ui/hud/desert-carpet-icon-01.png');
-  scene.load.image('playable-menu', './assets/environment/menu-icon-01.png');
   scene.load.image('playable-magicRayGold', './assets/effects/magic-ray-gold-01.png');
 }
 
@@ -159,23 +157,6 @@ export function createPlayableUi(
     fontStyle: 'bold',
     align: 'center'
   }).setOrigin(0.5).setScrollFactor(0).setDepth(1005));
-
-  const menu = remember(scene.add.image((LOGICAL_WIDTH - 80) * HD_SCALE, 44 * HD_SCALE, 'playable-menu')
-    .setDisplaySize(40 * HD_SCALE, 40 * HD_SCALE)
-    .setScrollFactor(0)
-    .setDepth(1005)
-    .setInteractive({ useHandCursor: true }));
-
-  menu.on('pointerover', () => menu.setDisplaySize(43 * HD_SCALE, 43 * HD_SCALE));
-  menu.on('pointerout', () => menu.setDisplaySize(40 * HD_SCALE, 40 * HD_SCALE));
-  menu.on('pointerdown', () => {
-    if (!DEV_MODE) return;
-    scene.scene.sleep();
-    scene.scene.launch('DevMenuScene', {
-      sourceSceneKey: scene.scene.key,
-      characterId
-    });
-  });
 
   const jewelAvailable = () => getVillageProgress().fragmentHolderReceived || getCollectedFragmentCount() > 0;
   const jewelIcon = remember(scene.add.image(1774, 176, jewelHolderTexture())
@@ -269,6 +250,9 @@ export function createPlayableUi(
   scene.input.on('pointerup', releaseDpad);
   scene.input.on('pointerupoutside', releaseDpad);
   scene.input.on('gameout', clearDirections);
+  const clearOnSleep = (): void => { dpadPointerId = null; clearDirections(); shootRequested = false; };
+  scene.events.on(Phaser.Scenes.Events.SLEEP, clearOnSleep);
+  scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.events.off(Phaser.Scenes.Events.SLEEP, clearOnSleep));
 
   const worldObjects = scene.children.list.filter((child) => !uiObjects.includes(child));
   const uiCamera = scene.cameras.add(0, 0, PHYSICAL_WIDTH, PHYSICAL_HEIGHT, false, `${scene.scene.key}UICamera`);

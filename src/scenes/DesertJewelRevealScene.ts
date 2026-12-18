@@ -39,7 +39,7 @@ export class DesertJewelRevealScene extends Phaser.Scene {
     shard.setDepth(5);
 
     const result = this.add.text(width / 2, height * 0.94,
-      `${getCollectedFragmentCount()} / 8 fragmentos recuperados · Continuar ›`, {
+      `${getCollectedFragmentCount()} / 8 fragmentos recuperados · Energía restaurada al 100 % · Continuar ›`, {
         fontFamily: 'Georgia, serif', fontSize: '32px', color: '#f5cb6b',
         stroke: '#1e120b', strokeThickness: 6, backgroundColor: '#30210f',
         padding: { x: 20, y: 7 }
