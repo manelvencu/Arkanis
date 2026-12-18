@@ -46,6 +46,7 @@ export class FireWorkshopScene extends Phaser.Scene {
   private notice = '';
   private noticeUntil = 0;
   private nextMoveAt = 0;
+  private moveRequested?: WorkshopCell;
 
   constructor() { super('FireWorkshopScene'); }
 
@@ -60,6 +61,7 @@ export class FireWorkshopScene extends Phaser.Scene {
     this.busy = this.leaving = this.actionRequested = this.resetRequested = false;
     this.notice = '';
     this.noticeUntil = this.nextMoveAt = 0;
+    this.moveRequested = undefined;
     this.blocks = [];
     this.plates = [];
   }
@@ -130,11 +132,23 @@ export class FireWorkshopScene extends Phaser.Scene {
     const keyboard = this.input.keyboard!;
     const askAction = (event: KeyboardEvent) => { if (!event.repeat) this.actionRequested = true; };
     const askReset = (event: KeyboardEvent) => { if (!event.repeat) this.resetRequested = true; };
+    const askUp = (event: KeyboardEvent) => { if (!event.repeat) this.moveRequested = [0,-1]; };
+    const askDown = (event: KeyboardEvent) => { if (!event.repeat) this.moveRequested = [0,1]; };
+    const askLeft = (event: KeyboardEvent) => { if (!event.repeat) this.moveRequested = [-1,0]; };
+    const askRight = (event: KeyboardEvent) => { if (!event.repeat) this.moveRequested = [1,0]; };
     keyboard.on('keydown-SPACE', askAction);
     keyboard.on('keydown-R', askReset);
+    keyboard.on('keydown-UP', askUp);
+    keyboard.on('keydown-DOWN', askDown);
+    keyboard.on('keydown-LEFT', askLeft);
+    keyboard.on('keydown-RIGHT', askRight);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN,() => {
       keyboard.off('keydown-SPACE', askAction);
       keyboard.off('keydown-R', askReset);
+      keyboard.off('keydown-UP', askUp);
+      keyboard.off('keydown-DOWN', askDown);
+      keyboard.off('keydown-LEFT', askLeft);
+      keyboard.off('keydown-RIGHT', askRight);
     });
     this.time.delayedCall(0, () => {
       this.say(this.puzzle.claimed ? 'Ya has recogido las losetas de la herrería.' :
@@ -157,7 +171,10 @@ export class FireWorkshopScene extends Phaser.Scene {
     if (this.leaving) return;
     const d = this.ui.touchDirections;
     if (time >= this.nextMoveAt) {
-      if (this.keys.up.isDown || d.up) this.tryStep(0,-1,time);
+      const tap = this.moveRequested;
+      this.moveRequested = undefined;
+      if (tap) this.tryStep(tap[0], tap[1], time);
+      else if (this.keys.up.isDown || d.up) this.tryStep(0,-1,time);
       else if (this.keys.down.isDown || d.down) this.tryStep(0,1,time);
       else if (this.keys.left.isDown || d.left) this.tryStep(-1,0,time);
       else if (this.keys.right.isDown || d.right) this.tryStep(1,0,time);
@@ -247,7 +264,8 @@ export class FireWorkshopScene extends Phaser.Scene {
     this.pose('up');
     this.updatePuzzleVisuals();
     this.say('Los bloques han vuelto a su posición inicial.');
-    this.nextMoveAt = this.time.now + 280;
+    this.moveRequested = undefined;
+    this.nextMoveAt = this.time.now + 160;
   }
 
   private updatePuzzleVisuals(): void {
