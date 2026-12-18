@@ -10,8 +10,8 @@ La Joya de Arkanis se rompe en ocho fragmentos. El objetivo narrativo es reunirl
 | --- | --- | --- |
 | Inicio | Intro, selección de Tiana, Lupe, Manel o Cintia. | Entrenamiento. |
 | Entrenamiento | Cuatro retos: destreza entre zarzas, magia con vasijas, fuerza empujando un bloque a una placa y salto sobre un tronco. Se conservan las monedas y las tres cabañas. | El arco de las cuatro habilidades permite el viaje por el mapa a La Aldea al superar los cuatro retos. |
-| La Aldea | Exploración, vecinos, cabañas de monedas, vino y bendición, e iglesia. Explorador con marcha animada y párroco renovado; este entrega el portador. | La salida lleva a Las Tierras del Fuego, no directamente al Desierto. |
-| Tierras del Fuego | Poblado de basalto, caminos y puentes, alijos animados de losetas, grietas térmicas de todo el mapa y cuatro guardianes de obsidiana. [Navegación](fire-lands-navigation.md). | Recoger losetas, elegir cruces y escapar de los guardianes hasta el volcán; sin contador de grietas ni requisito de sellado. |
+| La Aldea | Exploración, vecinos, cabañas de monedas, vino y bendición, e iglesia. Explorador con marcha animada y párroco renovado; este entrega el portador. | Con el portajoyas del párroco se desbloquea la salida a Las Tierras del Fuego. |
+| Tierras del Fuego | Poblado de basalto, caminos y puentes, alijos animados de losetas, grietas térmicas de todo el mapa y cuatro guardianes de obsidiana y una [herrería opcional](fire-workshop.md). [Navegación](fire-lands-navigation.md). | Recoger losetas, elegir cruces y escapar de los guardianes hasta el volcán; sin contador de grietas ni requisito de sellado. |
 | Interior del volcán | Tramo lateral de plataformas, bolas de lava desde arriba y abajo sin aviso, obstáculo empujable, tótems de control y desafío final. | Recuperar el fragmento de fuego. La cinemática lo encaja en el portador y el portal del exterior permite viajar al Desierto. |
 | Desierto de Mil Soles | Exterior, templo, tienda, alfombra y laberinto. El laberinto entrega el fragmento del Desierto y habilita su salida. | El Mar Esmeralda. |
 | Mar Esmeralda | Prototipo de llegada con movimiento; **no** aventura ni fragmento terminado. | Diseñar su primer reto. |
@@ -46,6 +46,7 @@ Espacio **no es una acción global**: su significado depende de la escena. Las i
 - [Monedero de la aventura](coin-wallet.md): saldo acumulado, cobros, gastos y pruebas entre pantallas.
 - [Campamento de aventureros](training-adventurer-camp.md): disposición, mecánicas y progresión de la nueva zona de entrenamiento.
 - [Navegación de Tierras del Fuego](fire-lands-navigation.md): mapa base, superficies, casas, objetos y comprobaciones espaciales.
+- [Herrería de la cantera](fire-workshop.md): interior, reto de placas y dos losetas adicionales.
 - [La Fragua del Volcán](fire-volcano.md): recorrido lateral, física, zonas, refugios y prueba reproducible.
 - [Estándar de navegación](grid-navigation-standard.md): zonas positivas, pies y entradas.
 - [Colisiones de interiores](interior-grid-collisions.md).

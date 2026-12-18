@@ -81,6 +81,24 @@ for (let i=0;i<core.length;i++) {
   }
 }
 
+// Five cold-ground corrections approved by Manel on the exported damage map
+// (2026-12-18). Coordinates are in the artwork, NOT the 90px export header.
+// Apply only after expanding cores so their shoulders cannot reintroduce damage.
+// The five ellipses contain six isolated false-positive components; do not
+// remove unrelated terrain or change the scan thresholds.
+const reviewedColdSpots = [
+  [242,771,31,26], // entry bridge pillar
+  [448,628,20,18], // first village, central stone
+  [507,572,19,21], // first village, northern stone
+  [733,302,17,28], // central platform, small reflection
+  [1047,654,32,25], // bottom of vertical bridge, two small reflections
+];
+for (const [cx,cy,rx,ry] of reviewedColdSpots) {
+  for (let y=cy-ry;y<=cy+ry;y++) for (let x=cx-rx;x<=cx+rx;x++) {
+    if (((x-cx)/rx)**2+((y-cy)/ry)**2<=1) hot[y*width+x]=0;
+  }
+}
+
 // Sorted row run-length spans. The lookup is invariant across renderers.
 const rows=[];
 for(let y=0;y<height;y++){

@@ -46,6 +46,16 @@ for (const [x,y] of [[16,738],[185,788],[275,749],[273,740],[710,711],[1045,589]
     [540,254],[850,287],[957,274],[1105,231],[1215,211]]) {
   assert(!isFireLavaCrack(x,y), `ordinary route must not burn at ${x},${y}`);
 }
+// Five manually reviewed cold areas on the damage overlay, including
+// the two independent specks below the vertical bridge. No damage and no
+// local hot sample in the exact former false-positive bounding boxes.
+for (const [x0,y0,x1,y1] of [
+  [221,780,230,790], [447,629,453,634], [508,572,512,575],
+  [730,294,734,297], [1050,647,1055,650], [1029,648,1037,653]
+]) for (let y=y0;y<=y1;y++) for (let x=x0;x<=x1;x++) {
+  assert(!isFireLavaCrack(x,y), `reviewed cold ground at ${x},${y}`);
+  assert(!damagingFireFissure(newFireAdventure(),x,y));
+}
 const stock = newFireAdventure();
 assert.equal(FIRE_CACHES.length, 5);
 assert.equal(FIRE_CACHES.filter(c => c.rest).reduce((n,c)=>n+c.units,0), 11);
