@@ -10,6 +10,8 @@ Aventura 2D familiar de exploración y plataformas. Ocho fragmentos se han dispe
 - [Guía técnica para continuar el desarrollo](docs/guia-desarrollo.md)
 - [Tierras del Fuego: geometría de navegación](docs/fire-lands-navigation.md)
 - [La Fragua del Volcán: reto lateral](docs/fire-volcano.md)
+- [Mar Esmeralda: orilla y balsa](docs/emerald-shore.md)
+- [Travesía marítima](docs/emerald-voyage.md) y [Santuario de las Mareas](docs/emerald-sanctuary.md)
 
 ## Desarrollo local
 

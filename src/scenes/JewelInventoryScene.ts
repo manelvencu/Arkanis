@@ -22,7 +22,7 @@ export class JewelInventoryScene extends Phaser.Scene {
     const size = height * 0.65;
     this.add.image(cx, height * 0.49, jewelHolderTexture()).setDisplaySize(size, size);
     const p = getVillageProgress();
-    const list = [p.fireFragmentObtained && 'Tierras del Fuego', p.desertFragmentObtained && 'Desierto de Mil Soles'].filter(Boolean).join(' · ');
+    const list = [p.fireFragmentObtained && 'Tierras del Fuego', p.desertFragmentObtained && 'Desierto de Mil Soles', p.seaFragmentObtained && 'Mar Esmeralda'].filter(Boolean).join(' · ');
     this.add.text(cx, height - 170, `${getCollectedFragmentCount()} de 8 fragmentos${list ? ` · ${list}` : ''}`, {
       fontFamily: 'Georgia, serif', fontSize: '31px', color: '#f8e4ba', align: 'center'
     }).setOrigin(0.5);

@@ -28,7 +28,7 @@ El juego es una aplicación estática: **Phaser 4.2.1, TypeScript y Vite**, sin 
 - **Aldea:** `WorldMapScene → AldeaScene`, con `VillageCabinScene` para monedas, vino y bendición; `ChurchInteriorScene` para el sacerdote y el portador. El regreso vuelve por la entrada correspondiente. La salida normal de La Aldea (C30F6) no se activa hasta recibir el portajoyas del párroco; sin él se muestra un aviso y se puede retroceder. Los accesos del menú de pruebas conservan su independencia. El mapa admite transiciones por destino (`aldea`, `fire`, `desert`), evitando repetir la secuencia completa de introducción. El destino Fuego amplía al centro del rótulo pintado en el suroeste (315, 1195 en la imagen original de 1220 × 1567).
 - **Herrería:** desde la puerta de la casa de la cantera, Espacio/acción abre `FireWorkshopScene`; al salir se reanuda el mismo exterior. Consulta el [taller y su puzle](fire-workshop.md).
 - **Fuego:** `FireLandsScene → FireVolcanoScene → FireJewelRevealScene → FireLandsScene`. El retorno del interior usa `returnFromVolcano: true`, no la entrada inicial. Una vez conseguido el fragmento, el portal del noreste en el exterior lleva al mapa con `startAtMap: true, destination: 'desert'`.
-- **Desierto:** `DesertScene` duerme al abrir `TempleScene`, `DesertMarketScene` o `MazeScene`. Templo y tienda vuelven al exterior; el laberinto entrega el fragmento a través de `DesertJewelRevealScene` y su salida lleva a `WorldMapScene` (destino `emeraldSea`, zoom sobre el rótulo), después a `EmeraldSeaScene`. El Mar Esmeralda es un prototipo, no una continuación terminada.
+- **Desierto:** `DesertScene` duerme al abrir `TempleScene`, `DesertMarketScene` o `MazeScene`. Templo y tienda vuelven al exterior; el laberinto entrega el fragmento a través de `DesertJewelRevealScene` y su salida lleva a `WorldMapScene` (destino `emeraldSea`, zoom sobre el rótulo), después a `EmeraldSeaScene`. El Mar Esmeralda comienza en la [orilla jugable](emerald-shore.md); una vez montada la balsa se abre `EmeraldVoyageScene` ([travesía](emerald-voyage.md)). Dos sellos de marea habilitan `EmeraldSanctuaryScene` ([mural](emerald-sanctuary.md)); el fragmento se concede en `EmeraldJewelRevealScene` y se vuelve a la balsa. Tras el temporal y la niebla, `WorldMapScene` amplía el rótulo de la Isla Perdida y abre `LostIslandScene` (llegada, sin el siguiente fragmento).
 - **Superposiciones:** `JewelInventoryScene` pausa y reanuda el mundo de origen. `DevMenuScene` ofrece accesos de prueba sin simular el flujo normal. `GameOverScene` general vuelve al entrenamiento; en Fuego se priorizan refugios o puestos seguros propios.
 
 ### Reglas que hay que mantener
@@ -62,7 +62,7 @@ Las escenas nuevas cargan los fotogramas cenitales con `getCharacterAssets(id)`.
 | Arcones abiertos, losetas disponibles, pasos protegidos y puesto seguro | Estado `FireAdventureProgress` en Registry bajo `arkanis.fireLands.<id>`. | Visitas exterior/interior y recuperación dentro de la partida. Se elimina el registro correspondiente al iniciar una aventura nueva con ese personaje. |
 | Refugios, protección y bloque empujable del volcán | Estado de `FireVolcanoScene` y `fireVolcanoCourse.ts`. | Dentro del intento en el volcán; salir y volver inicia otro intento. |
 
-En La Aldea, el sacerdote entrega el portador. Los fragmentos se conceden **una vez** por aventura; el fuego y el desierto ocupan sectores diferentes. No habilites una salida solo por mostrar una imagen de recompensa: la condición debe leer el logro real. La cinemática del Desierto muestra el portador previo, con Fuego si ya se obtuvo, y encaja el Desierto antes de mostrar la variante final. Para ambos usa `holder-fire-desert.webp`, optimización del arte existente `Joya-trozos-1-4.png`. El atajo al laberinto sin haber jugado el Fuego no concede ni muestra esa pieza. El HUD y el inventario comparten esta selección de arte, incluso al llegar al prototipo del Mar Esmeralda. Los demás cuadros de ensamblaje del directorio `story/` son arte preparado, no progreso activado.
+En La Aldea, el sacerdote entrega el portador. Los fragmentos se conceden **una vez** por aventura; el fuego, el desierto y el mar ocupan sectores diferentes. No habilites una salida solo por mostrar una imagen de recompensa: la condición debe leer el logro real. La cinemática del Desierto muestra el portador previo, con Fuego si ya se obtuvo, y encaja el Desierto antes de mostrar la variante final. Para ambos usa `holder-fire-desert.webp`, optimización del arte existente `Joya-trozos-1-4.png`. El atajo al laberinto sin haber jugado el Fuego no concede ni muestra esa pieza. El HUD y el inventario comparten esta selección de arte, también en el Mar Esmeralda y en la llegada a la isla. El Mar usa el sector azul original y `holder-fire-desert-sea.webp` (arte existente `Joya-trozos-1-3-4.png`); cualquier combinación de atajos de pruebas muestra solo piezas reales. Los sellos de marea no son fragmentos. Los demás cuadros de ensamblaje del directorio `story/` son arte preparado, no progreso activado.
 
 ## Campamento de aventureros: zona de entrenamiento
 
@@ -109,6 +109,10 @@ node scripts/test-training-props.mjs
 node scripts/test-training-trials.mjs
 node scripts/test-training-action-assets.mjs
 node scripts/test-coin-wallet.mjs
+node scripts/test-emerald-shore.mjs
+node scripts/test-emerald-voyage.mjs
+node scripts/test-emerald-sanctuary.mjs
+node scripts/test-lost-island-shore.mjs
 npm run dev
 ```
 
@@ -117,6 +121,7 @@ npm run dev
 - **Inicio:** selección de los cuatro protagonistas; recorrer al menos una escena de entrenamiento e interior sin fotogramas ausentes ni cambio de identidad.
 - **Fuego exterior:** probar entrada, puentes, poblado, alijos, consumo único, persistencia al volver, daño dentro/fuera de la loseta, huida de los guardianes, recuperación y portal bloqueado sin fragmento.
 - **Volcán:** probar una caída, una bola ascendente y otra descendente sin aviso, el empuje del bloque, reja, último refugio, recompensa y retorno. Confirmar que no se concede el fragmento al salir por Escape.
+- **Mar Esmeralda:** verificar límite costero, hacha, cuatro palmeras, empujes, recursos únicos, contador y las seis fases hasta balsa lista; embarque, rumbo libre, corrientes direccionales, sellos, entrada al santuario, mural, tercer fragmento y llegada por bruma a la isla.
 - **Historia:** comprobar que el portador muestra solo los fragmentos ganados y que el portal lleva al Desierto. Verificar de nuevo el laberinto después de tocar la joya o los controles compartidos.
 - En navegador: controlar la consola y las peticiones de assets, comprobar HUD y resolución normal y estrecha, y verificar que una pulsación táctil de salto/dirección puede convivir con la otra.
 

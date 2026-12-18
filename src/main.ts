@@ -23,6 +23,10 @@ import { DesertMarketScene } from './scenes/DesertMarketScene';
 import { MazeScene } from './scenes/MazeScene';
 import { DesertJewelRevealScene } from './scenes/DesertJewelRevealScene';
 import { EmeraldSeaScene } from './scenes/EmeraldSeaScene';
+import { EmeraldVoyageScene } from './scenes/EmeraldVoyageScene';
+import { EmeraldSanctuaryScene } from './scenes/EmeraldSanctuaryScene';
+import { EmeraldJewelRevealScene } from './scenes/EmeraldJewelRevealScene';
+import { LostIslandScene } from './scenes/LostIslandScene';
 import { DevMenuScene } from './scenes/DevMenuScene';
 import { installWorldMapVisualRefinement } from './worldMapVisualRefinement';
 import { installArkanisTypography, waitForArkanisFont } from './arkanisTypography';
@@ -97,6 +101,10 @@ const config: Phaser.Types.Core.GameConfig = {
     MazeScene,
     DesertJewelRevealScene,
     EmeraldSeaScene,
+    EmeraldVoyageScene,
+    EmeraldSanctuaryScene,
+    EmeraldJewelRevealScene,
+    LostIslandScene,
     DevMenuScene,
     GameOverScene
   ]
