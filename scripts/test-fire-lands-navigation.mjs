@@ -1,4 +1,4 @@
-import { isFireLandsWalkable as walk, FIRE_LANDS_HOUSES } from '../src/fireLandsNavigation.ts';
+import { isFireLandsWalkable as walk, FIRE_LANDS_HOUSES, fireNorthwestBridgeHorizontalStep } from '../src/fireLandsNavigation.ts';
 import assert from 'node:assert/strict';
 import { damagingFireFissure, newFireAdventure } from '../src/fireLandsAdventure.ts';
 const w=(x,y)=>walk(x*4096/1400,y*3072/1050);
@@ -17,6 +17,24 @@ for(const [x,y,name] of points)assert(visited[Math.floor(y/step)*cols+Math.floor
 let disconnected=0;for(let y=0;y<rows;y++){for(let x=0;x<cols;x++){if(w(x*step,y*step)&&!visited[y*cols+x])disconnected++}}
 console.log('Reachable samples:',queue.length,'disconnected samples:',disconnected);
 assert(disconnected<10);
+
+// Northwest bridge: cross both ways using one horizontal arrow, never over
+// the foreground supports or lava, as in the real movement loop.
+const scale = 4096 / 1400;
+for(const [startX,startY,direction] of [[603,279,-1],[482,231,1]]) {
+  let x=startX*scale, y=startY*scale;
+  for(let n=0;n<150;n++){
+    const step = fireNorthwestBridgeHorizontalStep(x,y,direction*3);
+    if(!step)break;
+    ({x,y}=step);
+    assert(walk(x,y),'deck steering must not walk across solid stone or lava');
+  }
+  assert(direction<0 ? x/scale<480 : x/scale>605,'one horizontal arrow crosses the whole deck');
+}
+for(const [x,y] of [[470,239],[474,245],[595,282]]) {
+  assert(!w(x,y),'foreground pillars cannot be stepped on');
+  assert.equal(fireNorthwestBridgeHorizontalStep(x*scale,y*scale,3),undefined);
+}
 
 // NPC route graph: each segment must stay on the walkable surface and avoid
 // the authored damage cells, with every node connected to the initial village.

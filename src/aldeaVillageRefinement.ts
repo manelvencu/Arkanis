@@ -127,8 +127,14 @@ function createNpcAnimations(scene: AldeaRuntime): void {
       if (scene.anims.exists(key)) scene.anims.remove(key);
       scene.anims.create({ key, frames: frames.map((frame) => ({ key: frame })), frameRate, repeat: -1 });
     };
-    create('down', [`aldea-npc-${kind}-down1`, `aldea-npc-${kind}-down2`], 6);
-    create('up', [`aldea-npc-${kind}-up1`, `aldea-npc-${kind}-up2`], 6);
+    for (const facing of ['down', 'up'] as const) {
+      const idle = `aldea-npc-${kind}-${facing}`;
+      // Use the neutral pose as a passing step on the explorer's aligned canvas.
+      // Keep the existing timing and poses of the girl.
+      create(facing, kind === 'boy'
+        ? [`${idle}1`, idle, `${idle}2`, idle]
+        : [`${idle}1`, `${idle}2`], kind === 'boy' ? 8 : 6);
+    }
     create('side', [`aldea-npc-${kind}-side1`, `aldea-npc-${kind}-side`, `aldea-npc-${kind}-side2`, `aldea-npc-${kind}-side`], 8);
   });
 }
@@ -208,7 +214,16 @@ function createVillageNpcs(scene: AldeaRuntime): void {
     // Colisión pequeña en los pies: el jugador deberá rodear al NPC.
     // Los NPC se desplazan por rutas programadas y no deben ser empujados.
     const body = sprite.body as Phaser.Physics.Arcade.Body;
-    body.setAllowGravity(false).setSize(26, 22).setOffset(19, 38).setImmovable(true);
+    body.setAllowGravity(false).setImmovable(true);
+    if (kind === 'boy') {
+      // The feet line is at 94% of the aligned square used by every explorer
+      // frame. Arcade uses source-image pixels for body dimensions and offsets.
+      const sourcePerWorldPixel = sprite.height / NPC_SIZE;
+      body.setSize(14 * sourcePerWorldPixel, 10 * sourcePerWorldPixel)
+        .setOffset((NPC_SIZE / 2 - 7) * sourcePerWorldPixel, (NPC_SIZE * 0.94 - 10) * sourcePerWorldPixel);
+    } else {
+      body.setSize(26, 22).setOffset(19, 38);
+    }
     body.enable = false; // Un NPC dentro de la cabaña no bloquea el camino.
     scene.physics.add.collider(scene.player, sprite);
     return {

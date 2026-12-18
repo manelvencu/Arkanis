@@ -47,7 +47,8 @@ export const VOLCANO_VENTS: readonly VolcanoVent[] = [
   { x: 3358, y: 382, endY: 103, cycle: 3.75, offset: 0.87 },
   { x: 3575, y: 109, endY: 383, cycle: 3.6, offset: 1.75 }
 ];
-const TELEGRAPH = 0.76;
+// Keep encounter timing identical, but the air remains empty until launch.
+const LAUNCH_PHASE = 0.76;
 const FLIGHT_SPEED = 235;
 const RADIUS = 15;
 const MAX_SPEED = 262;
@@ -58,17 +59,15 @@ const JUMP_BUFFER = 0.11;
 const MAX_STEP = 1 / 120;
 
 export interface VolcanoVentState {
-  warning: number;
   projectileY: number | null;
 }
 
 export function volcanoVentState(vent: VolcanoVent, seconds: number): VolcanoVentState {
   const phase = ((seconds + vent.offset) % vent.cycle + vent.cycle) % vent.cycle;
-  if (phase < TELEGRAPH) return { warning: phase / TELEGRAPH, projectileY: null };
-  const travel = (phase - TELEGRAPH) * FLIGHT_SPEED;
+  if (phase < LAUNCH_PHASE) return { projectileY: null };
+  const travel = (phase - LAUNCH_PHASE) * FLIGHT_SPEED;
   const length = Math.abs(vent.endY - vent.y);
   return {
-    warning: 0,
     projectileY: travel <= length ? vent.y + Math.sign(vent.endY - vent.y) * travel : null
   };
 }
