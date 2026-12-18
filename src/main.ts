@@ -1,6 +1,7 @@
 import { COIN_REGISTRY_KEY, observeCoinBalance } from './coinWallet';
 import * as Phaser from 'phaser';
 import './style.css';
+import { installGamepadSupport } from './gamepadSupport';
 import { IntroScene } from './scenes/IntroScene';
 import { CharacterSelectScene } from './scenes/CharacterSelectScene';
 import { TrainingScene } from './scenes/TrainingScene';
@@ -57,6 +58,7 @@ const config: Phaser.Types.Core.GameConfig = {
   pixelArt: false,
   callbacks: {
     postBoot: game => {
+      installGamepadSupport(game);
       // Compatibility projection only: no scene reads Registry to restore money.
       const stop = observeCoinBalance(balance => game.registry.set(COIN_REGISTRY_KEY, balance));
       game.events.once(Phaser.Core.Events.DESTROY, stop);

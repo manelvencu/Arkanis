@@ -48,6 +48,8 @@ export class CharacterSelectScene extends Phaser.Scene {
     ];
 
     let starting = false;
+    let selected = 0;
+    const cards: Array<{select:()=>void; unselect:()=>void; start:()=>void}> = [];
     characters.forEach((character, index) => {
       const { x, y } = positions[index];
 
@@ -77,9 +79,7 @@ export class CharacterSelectScene extends Phaser.Scene {
         name.setColor('#f4f0f8');
       };
 
-      card.on('pointerover', select);
-      card.on('pointerout', unselect);
-      card.on('pointerdown', () => {
+      const start = () => {
         if (starting) return;
         starting = true;
         select();
@@ -88,10 +88,31 @@ export class CharacterSelectScene extends Phaser.Scene {
           this.registry.remove(FIRE_ADVENTURE_REGISTRY_PREFIX + character.id);
           this.scene.start('TrainingScene', { characterId: character.id });
         });
-      });
+      };
+      cards.push({select,unselect,start});
+      card.on('pointerover', () => focus(index));
+      card.on('pointerdown', start);
     });
+    function focus(index:number):void {
+      if(starting)return;
+      selected=index;
+      cards.forEach((card,i)=>i===selected?card.select():card.unselect());
+    }
+    const navigate=(event:KeyboardEvent)=>{
+      if(starting)return;
+      let next=selected;
+      if(event.code==='ArrowLeft')next=selected%2===1?selected-1:selected;
+      else if(event.code==='ArrowRight')next=selected%2===0?selected+1:selected;
+      else if(event.code==='ArrowUp')next=selected>=2?selected-2:selected;
+      else if(event.code==='ArrowDown')next=selected<2?selected+2:selected;
+      else if(event.code==='Space'||event.code==='Enter'){cards[selected]?.start();return;}
+      if(next!==selected&&next<cards.length)focus(next);
+    };
+    focus(0);
+    this.input.keyboard?.on('keydown',navigate);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>this.input.keyboard?.off('keydown',navigate));
 
-    this.add.text(width / 2, height - 18, 'Haz clic o toca un personaje para comenzar', {
+    this.add.text(width / 2, height - 18, 'Toca un personaje o elige con la cruceta y pulsa A', {
       fontFamily: 'Arial',
       fontSize: '14px',
       color: '#c9c1d2'
