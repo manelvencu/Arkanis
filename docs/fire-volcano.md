@@ -4,7 +4,7 @@ Nivel lateral de las Tierras del Fuego. Los pisos y colisiones los define
 `src/fireVolcanoCourse.ts`, independientemente de la ilustración del fondo.
 El fondo, los materiales de basalto y magma, y el tótem con su capa de
 luz están en `public/assets/world/fire-lands/volcano/`. Son elementos
-visuales: no alteran las colisiones. El exterior abre `FireVolcanoScene` y le pasa la identidad del jugador. La
+visuales: no alteran las colisiones. El carril, bloque empujable, placa y compuerta usan sprites de obsidiana y bronce aprobados; la compuerta conserva el marco al abrirse y la placa indica activación en cian. El exterior abre `FireVolcanoScene` y le pasa la identidad del jugador. La
 salida de vuelta vuelve al punto de entrada, sin borrar el progreso exterior.
 
 ## Recorrido

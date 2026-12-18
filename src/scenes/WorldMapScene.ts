@@ -10,7 +10,9 @@ const MAP_TARGETS = {
   aldea: { x: 510 / 1220, y: 907 / 1567 },
   desert: { x: 125 / 1220, y: 755 / 1567 },
   // Centro del rótulo pintado «Las Tierras del Fuego», al suroeste del mapa.
-  fire: { x: 315 / 1220, y: 1195 / 1567 }
+  fire: { x: 315 / 1220, y: 1195 / 1567 },
+  // Centro del rótulo pintado «Mar Esmeralda» sobre el mar.
+  emeraldSea: { x: 481 / 1220, y: 510 / 1567 }
 } as const;
 
 type WorldMapDestination = keyof typeof MAP_TARGETS;
@@ -234,6 +236,8 @@ export class WorldMapScene extends Phaser.Scene {
             this.scene.start('FireLandsScene', { characterId: this.characterId });
           } else if (this.destination === 'desert') {
             this.scene.start('DesertScene', { characterId: this.characterId });
+          } else if (this.destination === 'emeraldSea') {
+            this.scene.start('EmeraldSeaScene', { characterId: this.characterId });
           } else {
             this.scene.start('AldeaScene', { characterId: this.characterId });
           }

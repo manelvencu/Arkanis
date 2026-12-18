@@ -2482,8 +2482,8 @@ export class MazeScene extends Phaser.Scene {
           this.scene.stop('DesertScene');
         }
 
-        this.scene.start('EmeraldSeaScene', {
-          characterId: this.characterId
+        this.scene.start('WorldMapScene', {
+          characterId: this.characterId, startAtMap: true, destination: 'emeraldSea'
         });
       }
     );

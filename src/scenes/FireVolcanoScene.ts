@@ -15,6 +15,11 @@ const BASALT = 'fire-volcano-basalt';
 const MAGMA = 'fire-volcano-magma';
 const TOTEM = 'fire-volcano-totem';
 const TOTEM_GLYPH = 'fire-volcano-totem-glyph';
+const MECHANISMS = {
+  rail: 'guide-rail', block: 'push-block', plate: 'pressure-plate',
+  closed: 'gate-closed', open: 'gate-open'
+} as const;
+const mechanismTexture = (part: keyof typeof MECHANISMS): string => `fire-volcano-${MECHANISMS[part]}`;
 type Pose = keyof ReturnType<typeof getCharacterPlatformAssets>;
 const textureKey = (character: CharacterId, pose: Pose): string => `volcano-${character}-${pose}`;
 const CHAPTERS = [
@@ -31,8 +36,9 @@ export class FireVolcanoScene extends Phaser.Scene {
   private avatar!: Phaser.GameObjects.Image;
   private background!: Phaser.GameObjects.TileSprite;
   private dynamic!: Phaser.GameObjects.Graphics;
-  private crate!: Phaser.GameObjects.Graphics;
-  private crateTexture!: Phaser.GameObjects.TileSprite;
+  private crate!: Phaser.GameObjects.Image;
+  private gate!: Phaser.GameObjects.Image;
+  private plate!: Phaser.GameObjects.Image;
   private magma!: Phaser.GameObjects.TileSprite;
   private jewel!: Phaser.GameObjects.Image;
   private mainCamera!: Phaser.Cameras.Scene2D.Camera;
@@ -90,6 +96,10 @@ export class FireVolcanoScene extends Phaser.Scene {
       this.load.image(TOTEM, './assets/world/fire-lands/volcano/checkpoint-totem.webp');
     if (!this.textures.exists(TOTEM_GLYPH))
       this.load.image(TOTEM_GLYPH, './assets/world/fire-lands/volcano/checkpoint-rune.webp');
+    for (const part of Object.keys(MECHANISMS) as (keyof typeof MECHANISMS)[]) {
+      const key = mechanismTexture(part);
+      if (!this.textures.exists(key)) this.load.image(key, `./assets/world/fire-lands/volcano/${MECHANISMS[part]}.webp`);
+    }
     if (!this.textures.exists(SHARD)) this.load.image(SHARD, './assets/story/fire-fragment-item.webp');
     for (const [pose, path] of Object.entries(getCharacterPlatformAssets(this.characterId))) {
       const key = textureKey(this.characterId, pose as Pose);
@@ -118,10 +128,16 @@ export class FireVolcanoScene extends Phaser.Scene {
     this.magma = this.add.tileSprite(0, VOLCANO_LAVA_Y - 1, VOLCANO_WIDTH, 61, MAGMA)
       .setOrigin(0).setDepth(3).setTileScale(0.82, 0.29);
     this.dynamic = this.add.graphics().setDepth(4);
-    this.crateTexture = this.add.tileSprite(this.state.crateX, VOLCANO_CRATE.y, VOLCANO_CRATE.w,
-      VOLCANO_CRATE.h, BASALT).setOrigin(0).setDepth(5).setTileScale(0.46)
-      .setTilePosition(83, 24).setTint(0xffcfb2);
-    this.crate = this.add.graphics().setDepth(5.1);
+    // Purely visual sprites, aligned to the unchanged deterministic course geometry.
+    this.add.image(1660, 404, mechanismTexture('rail')).setOrigin(0)
+      .setDisplaySize(366, 9).setDepth(2.1);
+    this.plate = this.add.image(VOLCANO_PLATE.x, 399, mechanismTexture('plate')).setOrigin(0)
+      .setDisplaySize(VOLCANO_PLATE.w, 6).setDepth(3.9);
+    this.gate = this.add.image(VOLCANO_GATE.x + VOLCANO_GATE.w / 2, VOLCANO_GATE.y - 7,
+      mechanismTexture('closed')).setOrigin(0.5, 0)
+      .setDisplaySize(72, VOLCANO_GATE.h + 7).setDepth(4.1);
+    this.crate = this.add.image(this.state.crateX, VOLCANO_CRATE.y, mechanismTexture('block')).setOrigin(0)
+      .setDisplaySize(VOLCANO_CRATE.w, VOLCANO_CRATE.h).setDepth(5.1);
     // Size against the visible body (sprites have transparent margins), not the frame.
     const totemHeight = 68 * getCharacterDisplayScale(this.characterId) * 0.88;
     this.totems = VOLCANO_CHECKPOINTS.map(point => {
@@ -247,17 +263,6 @@ export class FireVolcanoScene extends Phaser.Scene {
     }
     for (const slab of VOLCANO_STONES) drawBasalt(graphics, slab, false);
 
-    // Guide rails and gold pressure plate are physical, not a hidden hotspot.
-    graphics.fillStyle(0x73605c, 1).fillRoundedRect(1660, 404, 366, 9, 3);
-    graphics.lineStyle(1, 0xe4ae78, 0.66).strokeRoundedRect(1660, 404, 366, 9, 3);
-    for (let x = 1668; x < 2030; x += 18) graphics.fillStyle(0x2a2330).fillCircle(x, 408, 1.65);
-    const gate = VOLCANO_GATE;
-    graphics.fillStyle(0x201c2b).fillRect(gate.x - 12, gate.y - 7, gate.w + 24, 21);
-    graphics.lineStyle(3, 0x886759).strokeRoundedRect(gate.x - 12, gate.y - 7, gate.w + 24, 21, 4);
-    graphics.fillStyle(0x827464).fillCircle(gate.x + gate.w / 2, gate.y + 4, 5);
-    graphics.fillStyle(0x261d2b).fillRect(gate.x - 9, gate.y + 10, 4, gate.h - 11)
-      .fillRect(gate.x + gate.w + 5, gate.y + 10, 4, gate.h - 11);
-
     const altarX = VOLCANO_JEWEL.x;
     graphics.fillStyle(0x68434a).fillRoundedRect(altarX - 56, 371, 112, 12, 3);
     graphics.fillStyle(0x362734).fillRoundedRect(altarX - 45, 362, 90, 12, 3);
@@ -301,16 +306,16 @@ export class FireVolcanoScene extends Phaser.Scene {
       stone.setTint(lit ? 0xffffff : 0xaa8982);
       rune.setAlpha(lit ? 0.48 + Math.sin(t * 3.6 + index) * 0.12 : 0.08);
     });
-    const gate = VOLCANO_GATE;
-    if (!s.gateOpen) {
-      g.fillStyle(0x39293a).fillRect(gate.x, gate.y, gate.w, gate.h);
-      g.lineStyle(2, 0xe28c5f).strokeRect(gate.x, gate.y, gate.w, gate.h);
-      for (let y = gate.y + 12; y <= gate.y + gate.h - 11; y += 14)
-        g.fillStyle(0x6a4e52).fillRect(gate.x + 4, y, gate.w - 8, 4);
-      g.fillStyle(0xff9563).fillCircle(gate.x + gate.w / 2, gate.y + 82, 5);
+    const gateTexture = mechanismTexture(s.gateOpen ? 'open' : 'closed');
+    if (this.gate.texture.key !== gateTexture) {
+      this.gate.setTexture(gateTexture).setDisplaySize(72, VOLCANO_GATE.h + 7);
     }
-    g.fillStyle(s.gateOpen ? 0x30877f : 0x603e3d).fillRoundedRect(VOLCANO_PLATE.x, 399, VOLCANO_PLATE.w, 6, 2);
-    g.lineStyle(1.5, s.gateOpen ? 0x92efe0 : 0xffb881).strokeRoundedRect(VOLCANO_PLATE.x, 399, VOLCANO_PLATE.w, 6, 2);
+    // A restrained cyan edge makes the latched plate readable without another prop.
+    this.plate.setTint(s.gateOpen ? 0xbfffe7 : 0xffffff);
+    if (s.gateOpen) {
+      g.lineStyle(1.5, 0x92efe0, 0.9).beginPath().moveTo(VOLCANO_PLATE.x + 3, 399)
+        .lineTo(VOLCANO_PLATE.x + VOLCANO_PLATE.w - 3, 399).strokePath();
+    }
 
     for (const vent of VOLCANO_VENTS) {
       if (vent.x < worldLeft - 30 || vent.x > worldRight + 30) continue;
@@ -334,12 +339,7 @@ export class FireVolcanoScene extends Phaser.Scene {
       g.fillStyle(0xfcb871, 0.12).fillCircle(this.jewel.x, this.jewel.y, 26);
     }
 
-    this.crateTexture.setX(s.crateX);
-    this.crate.clear();
-    drawBasalt(this.crate, { ...VOLCANO_CRATE, x: s.crateX }, false);
-    this.crate.lineStyle(2, 0xc89b69, 0.89).strokeRoundedRect(s.crateX + 4, 362, VOLCANO_CRATE.w - 8, 39, 3);
-    this.crate.fillStyle(0x211d2b).fillCircle(s.crateX + VOLCANO_CRATE.w / 2, 381, 9);
-    this.crate.lineStyle(1.5, s.gateOpen ? 0x84e8dc : 0xefb077).strokeCircle(s.crateX + VOLCANO_CRATE.w / 2, 381, 9);
+    this.crate.setX(s.crateX);
     const anim = Math.floor(t * 10) % 4;
     const pose: Pose = !s.grounded ? (s.vy < 0 ? 'jump-rise' : 'jump-fall') :
       (s.pushing ? (anim % 2 ? 'push-01' : 'push-02') :
