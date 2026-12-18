@@ -911,15 +911,18 @@ export class MazeScene extends Phaser.Scene {
     }
 
     this.player.setDepth(this.player.y + PLAYER_FOOT_OFFSET_Y);
+    const keyboardAction = Phaser.Input.Keyboard.JustDown(this.cursors.space!);
+    const touchAction = this.ui.consumeShootRequest();
+    const actionRequested = keyboardAction || touchAction;
     this.checkBlackSunActivation();
-    this.checkCarpetPitInteraction();
+    this.checkCarpetPitInteraction(actionRequested);
     this.checkMovingWallTriggers();
     this.checkMovingWallReleaseOutOfView();
     this.checkSacredBrazier();
     this.updateScorpionCracks(time, delta);
     this.updateStatueCorridor(time, delta);
     this.checkFinalGateUnlock();
-    this.checkDesertFragmentInteraction();
+    this.checkDesertFragmentInteraction(actionRequested);
     this.checkSecondBlackSunActivation();
     this.checkSecondSacredBrazier();
     this.updatePostFragmentThreats(time);
@@ -1157,7 +1160,7 @@ export class MazeScene extends Phaser.Scene {
       .setDepth(116);
   }
 
-  private checkCarpetPitInteraction(): void {
+  private checkCarpetPitInteraction(actionRequested: boolean): void {
     const landmark = MAZE_LANDMARKS.find((item) => item.id === 'carpetPit');
     if (!landmark || getVillageProgress().desertCarpetUsedInMaze) return;
 
@@ -1188,10 +1191,10 @@ export class MazeScene extends Phaser.Scene {
 
     if (!this.carpetPitHintShown) {
       this.carpetPitHintShown = true;
-      this.ui.updateStatus('Pulsa ESPACIO para cubrir el agujero con la alfombra.');
+      this.ui.updateStatus('ESPACIO / ACCIÓN · Cubrir el agujero con la alfombra.');
     }
 
-    if (!Phaser.Input.Keyboard.JustDown(this.cursors.space!)) return;
+    if (!actionRequested) return;
 
     if (!useDesertCarpetInMaze()) return;
 
@@ -1901,7 +1904,7 @@ export class MazeScene extends Phaser.Scene {
       .setDepth((42 - 0.5) * GRID_SIZE);
   }
 
-  private checkDesertFragmentInteraction(): void {
+  private checkDesertFragmentInteraction(actionRequested: boolean): void {
     if (!this.fragmentObject || getVillageProgress().desertFragmentObtained) return;
 
     const footY = this.player.y + PLAYER_FOOT_OFFSET_Y;
@@ -1919,10 +1922,10 @@ export class MazeScene extends Phaser.Scene {
 
     if (!this.fragmentHintShown) {
       this.fragmentHintShown = true;
-      this.ui.updateStatus('Pulsa ESPACIO para recoger el fragmento de la Joya.');
+      this.ui.updateStatus('ESPACIO / ACCIÓN · Recoger el fragmento de la Joya.');
     }
 
-    if (!Phaser.Input.Keyboard.JustDown(this.cursors.space!)) return;
+    if (!actionRequested) return;
     if (!obtainDesertFragment()) return;
 
     this.fragmentHintShown = false;
