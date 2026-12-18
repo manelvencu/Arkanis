@@ -14,8 +14,10 @@ La Joya de Arkanis se rompe en ocho fragmentos. El objetivo narrativo es reunirl
 | Tierras del Fuego | Poblado de basalto, caminos y puentes, alijos animados de losetas, grietas térmicas de todo el mapa y cuatro guardianes de obsidiana y una [herrería opcional](fire-workshop.md). [Navegación](fire-lands-navigation.md). | Recoger losetas, elegir cruces y escapar de los guardianes hasta el volcán; sin contador de grietas ni requisito de sellado. |
 | Interior del volcán | Tramo lateral de plataformas, bolas de lava desde arriba y abajo sin aviso, obstáculo empujable, tótems de control y desafío final. | Recuperar el fragmento de fuego. La cinemática lo encaja en el portador y el portal del exterior permite viajar al Desierto. |
 | Desierto de Mil Soles | Exterior, templo, tienda, alfombra y laberinto. El laberinto entrega el fragmento del Desierto y habilita su salida. | El Mar Esmeralda. |
-| Mar Esmeralda | Prototipo de llegada con movimiento; **no** aventura ni fragmento terminado. | Diseñar su primer reto. |
-| Resto de mundos / Castillo | Hay arte para los fragmentos de bosque, cocodrilos, hielo, isla y ruinas, además del mar; disponer de arte no equivale a disponer de un mundo jugable. | Diseñar rutas y retos antes de conectarlos al flujo de juego. |
+| Mar Esmeralda | [Orilla y construcción de la balsa](emerald-shore.md), [travesía marítima](emerald-voyage.md) de 5120 × 3840 con viento, arrecifes, remolinos, serpientes, refugios y dos sellos de marea. | Los dos sellos son llaves, no fragmentos. Abren el Santuario de las Mareas. |
+| Santuario de las Mareas | [Interior habitado y mural deslizante de imagen 4 × 4](emerald-sanctuary.md), dificultad intermedia; sin cronómetro. | Recuperar el único fragmento del Mar Esmeralda. Volver a la balsa y cruzar el último temporal hasta la bruma. |
+| La Isla Perdida | Transición por el mapa con zoom al rótulo y llegada a la playa, exploración inicial. | Su propia aventura y fragmento están pendientes. |
+| Resto de mundos / Castillo | Hay arte para los fragmentos de bosque, cocodrilos, hielo, isla y ruinas; disponer de arte no equivale a disponer de un mundo jugable. | Diseñar rutas y retos antes de conectarlos al flujo de juego. |
 
 **La Aldea y el entrenamiento son prólogos jugables**, no fragmentos adicionales. Los rótulos del menú de desarrollo agrupan pantallas y no son posiciones del portador. Los ocho motivos dibujados en la joya representan fuego, bosque, mar, desierto, ruinas, cocodrilos, isla y hielo; ese inventario de arte no fija por sí solo el orden futuro del mapa.
 
@@ -29,6 +31,8 @@ La Joya de Arkanis se rompe en ocho fragmentos. El objetivo narrativo es reunirl
 | Cofres, conversaciones y fragmentos | Acción contextual, normalmente Espacio; algunos diálogos aceptan también Intro. | Botón de acción o pulsación según el aviso de la escena. |
 | Grietas y cofres de Fuego | Espacio junto a un elemento válido. M alterna la vista general. | Botón de acción. |
 | Plataformas del volcán | Flechas izquierda/derecha o A/D; Espacio, ↑ o W para saltar; empuje al avanzar contra el bloque; Escape para salir. | Controles laterales y botón de salto. |
+| Mar Esmeralda: navegar / mapa / vela | Flechas o WASD / M / V; Espacio para atracar y actuar. | Cruceta, botón mapa, vela y acción. |
+| Santuario: mural deslizante | Espacio para abrir; flechas mueven el hueco, clic en pieza adyacente. | Toque en pieza adyacente; botones numerar, reiniciar y cerrar. |
 | Portador | J en escenas con el HUD común cuando está disponible; Escape o J para cerrar. | Tocar el icono del portador; botón «Volver a la aventura» para cerrar. |
 | Menú de prueba | Botón de menú en versión de desarrollo; Escape para volver. | Menú, deslizamiento por la lista y toque al soltar. |
 
@@ -65,3 +69,7 @@ Estos documentos conservan por qué se tomaron decisiones previas. Algunas rutas
 - **Arte e historia jugable:** [láminas de interiores](22-estandar-laminas-assets-interior.md), [transición y estándar jugable](23-flujo-transicion-menu-dev-aldea-y-estandar-jugable.md), [vecinos y cabañas de La Aldea](24-aldea-npcs-y-cabanas.md).
 
 Se conservan los números repetidos `06` y `23` para no romper enlaces. Para un documento nuevo, usa un nombre descriptivo. Actualiza el índice solo si cambia el estado general; deja las coordenadas, reglas y detalles en el documento del sistema o mundo correspondiente.
+
+- [Orilla del Mar Esmeralda](emerald-shore.md): recolección y seis fases de balsa.
+- [Travesía marítima](emerald-voyage.md): controles, corrientes, sellos, refugios y salida.
+- [Santuario de las Mareas](emerald-sanctuary.md): custodios, mural deslizante y entrega de la joya.

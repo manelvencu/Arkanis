@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { getVillageProgress, resetVillageProgress, obtainFireFragment, obtainDesertFragment,
+import { getVillageProgress, resetVillageProgress, obtainFireFragment, obtainDesertFragment, obtainSeaFragment,
   getCollectedFragmentCount, grantFragmentHolderFromPriest, setVillageEnergy } from '../src/villageProgress.ts';
 import { jewelHolderTexture } from '../src/jewelHolder.ts';
 resetVillageProgress();
@@ -28,4 +28,22 @@ assert.equal(getVillageProgress().fireFragmentObtained,false);
 assert.equal(getCollectedFragmentCount(),1);
 assert.equal(jewelHolderTexture(), 'jewel-holder-desert');
 assert.equal(obtainDesertFragment(),false);
-console.log('Jewel progress: fire/desert independent, idempotent, new game reset, energy preserved.');
+assert.equal(obtainSeaFragment(),true);
+assert.equal(obtainSeaFragment(),false);
+assert.equal(getCollectedFragmentCount(),2);
+assert.equal(jewelHolderTexture(),'jewel-holder-desert-sea');
+assert.equal(obtainFireFragment(), true);
+assert.equal(getCollectedFragmentCount(),3);
+assert.equal(jewelHolderTexture(),'jewel-holder-fire-desert-sea');
+resetVillageProgress();
+assert.equal(obtainSeaFragment(),true);
+assert.equal(jewelHolderTexture(),'jewel-holder-sea');
+assert.equal(getCollectedFragmentCount(),1);
+assert.equal(getVillageProgress().fireFragmentObtained,false);
+assert.equal(getVillageProgress().desertFragmentObtained,false);
+assert.equal(obtainFireFragment(),true);
+assert.equal(jewelHolderTexture(),'jewel-holder-fire-sea');
+resetVillageProgress();
+assert.equal(getCollectedFragmentCount(),0);
+assert.equal(jewelHolderTexture(),'jewel-holder-empty');
+console.log('Jewel progress: independent fire/desert/sea fragments, idempotence, all art states, new game reset, energy preserved.');

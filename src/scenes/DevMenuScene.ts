@@ -201,6 +201,15 @@ export class DevMenuScene extends Phaser.Scene {
           { label: 'Tienda de alfombras', sceneKey: 'DesertMarketScene', data: characterData },
           { label: 'Escenario 3 — Laberinto', sceneKey: 'MazeScene', data: characterData }
         ]
+      },
+      {
+        title: 'MUNDO 4 — MAR ESMERALDA',
+        entries: [
+          { label: 'La orilla · construcción de la balsa', sceneKey: 'EmeraldSeaScene', data: characterData },
+          { label: 'Travesía marítima (prueba)', sceneKey: 'EmeraldVoyageScene', data: characterData },
+          { label: 'Santuario de las Mareas (prueba del puzle)', sceneKey: 'EmeraldSanctuaryScene', data: characterData },
+          { label: 'Llegada a la Isla Perdida (prueba)', sceneKey: 'LostIslandScene', data: characterData }
+        ]
       }
     ];
   }

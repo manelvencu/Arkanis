@@ -1,3 +1,4 @@
+import type { EmeraldShoreProgress } from './emeraldShore.ts';
 import { claimCoins, getCoinBalance, hasCoinClaim, resetCoinWallet, spendCoins } from './coinWallet.ts';
 
 export type VillageCabinKind = 'coins' | 'wine' | 'blessing';
@@ -11,6 +12,8 @@ export interface VillageProgress {
   desertCarpetUsedInMaze: boolean;
   desertFragmentObtained: boolean;
   fireFragmentObtained: boolean;
+  seaFragmentObtained: boolean;
+  emeraldShore?: EmeraldShoreProgress;
 }
 
 function initialVillageProgress(): VillageProgress {
@@ -22,7 +25,8 @@ function initialVillageProgress(): VillageProgress {
     desertCarpetPurchased: false,
     desertCarpetUsedInMaze: false,
     desertFragmentObtained: false,
-    fireFragmentObtained: false
+    fireFragmentObtained: false,
+    seaFragmentObtained: false
   };
 }
 
@@ -119,6 +123,13 @@ export function obtainFireFragment(): boolean {
   return true;
 }
 
+/** Award only the Mar Esmeralda shard; repeat visits cannot duplicate it. */
+export function obtainSeaFragment(): boolean {
+  if (progress.seaFragmentObtained) return false;
+  progress.seaFragmentObtained = true;
+  return true;
+}
+
 export function getCollectedFragmentCount(): number {
-  return Number(progress.fireFragmentObtained) + Number(progress.desertFragmentObtained);
+  return Number(progress.fireFragmentObtained) + Number(progress.desertFragmentObtained) + Number(progress.seaFragmentObtained);
 }
