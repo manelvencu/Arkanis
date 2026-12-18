@@ -192,3 +192,29 @@ La validación familiar del ritmo, dificultad y estética no se sustituye por es
 - Cuatro guardianes comprobados individualmente en Chromium: persecución,
   daño de 15 puntos y escape al salir del territorio. Los 22 tramos
   de los aldeanos del poblado permanecen libres de lava.
+
+### Mando USB en navegador
+
+Arkanis usa la Gamepad API como tercera entrada, sin reemplazar teclado ni
+controles táctiles. Conectar un mando y pulsar un botón en la ventana del juego
+hace aparecer «Mando» abajo a la derecha. Si el navegador ofrece el mapeo
+estándar se usa la posición de las teclas tipo SNES. Si es un mando genérico
+(como Hizue), se abre una calibración que pausa el juego y permite asignar cada
+dirección y pulsador físico; la asignación queda guardada por identificador del
+mando en el navegador. Se puede recalibrar desde el mismo botón.
+
+- Cruceta: desplazamiento / selección / puzle.
+- A: acción, interacción, disparo y confirmación de menús.
+- B: salto (ZE y Cámara del Fuego).
+- X: vela/remo; Y: mapa cuando la pantalla lo ofrece.
+- START: portajoyas; SELECT: volver de paneles con Escape o reiniciar el reto
+  de empuje en ZE / herrería (no abandona la Cámara del Fuego).
+- En selección de personaje, cruceta y A.
+- Se liberan las teclas virtuales al desconectar, perder foco, calibrar o cambiar
+  de escena. Hay que soltar el mando antes de la siguiente acción.
+- `src/gamepadBindings.ts` contiene el mapeo y `src/gamepadSupport.ts` el puente
+  único de entrada; comparte las rutas de teclado ya existentes.
+- `node scripts/test-gamepad-bindings.mjs`: regresión de mandos estándar y
+  genéricos, con calibración de ejes y botones, diagonales y zona muerta.
+  La verificación física del modelo concreto depende de que el navegador lo
+  reconozca como gamepad.

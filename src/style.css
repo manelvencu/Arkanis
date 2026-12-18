@@ -34,3 +34,24 @@ html, body {
 canvas {
   image-rendering: auto;
 }
+
+/* Only shown once the browser actually detects a USB/Bluetooth gamepad. */
+.gamepad-launch {
+  position: fixed; right: 12px; bottom: max(10px, env(safe-area-inset-bottom));
+  z-index: 20; font: 14px Georgia, serif; color: #ffe9ac; background: #261e16ed;
+  border: 1px solid #b18c4f; border-radius: 6px; padding: 8px 12px; cursor: pointer;
+}
+.gamepad-overlay { position: fixed; inset: 0; z-index: 30; background: #100d0ae0; display: grid; place-items: center; padding: 12px; }
+.gamepad-overlay[hidden], .gamepad-launch[hidden], .gamepad-dialog button[hidden] { display: none; }
+.gamepad-dialog {
+  box-sizing: border-box; width: min(94vw, 520px); padding: 28px;
+  max-height: 92vh; overflow: auto; color: #f5e1ba; background: linear-gradient(155deg,#393020,#1a1718);
+  border: 2px solid #b78e48; border-radius: 15px; box-shadow: 0 15px 50px #000b;
+  font: 16px/1.5 Georgia, serif;
+}
+.gamepad-dialog h2 { margin: 0 0 12px; color: #ffda7f; font-size: 26px; }
+.gamepad-device { font: 13px Arial,sans-serif; overflow-wrap: anywhere; color: #c9b797; }
+.gamepad-step { background: #120f11; border-radius: 8px; padding: 18px; font-size: 19px; min-height: 56px; }
+.gamepad-dialog-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.gamepad-dialog button { border: 1px solid #b78e48; border-radius: 7px; color: #ffe6b1; background: #50391f; padding: 10px 15px; font: inherit; cursor: pointer; }
+.gamepad-dialog button:focus-visible, .gamepad-launch:focus-visible { outline: 2px solid #f9d56d; outline-offset: 3px; }
