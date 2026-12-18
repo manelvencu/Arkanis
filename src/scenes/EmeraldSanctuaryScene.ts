@@ -341,7 +341,7 @@ export class EmeraldSanctuaryScene extends Phaser.Scene {
       .setBackgroundColor('#102c30').setPadding(13,5,13,5);
     const returnButton = text(W-57,60,'←  Volver a la balsa',24).setOrigin(1,0.5)
       .setBackgroundColor('#21403c').setPadding(15,9,15,9).setInteractive({useHandCursor:true});
-    returnButton.on('pointerdown',() => this.returnToVoyage());
+    returnButton.on('pointerdown',() => { if(!this.board?.isOpen)this.returnToVoyage(); });
   }
 
   private setupInput(): void {

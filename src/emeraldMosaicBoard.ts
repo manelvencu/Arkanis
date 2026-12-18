@@ -10,6 +10,7 @@ const BOARD_LEFT = 330, BOARD_TOP = 223;
 const W = 1920, H = 1080;
 const GOLD = 0xc3a267, MINT = 0x98ecd9;
 type TileVisual = { node: Phaser.GameObjects.Container; rim:Phaser.GameObjects.Rectangle; number:Phaser.GameObjects.Text };
+type Button = { node: Phaser.GameObjects.Text; onPress: ()=>void; muted:boolean };
 
 function slotPosition(slot: number): { x:number; y:number } {
   return {x:BOARD_LEFT+(slot%MOSAIC_SIDE+0.5)*CELL, y:BOARD_TOP+(Math.floor(slot/MOSAIC_SIDE)+0.5)*CELL};
@@ -22,11 +23,13 @@ export class EmeraldMosaicBoard {
   private moving: Phaser.Tweens.Tween | undefined;
   private glow!: Phaser.GameObjects.Graphics;
   private count!: Phaser.GameObjects.Text;
+  private controls!: Phaser.GameObjects.Text;
   private status!: Phaser.GameObjects.Text;
   private preview!: Phaser.GameObjects.Image;
   private collect!: Phaser.GameObjects.Text;
   private rewardShard!: Phaser.GameObjects.Image;
   private setupButtons: Phaser.GameObjects.Text[] = [];
+  private buttons: Button[] = [];
   private numbers = false;
   private generation = 0;
   private state = emeraldMosaicScramble().state;
@@ -43,15 +46,20 @@ export class EmeraldMosaicBoard {
   show(): void {
     if (this.root) return;
     this.draw();
+    this.scene.input.on('pointerdown',this.press);
+    this.scene.input.on('pointermove',this.hover);
   }
 
   hide(): void {
+    this.scene.input.off('pointerdown',this.press);
+    this.scene.input.off('pointermove',this.hover);
     this.generation++;
     this.moving?.stop();
     this.moving = undefined;
     this.root?.destroy(true);
     this.root = undefined;
     this.tiles.clear();
+    this.buttons = [];
   }
 
   moveByKey(direction: MosaicDirection): void {
@@ -109,16 +117,13 @@ export class EmeraldMosaicBoard {
       if(!tex.has(frameName)) tex.add(frameName,0,(tile%4)*px,Math.floor(tile/4)*py,px,py);
       const slot=this.state.slots.indexOf(tile),{x,y}=slotPosition(slot);
       const border=s.add.rectangle(0,0,CELL-4,CELL-4,0x1d3331)
-        .setStrokeStyle(2,0xa89768,0.8).setInteractive({useHandCursor:true});
+        .setStrokeStyle(2,0xa89768,0.8);
       const drawn=s.add.image(0,0,EMERALD_MOSAIC_KEY,frameName).setDisplaySize(CELL-9,CELL-9);
       const number=s.add.text(-CELL/2+11,-CELL/2+10,String(tile+1),{
         fontFamily:'Arial, sans-serif',fontSize:'22px',fontStyle:'bold',color:'#fff3cb',
         backgroundColor:'#0b2f36',padding:{x:6,y:3}
       }).setVisible(this.numbers);
       const node=this.add(s.add.container(x,y,[border,drawn,number]));
-      border.on('pointerdown',()=>this.slide(this.state.slots.indexOf(tile)));
-      border.on('pointerover',()=>border.setStrokeStyle(3,MINT,1));
-      border.on('pointerout',()=>border.setStrokeStyle(2,0xa89768,0.8));
       this.tiles.set(tile,{node,rim:border,number});
     }
     this.preview=this.add(s.add.image(BOARD_LEFT+CELL*2,BOARD_TOP+CELL*2,EMERALD_MOSAIC_KEY,'__BASE'))
@@ -141,7 +146,7 @@ export class EmeraldMosaicBoard {
     this.status=this.add(s.add.text(W/2,881,'',{
       fontFamily:'Georgia, serif',fontSize:'25px',color:'#ddedda'
     })).setOrigin(0.5);
-    this.add(s.add.text(W/2,949,'Toca una pieza vecina  ·  Flechas: mover el hueco  ·  Esc: volver',{
+    this.controls=this.add(s.add.text(W/2,949,'Toca una pieza vecina  ·  Flechas: mover el hueco  ·  Esc: volver',{
       fontFamily:'Arial, sans-serif',fontSize:'23px',color:'#97b8ae'
     })).setOrigin(0.5);
     this.collect=this.button(W/2,946,'Recoger el fragmento del mar',()=>this.claim(),{muted:false})
@@ -154,12 +159,41 @@ export class EmeraldMosaicBoard {
       fontFamily:'Georgia, serif',fontSize:opts.small?'22px':'27px',fontStyle:'bold',
       color:opts.muted?'#f8e6bc':'#f3f5d6',backgroundColor:opts.muted?'#45402e':'#23675f',
       padding:{x:opts.small?14:20,y:opts.small?8:11}
-    })).setOrigin(0.5).setInteractive({useHandCursor:true});
-    text.on('pointerdown',callback);
-    text.on('pointerover',()=>text.setBackgroundColor(opts.muted?'#5c5037':'#37897a'));
-    text.on('pointerout',()=>text.setBackgroundColor(opts.muted?'#45402e':'#23675f'));
+    })).setOrigin(0.5);
+    this.buttons.push({node:text,onPress:callback,muted:opts.muted??false});
     return text;
   }
+
+  private slotAt(x:number,y:number): number {
+    const col=Math.floor((x-BOARD_LEFT)/CELL),row=Math.floor((y-BOARD_TOP)/CELL);
+    return col>=0&&col<MOSAIC_SIDE&&row>=0&&row<MOSAIC_SIDE ? col+row*MOSAIC_SIDE : -1;
+  }
+
+  private contains(button:Button,x:number,y:number): boolean {
+    const n=button.node;
+    return n.visible&&Math.abs(n.x-x)<=n.displayWidth/2&&Math.abs(n.y-y)<=n.displayHeight/2;
+  }
+
+  // Unprojected canvas coordinates are exactly those used to draw the board.
+  // This avoids relying on child-list render order for newly reopened modals.
+  private press = (pointer:Phaser.Input.Pointer): void => {
+    if(!this.root)return;
+    const button=this.buttons.find(b=>this.contains(b,pointer.x,pointer.y));
+    if(button){button.onPress();return;}
+    const slot=this.slotAt(pointer.x,pointer.y);
+    if(slot>=0&&this.state.slots[slot]!==MOSAIC_BLANK)this.slide(slot);
+  };
+
+  private hover = (pointer:Phaser.Input.Pointer): void => {
+    if(!this.root)return;
+    const slot=this.slotAt(pointer.x,pointer.y);
+    const tile=this.state.slots[slot];
+    for(const [id,visual] of this.tiles)visual.rim.setStrokeStyle(tile===id?3:2,tile===id?MINT:0xa89768,tile===id?1:0.8);
+    for(const button of this.buttons){
+      const on=this.contains(button,pointer.x,pointer.y);
+      button.node.setBackgroundColor(on?(button.muted?'#5c5037':'#37897a'):(button.muted?'#45402e':'#23675f'));
+    }
+  };
 
   private paintState(): void {
     this.count.setText(`${this.state.moves} ${this.state.moves===1?'movimiento':'movimientos'}`);
@@ -168,6 +202,7 @@ export class EmeraldMosaicBoard {
       this.preview.setVisible(true);
       this.status.setText('¡Las corrientes se han reunido! El altar abre su compartimento.');
       this.collect.setVisible(true);
+      this.controls.setVisible(false);
       this.setupButtons.forEach(button=>button.setVisible(false));
       this.rewardShard.setVisible(true);
       return;
@@ -219,7 +254,7 @@ export class EmeraldMosaicBoard {
 
   private claim():void {
     if(!this.solved||this.moving||!this.root)return;
-    this.collect.disableInteractive();
+    this.collect.setVisible(false);
     this.collectFragment();
   }
 }
