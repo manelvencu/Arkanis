@@ -6,7 +6,7 @@ import sharp from 'sharp';
 
 const props = {
   brambles: [425, 274], block: [279, 324], plate: [349, 209],
-  gate: [418, 277], 'gate-open': [418, 277], log: [471, 168], arch: [463, 408],
+  gate: [418, 277], 'gate-open': [418, 277], log: [471, 168], arch: [463, 408], waystone: [192, 151],
 };
 const images = new Map(), hashes = new Set();
 for (const [name, [width, height]] of Object.entries(props)) {
@@ -34,4 +34,4 @@ for (const x of [.36, .5, .64]) {
   }
 }
 assert(alphaAt('arch', .5, .68) < 8, 'Arch must expose the passage through it');
-console.log('Training props: 7 distinct transparent assets; gate states match dimensions and opening is transparent.');
+console.log('Training props: 8 distinct transparent assets; gate states match dimensions and opening is transparent.');

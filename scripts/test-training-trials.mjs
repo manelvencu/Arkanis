@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {
-  TRAINING_SKILLS, DEXTERITY_MARKERS, TRAINING_BRAMBLES, TRAINING_LOG,
+  TRAINING_SKILLS, DEXTERITY_MARKERS, TRAINING_BRAMBLES, TRAINING_LOG, TRAINING_LOG_DISPLAY,
+  TRAINING_BLOCK, TRAINING_PLATE, TRAINING_GATE, TRAINING_REWARD, TRAINING_GATE_WALLS, TRAINING_BLOCK_LANE, TRAINING_GROUND,
   TRAINING_JUMP_MS, TRAINING_JUMP_SPEED, TRAINING_LOG_CLEARANCE,
   TRAINING_COINS, TRAINING_POTS, advanceDexterity, canExitTraining, clearedTrainingLog,
   insideTrainingRect, trainingJumpHeight
@@ -25,6 +26,14 @@ for (let index = 1; index < DEXTERITY_MARKERS.length; index++) {
       `zigzag leg ${index} runs into brambles`);
   }
 }
+// Jump is now above strength; footprint and drawing both halved.
+assert.deepEqual([TRAINING_LOG.w, TRAINING_LOG.h], [117, 14]);
+assert.deepEqual([TRAINING_LOG_DISPLAY.w, TRAINING_LOG_DISPLAY.h], [122, 43.5]);
+assert(TRAINING_LOG.y < TRAINING_REWARD.y);
+assert(TRAINING_REWARD.y < TRAINING_GATE.y && TRAINING_GATE.y < TRAINING_PLATE.y && TRAINING_PLATE.y < TRAINING_BLOCK.y);
+assert(insideTrainingRect(TRAINING_BLOCK, TRAINING_BLOCK_LANE));
+assert(insideTrainingRect(TRAINING_PLATE, TRAINING_BLOCK_LANE));
+assert(TRAINING_GATE_WALLS.every(p => insideTrainingRect(p, TRAINING_GROUND, -12)));
 assert.equal(trainingJumpHeight(0), 0);
 assert(trainingJumpHeight(TRAINING_JUMP_MS) < .001);
 assert(trainingJumpHeight(TRAINING_JUMP_MS / 2) > TRAINING_LOG_CLEARANCE);

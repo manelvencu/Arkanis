@@ -89,3 +89,15 @@ Los cuatro bancos mantienen su emplazamiento y anclaje, pero pasan de
 con base de colisión ajustada de 29 × 10 a 16 × 5,5. Se regenera la máscara
 de lava para que el suelo antes oculto por el banco conserve sus peligros
 reales; las rutas, guardianes y provisiones no cambian.
+
+## Diagnóstico visual del daño del suelo
+
+Pulsa **G** o toca **DAÑO · G** para activar y desactivar la capa magenta. Está apagada al entrar y se puede combinar con **M** o **MAPA · M** para ver la isla completa. El punto turquesa marca los pies del personaje (las coordenadas de la leyenda son las de la ilustración de referencia). La leyenda evalúa el daño en ese punto con la misma función que usa el juego. La capa muestra la máscara de lava activa y resta el rombo de cada loseta colocada; solo el suavizado visual del borde puede diferir en una fracción de píxel.
+
+Esta vista no altera el daño, las colisiones ni el inventario: el daño de contacto de los guardianes no se dibuja y se anuncia por separado. La máscara base se obtiene por color sobre la ilustración, con una expansión de un píxel alrededor del núcleo caliente y detección de brillo tenue hasta dos píxeles. En la revisión actual 8.585 de las 34.785 celdas calientes proceden de ese margen de detección, por lo que algunas zonas de roca contiguas a una grieta se ven menos rojas pero queman. También importa dónde están los pies, no dónde se dibuja el centro del personaje. La capa permite separar ambos efectos y reportar ubicaciones concretas.
+
+Para generar una imagen completa a partir de la máscara instalada, sin recalcularla y sin incluir losetas de una partida:
+
+```bash
+node scripts/export-fire-lands-damage.mjs /tmp/arkanis-mapa-dano.png
+```

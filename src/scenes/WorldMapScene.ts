@@ -9,8 +9,8 @@ const MAP_TIMEOUT_MS = 60_000;
 const MAP_TARGETS = {
   aldea: { x: 510 / 1220, y: 907 / 1567 },
   desert: { x: 125 / 1220, y: 755 / 1567 },
-  // Punto orientativo para esta primera versión jugable del mundo del fuego.
-  fire: { x: 700 / 1220, y: 735 / 1567 }
+  // Centro del rótulo pintado «Las Tierras del Fuego», al suroeste del mapa.
+  fire: { x: 315 / 1220, y: 1195 / 1567 }
 } as const;
 
 type WorldMapDestination = keyof typeof MAP_TARGETS;
