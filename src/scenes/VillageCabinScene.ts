@@ -1,3 +1,4 @@
+import { INTERIOR_WALK_SPEED, useGridControlledBody } from '../interiorWalking';
 import { getCharacterAssets } from '../characterAssets';
 import * as Phaser from 'phaser';
 import { characters, type CharacterId } from '../gameData';
@@ -24,7 +25,7 @@ type CabinCoin = { index: number; sprite: Phaser.GameObjects.Image };
 const ROOM_WIDTH = 960;
 const ROOM_HEIGHT = 540;
 const PLAYER_SIZE = 68;
-const PLAYER_SPEED = 135;
+
 const DOOR_X = ROOM_WIDTH / 2;
 const DOOR_HALF_WIDTH = 72;
 const EXIT_Y = 500;
@@ -107,7 +108,9 @@ export class VillageCabinScene extends Phaser.Scene {
     const character = this.characterId;
     this.player = this.physics.add.sprite(DOOR_X, 454, `village-cabin-${character}-up`);
     this.player.setDisplaySize(PLAYER_SIZE, PLAYER_SIZE).setDepth(30).setCollideWorldBounds(true);
-    (this.player.body as Phaser.Physics.Arcade.Body).setSize(30, 28).setOffset(19, 38);
+    const body = this.player.body as Phaser.Physics.Arcade.Body;
+    body.setSize(30, 28).setOffset(19, 38);
+    if (this.gridDefinition) useGridControlledBody(body);
 
     this.createCabinContent();
     this.cursors = this.input.keyboard!.createCursorKeys();
@@ -146,7 +149,7 @@ export class VillageCabinScene extends Phaser.Scene {
 
       if (this.gridDefinition) {
         const safeDelta = Math.min(delta, 50);
-        const distance = PLAYER_SPEED * (safeDelta / 1000);
+        const distance = INTERIOR_WALK_SPEED * (safeDelta / 1000);
         const result = moveOnInteriorGrid(
           this.player.x,
           this.player.y,
@@ -163,7 +166,7 @@ export class VillageCabinScene extends Phaser.Scene {
         }
       } else {
         // Interiores de La Aldea todavía no definidos conservan temporalmente el movimiento previo.
-        body.setVelocity(movement.x * PLAYER_SPEED, movement.y * PLAYER_SPEED);
+        body.setVelocity(movement.x * INTERIOR_WALK_SPEED, movement.y * INTERIOR_WALK_SPEED);
         moved = true;
       }
 

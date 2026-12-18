@@ -1,4 +1,4 @@
-import { cellRange, type InteriorGridDefinition } from './interiorGridCollision';
+import { cellRange, type InteriorGridDefinition } from './interiorGridCollision.ts';
 import type { VillageCabinKind } from './villageProgress';
 
 const ROOM_WIDTH = 960;

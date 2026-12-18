@@ -1,3 +1,4 @@
+import { INTERIOR_WALK_SPEED, useGridControlledBody } from '../interiorWalking';
 import { getCharacterAssets } from '../characterAssets';
 import * as Phaser from 'phaser';
 import { characters, type CharacterId } from '../gameData';
@@ -21,7 +22,7 @@ interface ChurchInteriorData {
 const ROOM_WIDTH = 960;
 const ROOM_HEIGHT = 540;
 const PLAYER_SIZE = 68;
-const PLAYER_SPEED = 135;
+
 const ENTRANCE_X = ROOM_WIDTH / 2;
 const EXIT_HALF_WIDTH = 74;
 const EXIT_Y = 500;
@@ -122,7 +123,7 @@ export class ChurchInteriorScene extends Phaser.Scene {
     this.player.setDisplaySize(PLAYER_SIZE, PLAYER_SIZE).setDepth(30);
     const body = this.player.body as Phaser.Physics.Arcade.Body;
     body.setSize(30, 20).setOffset(19, 46);
-    body.setAllowGravity(false);
+    useGridControlledBody(body);
 
     this.cursors = this.input.keyboard!.createCursorKeys();
     const characterData = characters.find((item) => item.id === this.characterId) ?? characters[0];
@@ -182,7 +183,7 @@ export class ChurchInteriorScene extends Phaser.Scene {
       movingDown = movement.y > 0;
 
       const safeDelta = Math.min(delta, 50);
-      const distance = PLAYER_SPEED * (safeDelta / 1000);
+      const distance = INTERIOR_WALK_SPEED * (safeDelta / 1000);
       const result = moveOnInteriorGrid(
         this.player.x,
         this.player.y,

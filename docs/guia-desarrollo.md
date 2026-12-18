@@ -218,3 +218,34 @@ mando en el navegador. Se puede recalibrar desde el mismo botón.
   genéricos, con calibración de ejes y botones, diagonales y zona muerta.
   La verificación física del modelo concreto depende de que el navegador lo
   reconozca como gamepad.
+
+### Velocidad en interiores
+
+Auditoría desde la zona de entrenamiento: las tres cabañas de ZE, las
+tres variantes de La Aldea (monedas, vino y bendición) y la iglesia
+aplicaban el desplazamiento del grid dos veces por fotograma. La escena
+movía el sprite y sincronizaba su cuerpo; Arcade Physics volvía a aplicar
+ese mismo desplazamiento en `postUpdate`. No era un problema del mando ni
+del zoom. Las mediciones reales del navegador confirmaron el factor 2.
+
+Las habitaciones gobernadas por grid usan `useGridControlledBody` de
+`src/interiorWalking.ts`: el cuerpo se actualiza para consultas de
+posición, pero Arcade no vuelve a trasladar al personaje. El paso común
+es 135 unidades/s, frente a las 180–190 de los exteriores. Las salas y los
+mapas de colisión, los premios, los diálogos y las salidas se conservan.
+El templo ya daba un solo paso y conserva su velocidad; ahora también
+declara explícitamente el grid como autoridad de movimiento.
+
+En la herrería el movimiento por casillas era de aproximadamente
+366–394 unidades/s, demasiado rápido. Ahora la duración de cada paso
+depende del tamaño de la casilla: 150 unidades/s al caminar y 110 al
+empujar, con animación acompasada. No modifica las reglas del puzle.
+La tienda del desierto mantiene al jugador inmóvil durante la compra.
+El Santuario de las Mareas usa un desplazamiento continuo sin cuerpo
+Arcade (233 px/s a zoom 1, frente a 270 px/s en los interiores a zoom 2);
+no presentaba doble paso. La Cámara del Fuego mantiene su física lateral,
+salto y obstáculos, igual que los retos exteriores del laberinto y mar.
+
+Regresión: `node scripts/test-interior-walking.mjs` prueba el
+`postUpdate` real de Arcade, la marcha y bloqueo de los siete mapas
+de cabañas/iglesia y los tiempos de paso y empuje de la herrería.

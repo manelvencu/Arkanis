@@ -1,3 +1,4 @@
+import { INTERIOR_WALK_SPEED, useGridControlledBody } from '../interiorWalking';
 import { createMagicTouchButton, preloadMagicTouchControls, bindMagicTouchFeedback } from '../magicTouchControls';
 import { raisedTouchY } from '../touchControlLayout';
 import { createCoinBadge, preloadCoinIcon } from '../coinWalletHud';
@@ -31,7 +32,7 @@ type TouchDirection = 'left' | 'right' | 'up' | 'down';
 const ROOM_WIDTH = 960;
 const ROOM_HEIGHT = 540;
 const PLAYER_SIZE = 68;
-const PLAYER_SPEED = 135;
+
 const CABIN_ASSET_ROOT = './assets/environment/interiors/cabin/';
 const DOOR_X = ROOM_WIDTH / 2;
 const DOOR_HALF_WIDTH = 72;
@@ -121,7 +122,7 @@ export abstract class CabinInteriorScene extends Phaser.Scene {
     this.player.setDisplaySize(PLAYER_SIZE, PLAYER_SIZE).setDepth(30);
     const body = this.player.body as Phaser.Physics.Arcade.Body;
     body.setSize(30, 20).setOffset(19, 46);
-    body.setAllowGravity(false);
+    useGridControlledBody(body);
     body.setImmovable(false);
 
     this.cursors = this.input.keyboard!.createCursorKeys();
@@ -154,7 +155,7 @@ export abstract class CabinInteriorScene extends Phaser.Scene {
       // pasos de máximo 4 px dentro del motor de grid. Así no existe tunnelling:
       // no se puede saltar una celda bloqueada ni siquiera con lag o en diagonal.
       const safeDelta = Math.min(delta, 50);
-      const distance = PLAYER_SPEED * (safeDelta / 1000);
+      const distance = INTERIOR_WALK_SPEED * (safeDelta / 1000);
       const result = moveOnInteriorGrid(
         this.player.x,
         this.player.y,
