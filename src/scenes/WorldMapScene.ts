@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { createCoinBadge, preloadCoinIcon } from '../coinWalletHud';
 
 const MAP_TIMEOUT_MS = 60_000;
 // Puntos centrales de los rótulos sobre arkanis-world-map.png.
@@ -43,6 +44,7 @@ export class WorldMapScene extends Phaser.Scene {
   }
 
   preload(): void {
+    preloadCoinIcon(this);
     this.load.image('story-jewel-complete', './assets/story/joya-completa-arkanis.png');
     this.load.image('story-jewel-pieces', './assets/story/joya-trozos-arkanis.png');
     this.load.image('story-world-map', './assets/maps/arkanis-world-map.png');
@@ -155,6 +157,7 @@ export class WorldMapScene extends Phaser.Scene {
 
   private showWorldMap(): void {
     const { width, height } = this.scale;
+    createCoinBadge(this, width - 122, 60);
 
     const background = this.add.image(width / 2, height / 2, 'story-world-map')
       .setTint(0x50485b)

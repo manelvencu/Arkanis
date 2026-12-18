@@ -1,12 +1,12 @@
+import { claimCoins, getCoinBalance, hasCoinClaim, resetCoinWallet, spendCoins } from './coinWallet.ts';
+
 export type VillageCabinKind = 'coins' | 'wine' | 'blessing';
 
 export interface VillageProgress {
   npcMessageIndex: number;
   fragmentHolderReceived: boolean;
-  coins: number;
+  readonly coins: number;
   energy: number;
-  collectedCabinCoins: number[];
-  templeRewardReceived: boolean;
   desertCarpetPurchased: boolean;
   desertCarpetUsedInMaze: boolean;
   desertFragmentObtained: boolean;
@@ -17,10 +17,8 @@ function initialVillageProgress(): VillageProgress {
   return {
     npcMessageIndex: 0,
     fragmentHolderReceived: false,
-    coins: 0,
+    get coins() { return getCoinBalance(); },
     energy: 100,
-    collectedCabinCoins: [],
-    templeRewardReceived: false,
     desertCarpetPurchased: false,
     desertCarpetUsedInMaze: false,
     desertFragmentObtained: false,
@@ -33,15 +31,11 @@ let progress: VillageProgress = initialVillageProgress();
 /** A character selection starts a new adventure (scene transitions do not). */
 export function resetVillageProgress(): void {
   progress = initialVillageProgress();
+  resetCoinWallet();
 }
 
 export function getVillageProgress(): VillageProgress {
   return progress;
-}
-
-export function setVillageProgressFromTraining(energy: number, coins: number): void {
-  progress.energy = Math.max(0, Math.min(100, energy));
-  progress.coins = Math.max(0, Math.floor(coins));
 }
 
 export function takeNextNpcMessage(): { message: string; deliveredHolder: boolean } | null {
@@ -66,11 +60,12 @@ export function grantFragmentHolderFromPriest(): boolean {
   return true;
 }
 
+const villageCabinCoinId = (index: number): string => `aldea:cabin-coin-${index}`;
+export function hasVillageCabinCoin(index: number): boolean {
+  return hasCoinClaim(villageCabinCoinId(index));
+}
 export function collectVillageCabinCoin(index: number): boolean {
-  if (progress.collectedCabinCoins.includes(index)) return false;
-  progress.collectedCabinCoins.push(index);
-  progress.coins += 1;
-  return true;
+  return Number.isInteger(index) && index >= 0 && index < 10 && claimCoins(villageCabinCoinId(index), 1);
 }
 
 export function setVillageEnergy(value: number): void {
@@ -78,22 +73,18 @@ export function setVillageEnergy(value: number): void {
 }
 
 export function grantTempleReward(amount = 30): boolean {
-  if (progress.templeRewardReceived) return false;
-  progress.templeRewardReceived = true;
-  progress.coins += Math.max(0, Math.floor(amount));
-  return true;
+  return claimCoins('desert:temple-king', amount);
 }
 
 export type DesertCarpetPurchaseResult = 'purchased' | 'owned' | 'insufficient';
 
 export function purchaseDesertCarpet(price = 40): DesertCarpetPurchaseResult {
-  const safePrice = Math.max(0, Math.floor(price));
   if (progress.desertCarpetPurchased) return 'owned';
-  if (progress.coins < safePrice) return 'insufficient';
-
-  progress.coins -= safePrice;
+  if (!Number.isSafeInteger(price) || price <= 0 || getCoinBalance() < price) return 'insufficient';
+  // Set ownership before notifying the balance observers of the charge.
   progress.desertCarpetPurchased = true;
   progress.desertCarpetUsedInMaze = false;
+  spendCoins(price);
   return 'purchased';
 }
 

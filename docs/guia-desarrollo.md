@@ -13,6 +13,7 @@ El juego es una aplicación estática: **Phaser 4.2.1, TypeScript y Vite**, sin 
 | `src/*Refinement.ts` | Correcciones históricas que se instalan al arrancar. Si una escena no se comporta como su clase base, revisa qué refinamientos modifica `main.ts`; no añadas un segundo parche sin identificar el primero. |
 | `src/gameData.ts`, `src/characterAssets.ts` | IDs de personajes, catálogo de recursos y escala visual. |
 | `src/playableSceneUi.ts` | HUD compartido: nombre, energía, monedas, avisos, menú, cruceta y acción; la cámara fija ignora el mundo. El volcán tiene interfaz lateral propia. |
+| `src/coinWallet.ts`, `src/coinWalletHud.ts` | Saldo único de la aventura, cobros por identificador y sincronización de contadores. |
 | `src/villageProgress.ts`, `src/trainingProgress.ts` | Estado mutable de aventura y persistencia limitada a cofres de entrenamiento. |
 | `src/jewelHolder.ts` | Selección de la textura del portador según los fragmentos efectivamente obtenidos. |
 | `src/*WalkableGrid*.ts`, `src/*CollisionMap*.ts` | Modelos de navegación y colisión de las escenas de rejilla. |
@@ -23,7 +24,7 @@ El juego es una aplicación estática: **Phaser 4.2.1, TypeScript y Vite**, sin 
 
 ### Escenas y contratos
 
-- **Inicio:** `IntroScene → CharacterSelectScene → TrainingScene`. La selección abre una aventura nueva. El entrenamiento conserva su escena mientras visitas `CabinOneScene`, `CabinTwoScene` y `CabinThreeScene`; energía y monedas pasan al mundo por Registry y el puente de progreso.
+- **Inicio:** `IntroScene → CharacterSelectScene → TrainingScene`. La selección abre una aventura nueva. El entrenamiento conserva su escena mientras visitas `CabinOneScene`, `CabinTwoScene` y `CabinThreeScene`; la energía se conserva en el estado de aventura y las monedas en el monedero común.
 - **Aldea:** `WorldMapScene → AldeaScene`, con `VillageCabinScene` para monedas, vino y bendición; `ChurchInteriorScene` para el sacerdote y el portador. El regreso vuelve por la entrada correspondiente. El mapa admite transiciones por destino (`aldea`, `fire`, `desert`), evitando repetir la secuencia completa de introducción.
 - **Fuego:** `FireLandsScene → FireVolcanoScene → FireJewelRevealScene → FireLandsScene`. El retorno del interior usa `returnFromVolcano: true`, no la entrada inicial. Una vez conseguido el fragmento, el portal del noreste en el exterior lleva al mapa con `startAtMap: true, destination: 'desert'`.
 - **Desierto:** `DesertScene` duerme al abrir `TempleScene`, `DesertMarketScene` o `MazeScene`. Templo y tienda vuelven al exterior; el laberinto entrega el fragmento a través de `DesertJewelRevealScene` y su salida lleva a `EmeraldSeaScene`. El Mar Esmeralda es un prototipo, no una continuación terminada.
@@ -35,7 +36,7 @@ El juego es una aplicación estática: **Phaser 4.2.1, TypeScript y Vite**, sin 
 2. **HUD y mundo usan cámaras independientes.** Para elementos creados después del HUD, usa `ignoreWorldObject` en los que pertenecen al mundo y `showOnUiCamera` en indicadores de pantalla. No conviertas una etiqueta fija en un objeto del mapa. Una entrada debe conservar tamaño, orientación y progreso en el retorno.
 3. **La habilidad no cambia con el personaje.** Las diferencias visuales no cambian velocidad, alcance o cuadro de colisión. Al añadir una escena, conserva `characterId`, carga el catálogo común y usa claves de textura y de animación que no reutilicen por error las imágenes del jugador anterior.
 4. Si una acción depende de una tecla mantenida, distingue pulsación única (`JustDown`) de movimiento continuo. Los listeners añadidos a teclado o juego deben retirarse al cerrar o reiniciar la escena. Revisa también la alternativa táctil para las acciones nuevas.
-5. El **estado de aventura** es la fuente de verdad para energía, monedas y fragmentos. Registry puede transportar datos de interfaz entre escenas, pero no debe sobrescribir el progreso con una copia antigua.
+5. El estado de aventura conserva la energía y los fragmentos. El [monedero de la aventura](coin-wallet.md) conserva el único saldo de monedas. Registry refleja el saldo, no lo restaura al cambiar de escena.
 
 ## Personajes y arte
 
@@ -54,12 +55,19 @@ Las escenas nuevas cargan los fotogramas cenitales con `getCharacterAssets(id)`.
 | Qué | Fuente | Cuándo se conserva |
 | --- | --- | --- |
 | Cofres leídos del entrenamiento | `trainingProgress.ts`: clave `arkanis.training.progress` en `localStorage`. | Sobrevive a la recarga si el navegador permite almacenamiento. No es un archivo de partida completo. |
-| Vasijas, monedas y energía de la visita al entrenamiento | Instancia de `TrainingScene`. | Mientras se pausa o duerme la escena; no prometen persistencia tras recargar. |
-| Energía, monedas compartidas, objetos del Desierto, portador y fragmentos | `villageProgress.ts`; algunas cifras se reflejan en Phaser Registry. | Dentro de la aventura en memoria. Elegir personaje para empezar una nueva aventura reinicia ese estado. |
+| Vasijas, runas y progreso de los retos del entrenamiento | Instancia de `TrainingScene`. | Mientras se pausa o duerme la escena; los retos pueden reiniciarse en un nuevo intento. |
+| Saldo acumulado de monedas, cobros únicos y gastos | `coinWallet.ts`. | Entre pantallas y al reintentar dentro de la partida. Se reinicia al elegir personaje para una nueva aventura. |
+| Energía, objetos del Desierto, portador y fragmentos | `villageProgress.ts`; algunas cifras se reflejan en Phaser Registry. | Dentro de la aventura en memoria. Elegir personaje para empezar una nueva aventura reinicia ese estado. |
 | Arcones abiertos, losetas disponibles, pasos protegidos y puesto seguro | Estado `FireAdventureProgress` en Registry bajo `arkanis.fireLands.<id>`. | Visitas exterior/interior y recuperación dentro de la partida. Se elimina el registro correspondiente al iniciar una aventura nueva con ese personaje. |
 | Refugios, protección y bloque empujable del volcán | Estado de `FireVolcanoScene` y `fireVolcanoCourse.ts`. | Dentro del intento en el volcán; salir y volver inicia otro intento. |
 
-En La Aldea, el sacerdote entrega el portador. Los fragmentos se conceden **una vez** por aventura; el fuego y el desierto ocupan sectores diferentes. No habilites una salida solo por mostrar una imagen de recompensa: la condición debe leer el logro real. La interfaz del portador admite vacío, fuego, desierto o ambos sin rellenar piezas no obtenidas. Los demás cuadros de ensamblaje del directorio `story/` son arte preparado, no progreso activado.
+En La Aldea, el sacerdote entrega el portador. Los fragmentos se conceden **una vez** por aventura; el fuego y el desierto ocupan sectores diferentes. No habilites una salida solo por mostrar una imagen de recompensa: la condición debe leer el logro real. La cinemática del Desierto muestra el portador previo, con Fuego si ya se obtuvo, y encaja el Desierto antes de mostrar la variante final. Para ambos usa `holder-fire-desert.webp`, optimización del arte existente `Joya-trozos-1-4.png`. El atajo al laberinto sin haber jugado el Fuego no concede ni muestra esa pieza. El HUD y el inventario comparten esta selección de arte, incluso al llegar al prototipo del Mar Esmeralda. Los demás cuadros de ensamblaje del directorio `story/` son arte preparado, no progreso activado.
+
+## Campamento de aventureros: zona de entrenamiento
+
+La zona conserva la ilustración original y los tres interiores con narrativa y cofres. El nuevo arco exige cuatro habilidades demostradas, no la recogida de todas las monedas ni la lectura de todos los cofres. Se evalúan acciones reales de movimiento, magia, empuje y salto. Consulta [documentación del entrenamiento](training-adventurer-camp.md).
+
+Los nuevos recursos están en `public/assets/training/`. Son siete texturas WebP con transparencia: `ze-brambles` (zarzas), `ze-block` (bloque), `ze-plate` (placa), `ze-gate` y `ze-gate-open` (misma escala y anclaje), `ze-log` (tronco) y `ze-arch` (arco de runas). Los seis diseños base fueron validados por Manel antes de integrarlos; la séptima textura representa la verja abierta. No se altera el fondo para cambiar su estado. Las pruebas verifican transparencia, dimensiones, ausencia de recursos repetidos y paso abierto real en la verja.
 
 ## Tierras del Fuego: qué tocar y dónde
 
@@ -96,6 +104,10 @@ node scripts/test-fire-jewel-progress.mjs
 node scripts/test-fire-lands-guardian.mjs
 node scripts/test-village-explorer-assets.mjs
 node scripts/test-church-priest-asset.mjs
+node scripts/test-training-props.mjs
+node scripts/test-training-trials.mjs
+node scripts/test-training-action-assets.mjs
+node scripts/test-coin-wallet.mjs
 npm run dev
 ```
 

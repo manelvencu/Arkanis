@@ -33,6 +33,22 @@ export function getCharacterTrainingAssets(id: CharacterId) {
   } as const;
 }
 
+/** Top-down training actions; feet share the 94% anchor, with right-facing side art. */
+export function getCharacterTrainingActionAssets(id: CharacterId) {
+  const base = `./assets/characters/${id}/training-actions`;
+  return {
+    'jump-down': `${base}/jump-down.webp`,
+    'jump-up': `${base}/jump-up.webp`,
+    'jump-side': `${base}/jump-side.webp`,
+    'push-down-01': `${base}/push-down-01.webp`,
+    'push-down-02': `${base}/push-down-02.webp`,
+    'push-up-01': `${base}/push-up-01.webp`,
+    'push-up-02': `${base}/push-up-02.webp`,
+    'push-side-01': `${base}/push-side-01.webp`,
+    'push-side-02': `${base}/push-side-02.webp`
+  } as const;
+}
+
 export function getCharacterSideActions(id: CharacterId) {
   const base = `./assets/characters/${id}/platform`;
   return {

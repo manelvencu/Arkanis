@@ -181,10 +181,9 @@ export class FireLandsScene extends Phaser.Scene {
     const progress = getVillageProgress();
     const character = characters.find((item) => item.id === this.characterId) ?? characters[0];
     this.ui = createPlayableUi(
-      this, this.characterId, character.name, progress.energy, progress.coins, { carpetOwned: false }
+      this, this.characterId, character.name, progress.energy, { carpetOwned: false }
     );
     this.registry.set('arkanis.player.energy', progress.energy);
-    this.registry.set('arkanis.player.coins', progress.coins);
     this.createAdventureHud();
     this.say(this.returning
       ? (progress.fireFragmentObtained

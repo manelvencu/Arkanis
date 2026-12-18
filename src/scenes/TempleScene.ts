@@ -122,8 +122,7 @@ export class TempleScene extends Phaser.Scene {
       this,
       this.characterId,
       character.name,
-      progress.energy,
-      progress.coins
+      progress.energy
     );
   }
 
@@ -283,15 +282,12 @@ export class TempleScene extends Phaser.Scene {
     if (!KING_REWARD_CELLS.has(`${column}:${row}`)) return;
     if (!grantTempleReward(30)) return;
 
-    const progress = getVillageProgress();
-    // La recompensa ya está guardada, pero el contador se actualiza
-    // cuando las monedas animadas llegan al HUD.
-    this.registry.set('arkanis.player.coins', progress.coins);
+    // The global balance is already reflected in the HUD; the flight is cosmetic.
     this.showKingMessage();
-    this.animateTempleCoinReward(progress.coins);
+    this.animateTempleCoinReward();
   }
 
-  private animateTempleCoinReward(totalCoins: number): void {
+  private animateTempleCoinReward(): void {
     const startX = this.scale.width / 2;
     const startY = this.scale.height / 2;
     const goalX = this.scale.width * (770 / 960);
@@ -315,7 +311,6 @@ export class TempleScene extends Phaser.Scene {
           onComplete: () => {
             coin.destroy();
             if (index === numberOfCoins - 1) {
-              this.ui.updateCoins(totalCoins);
               this.ui.pulseCoins();
             }
           }

@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import { TrainingScene } from './scenes/TrainingScene';
-import { setVillageProgressFromTraining } from './villageProgress';
+import { setVillageEnergy } from './villageProgress';
 
 type TrainingPrototype = {
   __worldMapTransitionInstalled?: boolean;
@@ -14,11 +14,9 @@ type TrainingRuntime = {
   barrier: Phaser.Physics.Arcade.Image;
   characterId: string;
   energy: number;
-  coinsCollected: number;
 };
 
 const REGISTRY_ENERGY_KEY = 'arkanis.player.energy';
-const REGISTRY_COINS_KEY = 'arkanis.player.coins';
 
 export function installWorldMapTransitionRefinement(): void {
   const prototype = TrainingScene.prototype as unknown as TrainingPrototype;
@@ -43,21 +41,18 @@ export function installWorldMapTransitionRefinement(): void {
     runtime.player.anims.stop();
 
     const energy = Math.max(0, Math.min(100, runtime.energy));
-    const coins = Math.max(0, Math.floor(runtime.coinsCollected));
 
     // Guardamos el estado en dos capas: progreso de juego y Registry de Phaser.
     // El Registry pertenece a la instancia completa del juego y sobrevive a los cambios de escena.
-    setVillageProgressFromTraining(energy, coins);
+    setVillageEnergy(energy);
     this.registry.set(REGISTRY_ENERGY_KEY, energy);
-    this.registry.set(REGISTRY_COINS_KEY, coins);
 
     this.cameras.main.fadeOut(750, 3, 2, 8);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
       this.physics.pause();
       this.scene.start('WorldMapScene', {
         characterId: runtime.characterId,
-        energy,
-        coins
+        energy
       });
     });
   };

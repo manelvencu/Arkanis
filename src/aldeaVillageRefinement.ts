@@ -31,7 +31,6 @@ type AldeaRuntime = Phaser.Scene & {
   ui: {
     touchDirections: Record<'left' | 'right' | 'up' | 'down', boolean>;
     updateEnergy: (energy: number) => void;
-    updateCoins: (coins: number) => void;
     ignoreWorldObject: (object: Phaser.GameObjects.GameObject) => void;
     showOnUiCamera: (object: Phaser.GameObjects.GameObject) => void;
   };
@@ -433,7 +432,6 @@ export function installAldeaVillageRefinement(): void {
 
     const progress = getVillageProgress();
     this.ui.updateEnergy(progress.energy);
-    this.ui.updateCoins(progress.coins);
 
     if (this.__villageReturnPosition) {
       this.player.setPosition(this.__villageReturnPosition.x, this.__villageReturnPosition.y);

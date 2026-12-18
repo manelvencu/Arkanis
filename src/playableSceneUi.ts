@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import { DEV_MODE } from './devMode';
+import { bindCoinCounter, preloadCoinIcon } from './coinWalletHud';
 import type { CharacterId } from './gameData';
 import { getCollectedFragmentCount, getVillageProgress } from './villageProgress';
 import { jewelHolderTexture, preloadJewelHolderAssets } from './jewelHolder';
@@ -27,7 +28,6 @@ export interface PlayableUiController {
   touchDirections: Record<TouchDirection, boolean>;
   consumeShootRequest: () => boolean;
   updateEnergy: (energy: number) => void;
-  updateCoins: (coins: number) => void;
   pulseCoins: () => void;
   updateCarpetOwned: (owned: boolean) => void;
   updateStatus: (text: string) => void;
@@ -64,7 +64,7 @@ export function preloadPlayableUiAssets(scene: Phaser.Scene): void {
       `./assets/ui/hud/energy/energy-bar-frame-${level}.png`
     );
   });
-  scene.load.image('playable-coin', './assets/environment/coin-gold-01.png');
+  preloadCoinIcon(scene);
   scene.load.image('playable-desertCarpet', './assets/ui/hud/desert-carpet-icon-01.png');
   scene.load.image('playable-menu', './assets/environment/menu-icon-01.png');
   scene.load.image('playable-magicRayGold', './assets/effects/magic-ray-gold-01.png');
@@ -75,7 +75,6 @@ export function createPlayableUi(
   characterId: CharacterId,
   characterName: string,
   initialEnergy = 100,
-  initialCoins = 0,
   options: PlayableUiOptions = {}
 ): PlayableUiController {
   const touchDirections: Record<TouchDirection, boolean> = {
@@ -141,12 +140,14 @@ export function createPlayableUi(
     .setDisplaySize(25 * HD_SCALE, 25 * HD_SCALE)
     .setScrollFactor(0)
     .setDepth(1004));
-  const coinCounter = remember(scene.add.text((LOGICAL_WIDTH - 165) * HD_SCALE, 41 * HD_SCALE, String(initialCoins), {
+  const coinCounter = remember(scene.add.text((LOGICAL_WIDTH - 165) * HD_SCALE, 41 * HD_SCALE, '', {
     fontFamily: 'Arial',
     fontSize: `${20 * HD_SCALE}px`,
     color: '#2a1808',
     fontStyle: 'bold'
   }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(1005));
+
+  bindCoinCounter(coinCounter);
 
   const statusText = remember(scene.add.text((LOGICAL_WIDTH / 2) * HD_SCALE, 44 * HD_SCALE, '', {
     fontFamily: 'Arial',
@@ -195,9 +196,11 @@ export function createPlayableUi(
   jewelIcon.on('pointerdown', openJewel);
   scene.input.keyboard?.on('keydown-J', openJewel);
   scene.events.on(Phaser.Scenes.Events.RESUME, refreshJewel);
+  scene.events.on(Phaser.Scenes.Events.WAKE, refreshJewel);
   scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
     scene.input.keyboard?.off('keydown-J', openJewel);
     scene.events.off(Phaser.Scenes.Events.RESUME, refreshJewel);
+    scene.events.off(Phaser.Scenes.Events.WAKE, refreshJewel);
   });
 
   const directions: Array<{ direction: TouchDirection; label: string; x: number; y: number }> = [
@@ -309,7 +312,6 @@ export function createPlayableUi(
       return requested;
     },
     updateEnergy,
-    updateCoins: (coins: number) => coinCounter.setText(String(coins)),
     pulseCoins: () => {
       scene.tweens.killTweensOf([coinImage, coinCounter]);
       coinImage.setPosition((LOGICAL_WIDTH - 190) * HD_SCALE, 41 * HD_SCALE);

@@ -164,7 +164,7 @@ export class AldeaScene extends Phaser.Scene {
     this.cameras.main.fadeIn(850, 8, 7, 17);
 
     const character = characters.find((item) => item.id === this.characterId) ?? characters[0];
-    this.ui = createPlayableUi(this, this.characterId, character.name, 100, 0);
+    this.ui = createPlayableUi(this, this.characterId, character.name, 100);
   }
 
   update(time: number): void {

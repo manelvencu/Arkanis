@@ -1,5 +1,5 @@
 import type * as Phaser from 'phaser';
-import { getVillageProgress } from './villageProgress';
+import { getVillageProgress } from './villageProgress.ts';
 
 const ASSETS = {
   'jewel-holder-empty': './assets/story/holder-empty.webp',

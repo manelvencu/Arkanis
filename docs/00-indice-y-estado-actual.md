@@ -9,7 +9,7 @@ La Joya de Arkanis se rompe en ocho fragmentos. El objetivo narrativo es reunirl
 | Tramo | Qué se puede jugar | Siguiente paso |
 | --- | --- | --- |
 | Inicio | Intro, selección de Tiana, Lupe, Manel o Cintia. | Entrenamiento. |
-| Entrenamiento | Movimiento, rayos, vasijas, monedas y tres interiores con cofres. | El portal aparece al completar sus objetivos. Viaje por el mapa a La Aldea. |
+| Entrenamiento | Cuatro retos: destreza entre zarzas, magia con vasijas, fuerza empujando un bloque a una placa y salto sobre un tronco. Se conservan las monedas y las tres cabañas. | El arco de las cuatro habilidades permite el viaje por el mapa a La Aldea al superar los cuatro retos. |
 | La Aldea | Exploración, vecinos, cabañas de monedas, vino y bendición, e iglesia. Explorador con marcha animada y párroco renovado; este entrega el portador. | La salida lleva a Las Tierras del Fuego, no directamente al Desierto. |
 | Tierras del Fuego | Poblado de basalto, caminos y puentes, alijos animados de losetas, grietas térmicas de todo el mapa y cuatro guardianes de obsidiana. [Navegación](fire-lands-navigation.md). | Recoger losetas, elegir cruces y escapar de los guardianes hasta el volcán; sin contador de grietas ni requisito de sellado. |
 | Interior del volcán | Tramo lateral de plataformas, bolas de lava desde arriba y abajo sin aviso, obstáculo empujable, tótems de control y desafío final. | Recuperar el fragmento de fuego. La cinemática lo encaja en el portador y el portal del exterior permite viajar al Desierto. |
@@ -25,6 +25,7 @@ La Joya de Arkanis se rompe en ocho fragmentos. El objetivo narrativo es reunirl
 | --- | --- | --- |
 | Explorar | Flechas en exteriores e interiores. | Cruceta cuando la escena usa los controles comunes. |
 | Rayo | Espacio en las escenas que lo ofrecen (p. ej., entrenamiento, Aldea, Desierto exterior). | Botón de acción. |
+| Entrenamiento: empujar / saltar | Avanzar contra el bloque / Mayús (Shift). | Cruceta hacia el bloque / botón de salto. |
 | Cofres, conversaciones y fragmentos | Acción contextual, normalmente Espacio; algunos diálogos aceptan también Intro. | Botón de acción o pulsación según el aviso de la escena. |
 | Grietas y cofres de Fuego | Espacio junto a un elemento válido. M alterna la vista general. | Botón de acción. |
 | Plataformas del volcán | Flechas izquierda/derecha o A/D; Espacio, ↑ o W para saltar; empuje al avanzar contra el bloque; Escape para salir. | Controles laterales y botón de salto. |
@@ -42,10 +43,13 @@ Espacio **no es una acción global**: su significado depende de la escena. Las i
 ## Documentos activos
 
 - [Guía de desarrollo](guia-desarrollo.md): arquitectura, escenas, arte, progreso, pruebas y despliegue.
+- [Monedero de la aventura](coin-wallet.md): saldo acumulado, cobros, gastos y pruebas entre pantallas.
+- [Campamento de aventureros](training-adventurer-camp.md): disposición, mecánicas y progresión de la nueva zona de entrenamiento.
 - [Navegación de Tierras del Fuego](fire-lands-navigation.md): mapa base, superficies, casas, objetos y comprobaciones espaciales.
 - [La Fragua del Volcán](fire-volcano.md): recorrido lateral, física, zonas, refugios y prueba reproducible.
 - [Estándar de navegación](grid-navigation-standard.md): zonas positivas, pies y entradas.
 - [Colisiones de interiores](interior-grid-collisions.md).
+- [Muros del laberinto del Desierto](desert-maze-walls.md): texturas modulares y lanzadores sin cambios de jugabilidad.
 - [Plano del laberinto](maze-current-labelled.svg) ([sin etiquetas](maze-current.svg)): referencia regenerable desde el código.
 - [Estándar de animación](21-estandar-animacion-personajes.md): identidad estable, transparencia y colisión independiente del arte. La guía actual añade las convenciones del volcán y las variantes WebP.
 

@@ -764,19 +764,19 @@ export class MazeScene extends Phaser.Scene {
     );
     this.load.image(
       'maze-static-stone-block',
-      './assets/world/desert/desert-temple/walls/desert-stone-block-01.png'
+      './assets/world/desert/desert-temple/walls/aztec-wall.webp'
     );
     this.load.image(
       'maze-shoot-down-block',
-      './assets/world/desert/desert-temple/walls/desert-stone-block-shoot-down.png'
+      './assets/world/desert/desert-temple/walls/aztec-wall-jaguar-down.webp'
     );
     this.load.image(
       'maze-shoot-right-block',
-      './assets/world/desert/desert-temple/walls/desert-stone-block-shoot-right.png'
+      './assets/world/desert/desert-temple/walls/aztec-wall-jaguar-right.webp'
     );
     this.load.image(
       'maze-moving-stone-block',
-      './assets/world/desert/desert-temple/walls/desert-stone-block-02.png'
+      './assets/world/desert/desert-temple/walls/aztec-wall.webp'
     );
 
     this.load.image(
@@ -854,7 +854,6 @@ export class MazeScene extends Phaser.Scene {
       this.characterId,
       character.name,
       progress.energy,
-      progress.coins,
       { carpetOwned: hasUsableDesertCarpet() }
     );
   }

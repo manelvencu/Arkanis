@@ -24,7 +24,6 @@ type TrainingPrototype = {
 type TrainingRuntime = {
   characterId: CharacterId;
   energy: number;
-  coinsCollected: number;
   potsDestroyed: number;
   touchDirections: Record<TouchDirection, boolean>;
   touchShootRequested: boolean;
@@ -48,7 +47,6 @@ function syncSharedHud(scene: TrainingScene): void {
   if (!ui) return;
 
   ui.updateEnergy(runtime.energy);
-  ui.updateCoins(runtime.coinsCollected);
   ui.updateStatus(`Vasijas ${runtime.potsDestroyed}/10`);
 }
 
@@ -91,8 +89,7 @@ export function installHdRenderingRefinement(): void {
       this,
       runtime.characterId,
       character.name,
-      runtime.energy,
-      runtime.coinsCollected
+      runtime.energy
     );
 
     // TrainingScene continúa leyendo touchDirections y touchShootRequested internamente.

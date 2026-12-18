@@ -5,7 +5,6 @@ import { getVillageProgress } from './villageProgress';
 type AldeaRuntime = Phaser.Scene & {
   ui: {
     updateEnergy: (energy: number) => void;
-    updateCoins: (coins: number) => void;
   };
 };
 
@@ -15,7 +14,6 @@ type AldeaPrototype = {
 };
 
 const REGISTRY_ENERGY_KEY = 'arkanis.player.energy';
-const REGISTRY_COINS_KEY = 'arkanis.player.coins';
 
 export function installPlayerProgressBridge(): void {
   const prototype = AldeaScene.prototype as unknown as AldeaPrototype;
@@ -32,8 +30,6 @@ export function installPlayerProgressBridge(): void {
     // Nunca debe sobrescribir el progreso al volver a La Aldea.
     const progress = getVillageProgress();
     this.registry.set(REGISTRY_ENERGY_KEY, progress.energy);
-    this.registry.set(REGISTRY_COINS_KEY, progress.coins);
     this.ui.updateEnergy(progress.energy);
-    this.ui.updateCoins(progress.coins);
   };
 }

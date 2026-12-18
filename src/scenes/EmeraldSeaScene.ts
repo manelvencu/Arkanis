@@ -1,6 +1,8 @@
 import { getCharacterAssets } from '../characterAssets';
 import * as Phaser from 'phaser';
-import { type CharacterId } from '../gameData';
+import { characters, type CharacterId } from '../gameData';
+import { createPlayableUi, preloadPlayableUiAssets, type PlayableUiController } from '../playableSceneUi';
+import { getVillageProgress } from '../villageProgress';
 
 interface EmeraldSeaSceneData {
   characterId?: CharacterId;
@@ -15,6 +17,7 @@ export class EmeraldSeaScene extends Phaser.Scene {
   private characterId: CharacterId = 'tiana';
   private player!: Phaser.Physics.Arcade.Sprite;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
+  private ui!: PlayableUiController;
 
   constructor() {
     super('EmeraldSeaScene');
@@ -25,6 +28,7 @@ export class EmeraldSeaScene extends Phaser.Scene {
   }
 
   preload(): void {
+    preloadPlayableUiAssets(this);
     this.load.image(
       `emerald-sea-player-${this.characterId}`,
       getCharacterAssets(this.characterId).down
@@ -99,6 +103,11 @@ export class EmeraldSeaScene extends Phaser.Scene {
     this.cameras.main.setZoom(2);
     this.cameras.main.startFollow(this.player, true, 0.1, 0.1);
     this.cameras.main.fadeIn(500, 20, 80, 72);
+
+    const progress = getVillageProgress();
+    const name = characters.find(character => character.id === this.characterId)?.name ?? characters[0].name;
+    this.ui = createPlayableUi(this, this.characterId, name, progress.energy, { carpetOwned: false });
+    this.ui.updateStatus('EL MAR ESMERALDA');
   }
 
   update(): void {
@@ -108,10 +117,10 @@ export class EmeraldSeaScene extends Phaser.Scene {
     let x = 0;
     let y = 0;
 
-    if (this.cursors.left.isDown) x -= 1;
-    if (this.cursors.right.isDown) x += 1;
-    if (this.cursors.up.isDown) y -= 1;
-    if (this.cursors.down.isDown) y += 1;
+    if (this.cursors.left.isDown || this.ui.touchDirections.left) x -= 1;
+    if (this.cursors.right.isDown || this.ui.touchDirections.right) x += 1;
+    if (this.cursors.up.isDown || this.ui.touchDirections.up) y -= 1;
+    if (this.cursors.down.isDown || this.ui.touchDirections.down) y += 1;
 
     if (x === 0 && y === 0) return;
 
