@@ -1,39 +1,13 @@
-/** Coordinates follow the unchanged Fire Lands illustration (1400 × 1050).
- * A fissure is a set of continuous, hand-traced hot veins; the installed tile
- * shields only its own ground-level diamond, not the rest of the vein.
- */
-export const FIRE_FISSURES = [
-  { id: 'pueblo-oeste', name: 'Umbral del poblado', x: 388, y: 702, halfWidth: 17, halfHeight: 8, hotRadius: 4.2,
-    lines: [[[380, 670], [393, 672], [389, 679], [390, 686], [398, 695], [392, 700], [389, 709], [378, 717], [371, 722], [368, 729], [357, 732]],
-      [[371, 722], [387, 722], [401, 724], [410, 733], [411, 740], [426, 748], [423, 752], [410, 761]],
-      [[390, 686], [405, 686], [413, 689]]] },
-  { id: 'pueblo-este', name: 'Salida de las fraguas', x: 603, y: 693, halfWidth: 17, halfHeight: 8, hotRadius: 3.8,
-    lines: [[[553, 730], [571, 722], [582, 715], [590, 708], [583, 704], [592, 700], [607, 694], [612, 690], [618, 693], [625, 695]],
-      [[582, 715], [580, 725], [592, 733]]] },
-  { id: 'cantera', name: 'Cantera de basalto', x: 968, y: 778, halfWidth: 18, halfHeight: 9, hotRadius: 4.1,
-    lines: [[[941, 721], [959, 723], [980, 728], [994, 734], [1006, 742], [1012, 749], [993, 760], [985, 766], [975, 769], [968, 778], [958, 784], [953, 790], [942, 798], [945, 807], [938, 814], [924, 822]],
-      [[975, 769], [963, 771], [951, 775]], [[958, 784], [976, 783], [983, 777]],
-      [[942, 798], [930, 801], [922, 805]]] },
-  { id: 'puente-oriental', name: 'Senda de los mineros', x: 1066, y: 720, halfWidth: 17, halfHeight: 8, hotRadius: 4.0,
-    lines: [[[1091, 684], [1084, 701], [1078, 705], [1075, 712], [1070, 715], [1066, 722], [1052, 727], [1073, 729], [1087, 733], [1099, 738], [1117, 741], [1127, 748], [1141, 752]],
-      [[1084, 701], [1090, 707], [1100, 702], [1107, 692], [1119, 696], [1137, 694]],
-      [[1075, 712], [1085, 716], [1080, 721]]] },
-  { id: 'vigia', name: 'Atalaya de las brasas', x: 1065, y: 514, halfWidth: 18, halfHeight: 9, hotRadius: 3.8,
-    lines: [[[1049, 530], [1059, 520], [1071, 512], [1081, 506], [1087, 496], [1103, 490], [1112, 483]],
-      [[1087, 496], [1078, 489], [1068, 492], [1059, 489], [1053, 479]]] },
-  { id: 'central', name: 'Encrucijada', x: 786, y: 390, halfWidth: 17, halfHeight: 8, hotRadius: 4.0,
-    lines: [[[745, 402], [753, 391], [767, 392], [777, 394], [791, 389], [802, 386], [810, 380], [823, 379], [835, 369]],
-      [[767, 392], [773, 402], [769, 412], [779, 420]], [[810, 380], [816, 370], [809, 363]],
-      [[753, 391], [744, 385]]] },
-  { id: 'volcan', name: 'Ladera del volcán', x: 443, y: 230, halfWidth: 14, halfHeight: 10, hotRadius: 5.2,
-    lines: [[[414, 216], [423, 220], [432, 224], [440, 229], [450, 234], [462, 239], [469, 241]]] }
-] as const;
+import { FIRE_LAVA_MASK } from './fireLandsLavaMask.ts';
+import { FIRE_LANDS_ART_SCALE as scale, isFireLandsWalkable } from './fireLandsNavigation.ts';
 
+/** Map coordinates below refer to the unchanged 1400 × 1050 illustration. */
 export const FIRE_CACHES = [
   { id: 'pueblo', name: 'Suministros del poblado', x: 461, y: 660, units: 3, rest: true },
-  { id: 'mineros', name: 'Alijo de los mineros', x: 906, y: 800, units: 2, rest: true },
-  { id: 'vigia', name: 'Arcón de la atalaya', x: 1189, y: 521, units: 2, rest: true },
-  { id: 'portal', name: 'Reserva del portal', x: 1167, y: 244, units: 1, rest: false }
+  { id: 'mineros', name: 'Alijo de los mineros', x: 906, y: 800, units: 3, rest: true },
+  { id: 'vigia', name: 'Arcón de la atalaya', x: 1189, y: 521, units: 3, rest: true },
+  { id: 'refugio', name: 'Refugio de la encrucijada', x: 660, y: 320, units: 2, rest: true },
+  { id: 'portal', name: 'Reserva del portal', x: 1188, y: 225, units: 2, rest: false }
 ] as const;
 
 export const FIRE_VOLCANO_ENTRY = { x: 282, y: 279 };
@@ -42,19 +16,24 @@ export const FIRE_ONWARD_PORTAL = { x: 1215, y: 211 };
 
 export const FIRE_ADVENTURE_REGISTRY_PREFIX = "arkanis.fireLands.";
 
-export type FireFissure = typeof FIRE_FISSURES[number];
-export type FireFissureId = FireFissure['id'];
 export type FireCache = typeof FIRE_CACHES[number];
 export type FireCacheId = FireCache['id'];
 
+export interface FireFrostTile {
+  readonly x: number;
+  readonly y: number;
+  readonly halfWidth: number;
+  readonly halfHeight: number;
+}
+
 export interface FireAdventureProgress {
   tiles: number;
-  sealed: FireFissureId[];
+  placedTiles: FireFrostTile[];
   opened: FireCacheId[];
   checkpoint?: FireCacheId;
 }
 
-export const newFireAdventure = (): FireAdventureProgress => ({ tiles: 0, sealed: [], opened: [] });
+export const newFireAdventure = (): FireAdventureProgress => ({ tiles: 0, placedTiles: [], opened: [] });
 
 export function collectFireCache(state: FireAdventureProgress, cache: FireCache): boolean {
   if (state.opened.includes(cache.id)) return false;
@@ -64,44 +43,116 @@ export function collectFireCache(state: FireAdventureProgress, cache: FireCache)
   return true;
 }
 
-export function sealFireFissure(state: FireAdventureProgress, fissure: FireFissure): boolean {
-  if (state.tiles < 1 || state.sealed.includes(fissure.id)) return false;
-  state.tiles -= 1;
-  state.sealed.push(fissure.id);
-  return true;
-}
+const HALF_WIDTH = 18;
+const HALF_HEIGHT = 10;
+const onGround = (x: number, y: number) => isFireLandsWalkable(x*scale,y*scale);
 
-function distanceToSegmentSquared(x: number, y: number, ax: number, ay: number, bx: number, by: number): number {
-  const dx = bx - ax;
-  const dy = by - ay;
-  const projection = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
-  return (x - (ax + dx * projection)) ** 2 + (y - (ay + dy * projection)) ** 2;
-}
-
-export function isOnFireFrostTile(fissure: FireFissure, x: number, y: number): boolean {
-  return Math.abs(x - fissure.x) / fissure.halfWidth
-    + Math.abs(y - fissure.y) / fissure.halfHeight <= 1;
-}
-
-export function isInsideFireFissure(fissure: FireFissure, x: number, y: number): boolean {
-  const radiusSquared = fissure.hotRadius ** 2;
-  for (const line of fissure.lines) {
-    for (let i = 1; i < line.length; i++) {
-      const [ax, ay] = line[i - 1];
-      const [bx, by] = line[i];
-      if (distanceToSegmentSquared(x, y, ax, ay, bx, by) <= radiusSquared) return true;
-    }
+export function isFireLavaCrack(x: number, y: number): boolean {
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+  const col = Math.round(x);
+  const spans = FIRE_LAVA_MASK[Math.round(y)];
+  if (spans) for (let i=0; i<spans.length; i+=2) {
+    if (col < spans[i]) break;
+    if (col < spans[i+1]) return true;
   }
   return false;
 }
 
-export function damagingFireFissure(state: FireAdventureProgress, x: number, y: number): FireFissure | undefined {
-  return FIRE_FISSURES.find(fissure =>
-    isInsideFireFissure(fissure, x, y)
-      && !(state.sealed.includes(fissure.id) && isOnFireFrostTile(fissure, x, y))
-  );
+export function isOnFireFrostTile(tile: FireFrostTile, x: number, y: number): boolean {
+  return Math.abs(x-tile.x)/tile.halfWidth + Math.abs(y-tile.y)/tile.halfHeight <= 1;
 }
 
-export function canEnterFireVolcano(state: FireAdventureProgress): boolean {
-  return FIRE_FISSURES.every(fissure => state.sealed.includes(fissure.id));
+export function damagingFireFissure(state: FireAdventureProgress, x: number, y: number): boolean {
+  return isFireLavaCrack(x,y) && !state.placedTiles.some(tile => isOnFireFrostTile(tile,x,y));
+}
+
+function stableTile(x: number, y: number): boolean {
+  if (!onGround(x,y)) return false;
+  // Require continuous solid support under the diamond. Very near a wall
+  // a smaller temporary search does not teleport the result past the player.
+  for (const [dx,dy] of [[-HALF_WIDTH,0],[HALF_WIDTH,0],[0,-HALF_HEIGHT],[0,HALF_HEIGHT]]) {
+    for (const step of [0.35,0.65,0.9]) if (!onGround(x+dx*step,y+dy*step)) return false;
+  }
+  return true;
+}
+
+const crossingAxes = Array.from({length: 8}, (_,i) => [Math.cos(i*Math.PI/8),Math.sin(i*Math.PI/8)]);
+const hasSafeCrossing = (x: number,y: number) => crossingAxes.some(([dx,dy]) => [-1,1].every(sign => {
+  const rim = 1/(Math.abs(dx)/HALF_WIDTH+Math.abs(dy)/HALF_HEIGHT);
+  for(let step=1;step<=Math.ceil(rim)+3;step++) {
+    const vx=sign*step*dx,vy=sign*step*dy;
+    if(!onGround(x+vx,y+vy))return false;
+    if(step>rim && isFireLavaCrack(x+vx,y+vy)) return false;
+  }
+  return true;
+}));
+
+// Feasibility depends only on immutable terrain; cache checks when walking
+// along a crack and evaluating its action prompt repeatedly.
+const supportCache = new Uint8Array(1400*1050);
+function supportsFireTile(x:number,y:number): boolean {
+  if (!Number.isInteger(x) || !Number.isInteger(y) || x<0 || x>=1400 || y<0 || y>=1050) return false;
+  const index = y*1400+x;
+  if (!supportCache[index]) {
+    supportCache[index] = stableTile(x,y) && hasSafeCrossing(x,y) ? 1 : 2;
+  }
+  return supportCache[index] === 1;
+}
+
+function hasDirectGround(x: number, y: number, tx: number, ty: number): boolean {
+  const count = Math.ceil(Math.hypot(tx-x,ty-y)/2);
+  for(let i=1;i<count;i++) if(!onGround(x+(tx-x)*i/count,y+(ty-y)*i/count)) return false;
+  return true;
+}
+
+function tileAlreadyCovers(state: FireAdventureProgress, x: number, y: number): boolean {
+  return state.placedTiles.some(tile => isOnFireFrostTile(tile,x,y));
+}
+
+/** Find the nearest *uncovered* hot art pixel that can hold a tile and be
+ * reached directly on the same platform. Does not spend/check inventory.
+ * Nearby alternatives remain local; an obstruction never snaps to a remote
+ * predefined position. */
+export function findFireTilePlacement(
+  state: FireAdventureProgress, x: number, y: number, maxDistance: number
+): FireFrostTile | undefined {
+  if (!Number.isFinite(maxDistance) || maxDistance < 0 || !onGround(x,y)) return;
+  if (tileAlreadyCovers(state,x,y)) return; // walk off an existing tile before using another
+  const max2 = maxDistance*maxDistance;
+  const left = Math.ceil(x-maxDistance), right = Math.floor(x+maxDistance);
+  const candidates: { x:number; y:number; d2:number }[] = [];
+  let nearestHot2 = Infinity;
+  for (let row=Math.ceil(y-maxDistance);row<=y+maxDistance;row++) {
+    const spans=FIRE_LAVA_MASK[row];
+    if (!spans) continue;
+    const dy2=(row-y)**2;
+    for (let i=0;i<spans.length;i+=2) {
+      if (spans[i]>right) break;
+      for(let col=Math.max(left,spans[i]);col<=Math.min(right,spans[i+1]-1);col++){
+        const d2=dy2+(col-x)**2;
+        if(d2>max2)continue;
+        nearestHot2=Math.min(nearestHot2,d2);
+        candidates.push({x:col,y:row,d2});
+      }
+    }
+  }
+  // Standing on or beside a protected crossing should not spend a second
+  // tile on an unrelated vein. Step along the uncovered seam to place more.
+  const local2 = (Math.sqrt(nearestHot2)+7)**2;
+  candidates.sort((a,b)=>a.d2-b.d2);
+  for (const candidate of candidates) {
+    if (candidate.d2>local2) break;
+    const {x:tx,y:ty}=candidate;
+    if (!tileAlreadyCovers(state,tx,ty) && supportsFireTile(tx,ty) && hasDirectGround(x,y,tx,ty)) {
+      return { x:tx,y:ty,halfWidth:HALF_WIDTH,halfHeight:HALF_HEIGHT };
+    }
+  }
+}
+
+export function placeFireTile(state: FireAdventureProgress, tile: FireFrostTile): boolean {
+  if (state.tiles<1 || !isFireLavaCrack(tile.x,tile.y) || !supportsFireTile(tile.x,tile.y)
+    || tileAlreadyCovers(state,tile.x,tile.y)) return false;
+  state.placedTiles.push({x:tile.x,y:tile.y,halfWidth:HALF_WIDTH,halfHeight:HALF_HEIGHT});
+  state.tiles--;
+  return true;
 }

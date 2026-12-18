@@ -1,6 +1,6 @@
 import type * as Phaser from 'phaser';
 import { FIRE_LANDS_ART_SCALE, isFireLandsWalkable } from './fireLandsNavigation';
-import { createGuardianState, stepGuardian, type GuardianPoint, type GuardianState } from './fireLandsGuardianBehavior';
+import { createGuardianState, stepGuardian, OBSIDIAN_GUARDIAN_STATIONS, type GuardianPoint, type GuardianState, type GuardianStation } from './fireLandsGuardianBehavior';
 
 const GUARDIAN_ART = 'fire-obsidian-guardian';
 const FRAME_WIDTH = 136;
@@ -22,8 +22,8 @@ export function preloadFireGuardian(scene: Phaser.Scene): void {
   });
 }
 
-export function createFireGuardian(scene: Phaser.Scene): FireGuardian {
-  const state = createGuardianState();
+function createFireGuardian(scene: Phaser.Scene, station: GuardianStation): FireGuardian {
+  const state = createGuardianState(station);
   const x = state.x * SCALE;
   const y = state.y * SCALE;
   return {
@@ -34,15 +34,15 @@ export function createFireGuardian(scene: Phaser.Scene): FireGuardian {
   };
 }
 
-export function resetFireGuardian(guardian: FireGuardian): void {
-  Object.assign(guardian.state, createGuardianState());
+function resetFireGuardian(guardian: FireGuardian): void {
+  Object.assign(guardian.state, createGuardianState(guardian.state.station));
   const { x, y } = guardian.state;
   guardian.shadow.setPosition(x * SCALE, y * SCALE).setDepth(y * SCALE - 1);
   guardian.sprite.setPosition(x * SCALE, y * SCALE).setDepth(y * SCALE)
     .setFrame(0).setFlipX(false).clearTint();
 }
 
-export function updateFireGuardian(
+function updateFireGuardian(
   guardian: FireGuardian, player: GuardianPoint, delta: number, onHit: () => void,
   isHazard: (point: GuardianPoint) => boolean, targetIsSafe = false
 ): void {
@@ -56,5 +56,23 @@ export function updateFireGuardian(
     .setFrame(frame).setFlipX(flipX);
   if (mode === 'chase') guardian.sprite.setTint(0xffdfcd);
   else guardian.sprite.clearTint();
+  if (hit) onHit();
+}
+
+export function createFireGuardians(scene: Phaser.Scene): FireGuardian[] {
+  return OBSIDIAN_GUARDIAN_STATIONS.map(station => createFireGuardian(scene, station));
+}
+
+export function resetFireGuardians(guardians: readonly FireGuardian[]): void {
+  guardians.forEach(resetFireGuardian);
+}
+
+export function updateFireGuardians(
+  guardians: readonly FireGuardian[], player: GuardianPoint, delta: number, onHit: () => void,
+  isHazard: (point: GuardianPoint) => boolean, targetIsSafe = false
+): void {
+  // Stations are disjoint. Defend against stacked hits even if future stations overlap.
+  let hit = false;
+  guardians.forEach(guardian => updateFireGuardian(guardian, player, delta, () => { hit = true; }, isHazard, targetIsSafe));
   if (hit) onHit();
 }
