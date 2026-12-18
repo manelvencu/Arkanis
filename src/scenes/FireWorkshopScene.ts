@@ -1,3 +1,4 @@
+import { workshopStepDuration } from '../interiorWalking';
 import { raisedTouchY } from '../touchControlLayout';
 import * as Phaser from 'phaser';
 import { characters, type CharacterId } from '../gameData';
@@ -18,8 +19,7 @@ const FLOOR_X = 200;
 const FLOOR_Y = 223;
 const CELL_X = 56;
 const CELL_Y = 52;
-const STEP_MS = 142;
-const PUSH_MS = 215;
+const BLOCKED_RETRY_MS = 142;
 const px = (cell: WorkshopCell): number => FLOOR_X + cell[0] * CELL_X;
 const py = (cell: WorkshopCell): number => FLOOR_Y + cell[1] * CELL_Y;
 type Facing = 'down' | 'up' | 'side';
@@ -184,7 +184,7 @@ export class FireWorkshopScene extends Phaser.Scene {
   }
 
   private tryStep(dx: number,dy: number,time: number): void {
-    this.nextMoveAt = time + STEP_MS;
+    this.nextMoveAt = time + BLOCKED_RETRY_MS;
     if (dy > 0 && sameWorkshopCell(this.cell,WORKSHOP_START)) {
       this.leave();
       return;
@@ -196,7 +196,7 @@ export class FireWorkshopScene extends Phaser.Scene {
     this.cell = step.player;
     this.busy = true;
     const pushing = step.pushed >= 0;
-    const duration = pushing ? PUSH_MS : STEP_MS;
+    const duration = workshopStepDuration(dx * CELL_X, dy * CELL_Y, pushing);
     const actions = pushing ? 'push' : 'walk';
     this.pose(pushing ? `push-${this.facing}-01` : this.facing);
     this.player.play(this.animation(actions,this.facing));
@@ -325,8 +325,8 @@ export class FireWorkshopScene extends Phaser.Scene {
           key,frames:poses.map(pose=>({key:this.texture(pose)})),frameRate,repeat:-1
         });
       };
-      create('walk',[`${facing}1`,`${facing}2`],14);
-      create('push',[`push-${facing}-01`,`push-${facing}-02`],10);
+      create('walk',[`${facing}1`,`${facing}2`],8);
+      create('push',[`push-${facing}-01`,`push-${facing}-02`],6);
     }
   }
 }

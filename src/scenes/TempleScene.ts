@@ -1,3 +1,4 @@
+import { INTERIOR_WALK_SPEED, useGridControlledBody } from '../interiorWalking';
 import { getCharacterAssets } from '../characterAssets';
 import * as Phaser from 'phaser';
 import { characters, type CharacterId } from '../gameData';
@@ -29,7 +30,7 @@ const BACKGROUND_KEY = 'temple-interior-furnished-01';
 const GRID_TEXTURE_KEY = 'temple-grid-guide';
 
 const PLAYER_SIZE = 68;
-const PLAYER_SPEED = 135;
+
 const PLAYER_FOOT_OFFSET_Y = 25;
 
 // Entrada interior centrada y de cuatro bloques de ancho.
@@ -143,7 +144,7 @@ export class TempleScene extends Phaser.Scene {
     if (x !== 0 || y !== 0) {
       const movement = new Phaser.Math.Vector2(x, y).normalize();
       const safeDelta = Math.min(delta, 50);
-      const distance = PLAYER_SPEED * (safeDelta / 1000);
+      const distance = INTERIOR_WALK_SPEED * (safeDelta / 1000);
 
       const moved = this.movePlayerWithinWalkableGrid(
         movement.x * distance,
@@ -162,6 +163,7 @@ export class TempleScene extends Phaser.Scene {
       }
 
       if (moved) {
+        body.updateFromGameObject();
         this.player.anims.play(`temple-walk-${this.characterId}-${this.facing}`, true);
       } else {
         this.player.anims.stop();
@@ -243,7 +245,7 @@ export class TempleScene extends Phaser.Scene {
 
     const body = this.player.body as Phaser.Physics.Arcade.Body;
     body.setSize(30, 20).setOffset(19, 46);
-    body.setAllowGravity(false);
+    useGridControlledBody(body);
   }
 
   private createPlayerAnimations(): void {

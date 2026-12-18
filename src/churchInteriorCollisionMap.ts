@@ -1,4 +1,4 @@
-import { cellRange, type InteriorGridDefinition } from './interiorGridCollision';
+import { cellRange, type InteriorGridDefinition } from './interiorGridCollision.ts';
 
 const ROOM_WIDTH = 960;
 const ROOM_HEIGHT = 540;
