@@ -7,6 +7,7 @@ import {
   findFireTilePlacement, placeFireTile, damagingFireFissure, isFireLavaCrack,
   type FireAdventureProgress, type FireFrostTile, type FireCache
 } from '../fireLandsAdventure';
+import { WORKSHOP_DOOR, isWorkshopDoorApproach } from '../fireWorkshop';
 import { FIRE_LAVA_MASK } from '../fireLandsLavaMask';
 import { getVillageProgress, setVillageEnergy } from '../villageProgress';
 import { isFireLandsWalkable, FIRE_LANDS_HOUSES, FIRE_LANDS_ART_SCALE, FIRE_LANDS_PROP_TYPES, FIRE_LANDS_PROPS, FIRE_NORTHWEST_BRIDGE_OCCLUDERS, fireNorthwestBridgeHorizontalStep } from '../fireLandsNavigation';
@@ -61,6 +62,7 @@ const DAMAGE_MASK_HEIGHT = 1050;
 type ActionTarget =
   | { kind: 'tile'; tile: FireFrostTile }
   | { kind: 'cache'; cache: FireCache }
+  | { kind: 'workshop' }
   | { kind: 'volcano' }
   | { kind: 'portal' };
 
@@ -164,6 +166,12 @@ export class FireLandsScene extends Phaser.Scene {
         .setOrigin(0.5, 1)
         .setDisplaySize(house.width * FIRE_LANDS_ART_SCALE, house.height * FIRE_LANDS_ART_SCALE)
         .setDepth(y);
+      if (house.id === 'quarry-home') {
+        this.add.text(x, (house.y-34)*WORLD_SCALE, 'HERRERÍA', {
+          fontFamily:'Georgia, serif',fontSize:'13px',fontStyle:'bold',
+          color:'#ffedc9',backgroundColor:'#3c271c',padding:{x:6,y:3}
+        }).setOrigin(0.5).setDepth(y+0.1);
+      }
     }
     for (const prop of FIRE_LANDS_PROPS) {
       const dimensions = FIRE_LANDS_PROP_TYPES[prop.type];
@@ -395,6 +403,7 @@ export class FireLandsScene extends Phaser.Scene {
       Math.hypot(point.x - FIRE_ONWARD_PORTAL.x, point.y - FIRE_ONWARD_PORTAL.y) <= GATE_ACTION_DISTANCE) {
       return { kind: 'portal' };
     }
+    if (isWorkshopDoorApproach(point.x, point.y)) return { kind: 'workshop' };
     const tile = findFireTilePlacement(this.adventure, point.x, point.y, TILE_ACTION_DISTANCE);
     if (tile) consider({ kind: 'tile', tile }, tile, TILE_ACTION_DISTANCE);
     for (const cache of FIRE_CACHES) {
@@ -518,6 +527,7 @@ export class FireLandsScene extends Phaser.Scene {
     for (const cache of FIRE_CACHES) {
       if (!this.adventure.opened.includes(cache.id)) marker(cache.x, cache.y, 'Arcón', 0xffdb8b);
     }
+    marker(WORKSHOP_DOOR.x, WORKSHOP_DOOR.y, 'Herrería', 0xecad74);
     marker(FIRE_VOLCANO_ENTRY.x, FIRE_VOLCANO_ENTRY.y, 'Volcán', 0xfccd78);
     marker(FIRE_ONWARD_PORTAL.x, FIRE_ONWARD_PORTAL.y, 'Portal', 0xce9bff);
     const feet = this.playerFeet();
@@ -552,6 +562,8 @@ export class FireLandsScene extends Phaser.Scene {
       hint = this.adventure.opened.includes(target.cache.id)
         ? 'Puesto seguro  ·  Espacio: descansar'
         : `${target.cache.name}  ·  Espacio: abrir`;
+    } else if (target?.kind === 'workshop') {
+      hint = 'Herrería de la cantera  ·  Espacio / ✦: entrar';
     } else if (target?.kind === 'volcano') {
       hint = 'Cámara del Fuego  ·  Espacio: entrar';
     } else if (target?.kind === 'portal') {
@@ -642,6 +654,10 @@ export class FireLandsScene extends Phaser.Scene {
       this.say('Paso protegido. Pisa la loseta; el resto de la lava todavía quema.', 1700);
       return;
     }
+    if (target?.kind === 'workshop') {
+      this.enterWorkshop();
+      return;
+    }
     if (target?.kind === 'volcano') {
       this.leaveFor('FireVolcanoScene');
       return;
@@ -652,6 +668,28 @@ export class FireLandsScene extends Phaser.Scene {
       return;
     }
     this.noticeUntil = 0;
+  }
+
+  private enterWorkshop(): void {
+    this.transitioning = true;
+    this.player.stop();
+    this.cameras.main.once('camerafadeoutcomplete', () => {
+      // Sleep, do not stop: guardians, NPC positions, camera, bridge state,
+      // opened/safe caches and all of the exterior's state are left in place.
+      this.events.once(Phaser.Scenes.Events.WAKE, () => {
+        this.transitioning = false;
+        this.mapRequested = this.actionRequested = false;
+        Object.values(this.cursors).forEach(key => key.reset());
+        for (const d of ['left','right','up','down'] as const) this.ui.touchDirections[d] = false;
+        this.ui.consumeShootRequest();
+        this.noticeUntil = 0;
+        this.updateAdventureHud();
+        this.cameras.main.fadeIn(280, 24, 12, 9);
+      });
+      this.scene.sleep();
+      this.scene.launch('FireWorkshopScene', { characterId: this.characterId });
+    });
+    this.cameras.main.fadeOut(220, 24, 12, 9);
   }
 
   private leaveFor(key: string, options: Record<string, unknown> = {}): void {

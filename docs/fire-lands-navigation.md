@@ -12,7 +12,7 @@ Pruebas: `node scripts/test-fire-lands-navigation.mjs` (Node 24) comprueba punto
 
 ## Primer poblado de roca
 
-Cuatro sprites exteriores independientes de viviendas volcánicas aprobadas para probar, con transparencia WebP, situados en la plataforma suroeste (la primera al cruzar el puente de entrada). La composición, a escala del personaje de 64 px, deja un espacio central y ambos puentes libres. Las posiciones y huellas están en `FIRE_LANDS_HOUSES` en `src/fireLandsNavigation.ts`; los sprites viven en `public/assets/world/fire-lands/houses/`. Las huellas de las bases bloquean el punto de pies; la profundidad de dibujo se ordena por el borde inferior de cada casa para permitir pasar detrás. Los exteriores no tienen todavía interiores ni interacción con las puertas. No se modifica la ilustración original del mapa.
+Cuatro sprites exteriores independientes de viviendas volcánicas aprobadas para probar, con transparencia WebP, situados en la plataforma suroeste (la primera al cruzar el puente de entrada). La composición, a escala del personaje de 64 px, deja un espacio central y ambos puentes libres. Las posiciones y huellas están en `FIRE_LANDS_HOUSES` en `src/fireLandsNavigation.ts`; los sprites viven en `public/assets/world/fire-lands/houses/`. Las huellas de las bases bloquean el punto de pies; la profundidad de dibujo se ordena por el borde inferior de cada casa para permitir pasar detrás. Las cuatro casas de este poblado principal siguen siendo decorativas; la casa-taller de la cantera es accesible (primera plataforma custodiada por un guardián). No se modifica la ilustración original del mapa.
 
 ## Aldeanos de roca volcánica
 
@@ -42,8 +42,9 @@ el volcán y el portal.
 - Cinco arcones: poblado (3), cantera (3), atalaya (3), encrucijada (2)
   y portal (2). Los cuatro primeros restablecen energía y registran el
   punto de recuperación; el del portal solo aporta dos unidades de reserva.
-  Los 13 recursos se conceden una sola vez y cada loseta se anima hacia
-  el contador del HUD al recogerla.
+  Los 13 recursos exteriores se conceden una sola vez y cada loseta se anima hacia
+  el contador del HUD al recogerla. El taller añade dos losetas opcionales
+  al resolver su reto de tres placas (15 unidades máximas en total).
 - La máscara de lava se genera ejecutando
   `node scripts/scan-fire-lands-lava.mjs [overlay.png]`. El algoritmo usa
   el mapa original y el suelo transitable; excluye los brillos dorados
@@ -94,10 +95,14 @@ reales; las rutas, guardianes y provisiones no cambian.
 
 Pulsa **G** o toca **DAÑO · G** para activar y desactivar la capa magenta. Está apagada al entrar y se puede combinar con **M** o **MAPA · M** para ver la isla completa. El punto turquesa marca los pies del personaje (las coordenadas de la leyenda son las de la ilustración de referencia). La leyenda evalúa el daño en ese punto con la misma función que usa el juego. La capa muestra la máscara de lava activa y resta el rombo de cada loseta colocada; solo el suavizado visual del borde puede diferir en una fracción de píxel.
 
-Esta vista no altera el daño, las colisiones ni el inventario: el daño de contacto de los guardianes no se dibuja y se anuncia por separado. La máscara base se obtiene por color sobre la ilustración, con una expansión de un píxel alrededor del núcleo caliente y detección de brillo tenue hasta dos píxeles. En la revisión actual 8.585 de las 34.785 celdas calientes proceden de ese margen de detección, por lo que algunas zonas de roca contiguas a una grieta se ven menos rojas pero queman. También importa dónde están los pies, no dónde se dibuja el centro del personaje. La capa permite separar ambos efectos y reportar ubicaciones concretas.
+Esta vista no altera el daño, las colisiones ni el inventario: el daño de contacto de los guardianes no se dibuja y se anuncia por separado. La máscara base se obtiene por color sobre la ilustración, con una expansión de un píxel alrededor del núcleo caliente y detección de brillo tenue hasta dos píxeles. Antes de las correcciones manuales, 8.585 de las 34.785 celdas calientes procedían de ese margen de detección, por lo que algunas zonas de roca contiguas a una grieta se ven menos rojas pero queman. También importa dónde están los pies, no dónde se dibuja el centro del personaje. La capa permite separar ambos efectos y reportar ubicaciones concretas.
 
 Para generar una imagen completa a partir de la máscara instalada, sin recalcularla y sin incluir losetas de una partida:
 
 ```bash
 node scripts/export-fire-lands-damage.mjs /tmp/arkanis-mapa-dano.png
 ```
+
+### Corrección manual de falsos positivos (18/12/2026)
+
+Manel marcó cinco zonas en la exportación magenta: pilar de entrada, dos piedras del poblado, una piedra de la plataforma central y el desembarco del puente vertical (dos manchas). El escáner conserva cinco exclusiones elípticas puntuales, aplicadas al final de la expansión de calor para evitar que se regeneren. Se eliminan 197 muestras de seis componentes aislados; el resto de la máscara permanece idéntico. La ilustración, el paso, los guardianes y las losetas no cambian. Las pruebas cubren todos los píxeles de los seis rectángulos originales.

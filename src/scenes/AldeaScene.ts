@@ -1,4 +1,5 @@
 import { getCharacterAssets } from '../characterAssets';
+import { getVillageProgress } from '../villageProgress';
 import * as Phaser from 'phaser';
 import { characters, type CharacterId } from '../gameData';
 import { createPlayableUi, preloadPlayableUiAssets, type PlayableUiController } from '../playableSceneUi';
@@ -113,6 +114,7 @@ export class AldeaScene extends Phaser.Scene {
   private walkableAreas: Phaser.Geom.Rectangle[] = [];
   private lastWalkablePosition = new Phaser.Math.Vector2(PLAYER_START.x, PLAYER_START.y);
   private exitStarted = false;
+  private exitHint!: Phaser.GameObjects.Text;
 
   constructor() {
     super('AldeaScene');
@@ -165,6 +167,13 @@ export class AldeaScene extends Phaser.Scene {
 
     const character = characters.find((item) => item.id === this.characterId) ?? characters[0];
     this.ui = createPlayableUi(this, this.characterId, character.name, 100);
+    this.exitHint = this.add.text(this.scale.width / 2, this.scale.height - 78,
+      'Antes de salir, recoge el portajoyas del párroco en la iglesia.', {
+        fontFamily: 'Georgia, serif', fontSize: '29px', color: '#fff2d6',
+        backgroundColor: '#342818ee', align: 'center', padding: { x: 18, y: 9 },
+        wordWrap: { width: 1080 }
+      }).setOrigin(0.5).setScrollFactor(0).setDepth(1220).setVisible(false);
+    this.ui.showOnUiCamera(this.exitHint);
   }
 
   update(time: number): void {
@@ -179,7 +188,10 @@ export class AldeaScene extends Phaser.Scene {
         this.player.setPosition(this.lastWalkablePosition.x, this.lastWalkablePosition.y);
       }
 
-      if (Phaser.Geom.Rectangle.Contains(EXIT_ZONE, this.player.x, footY)) {
+      const atExit = Phaser.Geom.Rectangle.Contains(EXIT_ZONE, this.player.x, this.player.y + 20);
+      const hasHolder = getVillageProgress().fragmentHolderReceived;
+      this.exitHint.setVisible(atExit && !hasHolder);
+      if (atExit && hasHolder) {
         this.beginExitTransition();
         return;
       }

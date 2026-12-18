@@ -1,3 +1,4 @@
+import type { WorkshopProgress } from './fireWorkshop.ts';
 import { FIRE_LAVA_MASK } from './fireLandsLavaMask.ts';
 import { FIRE_LANDS_ART_SCALE as scale, isFireLandsWalkable } from './fireLandsNavigation.ts';
 
@@ -31,6 +32,7 @@ export interface FireAdventureProgress {
   placedTiles: FireFrostTile[];
   opened: FireCacheId[];
   checkpoint?: FireCacheId;
+  workshop?: WorkshopProgress;
 }
 
 export const newFireAdventure = (): FireAdventureProgress => ({ tiles: 0, placedTiles: [], opened: [] });
