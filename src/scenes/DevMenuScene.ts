@@ -207,8 +207,16 @@ export class DevMenuScene extends Phaser.Scene {
         entries: [
           { label: 'La orilla · construcción de la balsa', sceneKey: 'EmeraldSeaScene', data: characterData },
           { label: 'Travesía marítima (prueba)', sceneKey: 'EmeraldVoyageScene', data: characterData },
-          { label: 'Santuario de las Mareas (prueba del puzle)', sceneKey: 'EmeraldSanctuaryScene', data: characterData },
-          { label: 'Llegada a la Isla Perdida (prueba)', sceneKey: 'LostIslandScene', data: characterData }
+          { label: 'Santuario de las Mareas (prueba del puzle)', sceneKey: 'EmeraldSanctuaryScene', data: characterData }
+        ]
+      },
+      {
+        title: 'MUNDO 5 — LA ISLA PERDIDA',
+        entries: [
+          { label: 'La Isla Perdida · aventura', sceneKey: 'LostIslandScene', data: characterData },
+          { label: 'Templo de la Luz (prueba)', sceneKey: 'IslandTempleScene', data: characterData },
+          { label: 'Mar Esmeralda · travesía de regreso (prueba)', sceneKey: 'IslandReturnVoyageScene', data: characterData },
+          { label: 'Llegada a Las Montañas Heladas (prueba)', sceneKey: 'FrozenMountainsArrivalScene', data: characterData }
         ]
       }
     ];

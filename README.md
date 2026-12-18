@@ -12,6 +12,7 @@ Aventura 2D familiar de exploración y plataformas. Ocho fragmentos se han dispe
 - [La Fragua del Volcán: reto lateral](docs/fire-volcano.md)
 - [Mar Esmeralda: orilla y balsa](docs/emerald-shore.md)
 - [Travesía marítima](docs/emerald-voyage.md) y [Santuario de las Mareas](docs/emerald-sanctuary.md)
+- [La Isla Perdida, Templo de la Luz y regreso al Mar Esmeralda](docs/lost-island.md)
 
 ## Desarrollo local
 
