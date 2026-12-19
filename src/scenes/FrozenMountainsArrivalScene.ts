@@ -10,6 +10,10 @@ import { getVillageProgress } from '../villageProgress';
 const SHORE_ART = 'frozen-landfall-shore-art';
 const MIST_ART = 'frozen-landfall-landfall-mist';
 const WALK_SPEED = 172;
+const PASS_TRIGGER={x:1165.5,y:526.5};
+// Positions traced along the painted trail, in the original 1536 × 1024 artwork.
+const PASS_ROUTE=[[799,329],[848,296],[901,273],[921,252],[901,236],[866,221],[843,208],
+  [845,196],[873,181],[884,169],[870,151],[873,132]].map(([x,y])=>new Phaser.Math.Vector2(x*1.5,y*1.5));
 type Facing = 'up'|'down'|'side';
 
 /** Safe playable landfall after the return voyage; full mountain adventure is future work. */
@@ -20,12 +24,14 @@ export class FrozenMountainsArrivalScene extends Phaser.Scene {
   private ui!: PlayableUiController;
   private cursors?: Phaser.Types.Input.Keyboard.CursorKeys;
   private facing: Facing = 'up';
+  private passStarted=false;
 
   constructor() { super('FrozenMountainsArrivalScene'); }
 
   init(data: { characterId?: CharacterId } = {}): void {
     this.characterId = data.characterId ?? 'tiana';
     this.facing = 'up';
+    this.passStarted=false;
   }
 
   preload(): void {
@@ -62,7 +68,7 @@ export class FrozenMountainsArrivalScene extends Phaser.Scene {
     this.ui.updateStatus('LAS MONTAÑAS HELADAS · Llegada');
 
     const {width,height}=this.scale;
-    const caption=this.add.text(width/2,height-156,'LAS MONTAÑAS HELADAS\nHas alcanzado la costa del sudeste.\nTu aventura continuará en las montañas.',{
+    const caption=this.add.text(width/2,height-156,'LAS MONTAÑAS HELADAS\nSigue el camino hasta el arco.',{
       fontFamily:'IM Fell English, Georgia, serif',fontSize:'36px',lineSpacing:10,align:'center',
       color:'#fff2d5',backgroundColor:'#182923da',padding:{x:28,y:14},stroke:'#16332d',strokeThickness:3
     }).setOrigin(.5).setScrollFactor(0).setAlpha(0).setDepth(1245);
@@ -72,6 +78,10 @@ export class FrozenMountainsArrivalScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
+    if(this.passStarted)return;
+    if(Math.hypot((this.player.x-PASS_TRIGGER.x)/48,(this.player.y-PASS_TRIGGER.y)/35)<1){
+      this.enterMountainPass();return;
+    }
     const d=this.ui.touchDirections;
     this.ui.consumeShootRequest();
     const dx=Number(this.cursors?.right.isDown||d.right)-Number(this.cursors?.left.isDown||d.left);
@@ -91,9 +101,49 @@ export class FrozenMountainsArrivalScene extends Phaser.Scene {
     if(this.player.x!==x0||this.player.y!==y0)this.player.anims.play(this.skin('walk-'+facing),true);
     else this.applyPose(facing);
     this.shadow.setPosition(this.player.x,this.player.y-1);
-    // This is a safe landfall, not a finished fifth jewel adventure.
-    if(this.player.y<440) this.ui.updateStatus('LAS MONTAÑAS HELADAS · Próxima aventura');
-    else this.ui.updateStatus('LAS MONTAÑAS HELADAS · Llegada');
+  }
+
+  private enterMountainPass():void{
+    this.passStarted=true;
+    const camera=this.cameras.main;
+    camera.stopFollow();
+    const uiCamera=this.cameras.getCamera(`${this.scene.key}UICamera`);
+    if(uiCamera)uiCamera.visible=false;
+    const start=new Phaser.Math.Vector2(this.player.x,this.player.y);
+    const path=new Phaser.Curves.Spline([start,...PASS_ROUTE]);
+    const walk={p:0};
+    const base=64*getCharacterDisplayScale(this.characterId);
+    this.tweens.add({targets:walk,p:1,duration:5400,ease:'Quad.easeOut',onUpdate:()=>{
+      const p=walk.p,point=path.getPointAt(p),ahead=path.getPointAt(Math.min(1,p+.006));
+      const dx=ahead.x-point.x,dy=ahead.y-point.y;
+      const facing:Facing=Math.abs(dx)>Math.abs(dy)*1.25?'side':'up';
+      if(this.facing!==facing){this.facing=facing;this.applyPose(facing);}
+      this.player.anims.play(this.skin('walk-'+facing),true);
+      const depth=Phaser.Math.Clamp((start.y-point.y)/(start.y-PASS_ROUTE.at(-1)!.y),0,1);
+      const scale=Phaser.Math.Linear(1,.14,depth);
+      this.player.setPosition(point.x,point.y).setFlipX(facing==='side'&&dx<0)
+        .setDisplaySize(base*scale,base*scale).setOrigin(.5,.94);
+      this.shadow.setPosition(point.x,point.y-1).setScale(scale).setAlpha(.37*(1-depth*.55));
+    },onComplete:()=>{
+      this.player.anims.stop();
+      const center=camera.worldView;
+      const snow=this.add.image(center.centerX-440,center.centerY,MIST_ART).setDisplaySize(1830,790).setAlpha(0).setDepth(8);
+      this.ui.ignoreWorldObject(snow);
+      this.tweens.add({targets:snow,x:center.centerX+295,alpha:.96,duration:810,ease:'Cubic.easeOut'});
+      camera.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE,()=>{
+        if(this.scene.manager.keys.FrozenMountainsScene){
+          this.scene.start('FrozenMountainsScene',{characterId:this.characterId});return;
+        }
+        snow.destroy();this.player.setVisible(false);this.shadow.setVisible(false);
+        const label=this.add.text(center.centerX,center.centerY,'LAS MONTAÑAS HELADAS\nLa aventura continuará al otro lado del paso.',{
+          fontFamily:'IM Fell English, Georgia, serif',fontSize:'32px',lineSpacing:10,align:'center',
+          color:'#fff2d5',backgroundColor:'#182923da',padding:{x:28,y:14}
+        }).setOrigin(.5).setDepth(10);
+        this.ui.ignoreWorldObject(label);
+        camera.fadeIn(800,233,246,255);
+      });
+      camera.fadeOut(850,233,246,255);
+    }});
   }
 
   /** The bright sea mist peels back as the raft reaches shore. */

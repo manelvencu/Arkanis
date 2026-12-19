@@ -4,6 +4,7 @@ import { createPlayableUi, preloadPlayableUiAssets, type PlayableUiController } 
 import { createEmeraldRaft, preloadEmeraldRaft } from '../emeraldRaftVisual';
 import { createMagicTouchButton, setMagicTouchState } from '../magicTouchControls';
 import { raisedTouchY } from '../touchControlLayout';
+import { paintVisitedBuoy } from '../voyageMarkers';
 import { getVillageProgress, setVillageEnergy } from '../villageProgress';
 import type { BoatState, SeaEnemy, SeaPoint } from '../emeraldVoyage';
 import { RETURN_WIDTH as W, RETURN_HEIGHT as H, RETURN_START, RETURN_REFUGE, RETURN_LANDING,
@@ -44,6 +45,8 @@ export class IslandReturnVoyageScene extends Phaser.Scene {
   private vortices:Image[]=[];
   private wisps:Image[]=[];
   private buoys:Image[]=[];
+  private buoyFlags:Phaser.GameObjects.Graphics[]=[];
+  private visitedBuoys=new Set<number>();
   private water!:Phaser.GameObjects.TileSprite;
   private ripples!:Phaser.GameObjects.TileSprite;
   private foam!:Phaser.GameObjects.Graphics;
@@ -63,7 +66,8 @@ export class IslandReturnVoyageScene extends Phaser.Scene {
   constructor(){super('IslandReturnVoyageScene');}
   init({characterId='tiana'}:{characterId?:CharacterId}={}):void{
     this.characterId=characterId;this.boat=createReturnBoat();this.enemies=createReturnEnemies();
-    this.serpentArt=[];this.iceArt=[];this.vortices=[];this.wisps=[];this.buoys=[];
+    this.serpentArt=[];this.iceArt=[];this.vortices=[];this.wisps=[];this.buoys=[];this.buoyFlags=[];
+    this.visitedBuoys.clear();
     this.busy=this.sailPressed=this.enteredRefuge=false;this.elapsed=this.nextPaint=this.hintUntil=0;
     this.timeAtLastHit=-10000;this.map=undefined;
   }
@@ -153,8 +157,11 @@ export class IslandReturnVoyageScene extends Phaser.Scene {
     this.buoys=RETURN_ROUTE.filter((_,i)=>[0,2,4,5,7,9,11].includes(i)).map((p,i)=>{
       const major=i===0||i===3||i===6;
       this.add.ellipse(p.x,p.y+5,major?98:47,major?36:20,major?0xeed398:0xc2ece9,.16).setDepth(8);
+      const flag=this.add.graphics().setDepth(24).setVisible(false);
+      paintVisitedBuoy(flag,0,major?-66:-45,.94);
+      this.buoyFlags.push(flag);
       return this.add.image(p.x,p.y,a('buoy')).setOrigin(.5,.81)
-        .setDisplaySize(major?57:37,major?78:50).setAlpha(major?1:.85).setDepth(23);
+        .setDisplaySize(major?57:37,major?78:50).setAlpha(major?1:.85).setDepth(23).setData('baseY',p.y);
     });
     for(let i=0;i<6;i++)this.wisps.push(this.add.image(3170+i*89,1995+(i%3)*218,a('mist'))
       .setDisplaySize(475+i*27,148+(i%2)*30).setAlpha(.30).setDepth(22));
@@ -191,17 +198,19 @@ export class IslandReturnVoyageScene extends Phaser.Scene {
     this.ripples.tilePositionX=t*-11;this.ripples.tilePositionY=t*6;
     this.vortices.forEach((v,i)=>{v.rotation=t*(.22+i*.056);});
     const floes=returnFloePositions(t);
-    this.iceArt.forEach((v,i)=>{const f=floes[i];v.setPosition(f.x,f.y).setRotation(f.angle);});
+    this.iceArt.forEach((v,i)=>{const f=floes[i];v.setPosition(f.x,f.y).setRotation(f.angle).setDepth(10+f.y/H);});
     this.serpentArt.forEach((v,i)=>{
       const e=this.enemies[i],key=a(e.chase?'serpent':'serpent-diving');
       if(v.texture.key!==key)v.setTexture(key).setDisplaySize(e.chase?265:226,e.chase?171:94);
-      v.setPosition(e.x,e.y+Math.sin(t*5+i)*4).setFlipX(Math.cos(e.heading)>0);
+      v.setPosition(e.x,e.y+Math.sin(t*5+i)*4).setFlipX(Math.cos(e.heading)>0).setDepth(10+e.y/H);
     });
     this.wisps.forEach((v,i)=>v.setPosition(3170+i*89+Math.sin(t*.25+i)*83,
       1995+(i%3)*218+Math.cos(t*.17+i)*26).setAlpha(.23+Math.sin(t*.4+i)*.12));
     this.buoys.forEach((v,i)=>{
       v.y=(v.getData('baseY')??v.y)+Math.sin(t*2.2+i*.9)*3;
       if(v.getData('baseY')===undefined)v.setData('baseY',v.y-Math.sin(t*2.2+i*.9)*3);
+      if(returnDistance(this.boat,{x:v.x,y:v.getData('baseY')})<114)this.visitedBuoys.add(i);
+      this.buoyFlags[i].setPosition(v.x+19,v.y).setVisible(this.visitedBuoys.has(i));
     });
     if(this.nextPaint>this.elapsed)return;
     this.nextPaint=this.elapsed+77;
@@ -361,9 +370,14 @@ export class IslandReturnVoyageScene extends Phaser.Scene {
       g.fillStyle(0xffdf8f,1).fillCircle(xy.x,xy.y,6);
       label(xy.x,xy.y+(p===RETURN_REFUGE?30:-23),n,20);
     }
+    this.buoys.forEach((v,i)=>{
+      const p=mp({x:v.x,y:v.getData('baseY')});
+      if(this.visitedBuoys.has(i))paintVisitedBuoy(g,p.x+7,p.y-4,.59);
+      else g.fillStyle(0xd2c7a6,.85).fillCircle(p.x,p.y,3);
+    });
     const player=mp(this.boat);g.fillStyle(0xe4fdff,1).fillCircle(player.x,player.y,6);
     label(player.x,player.y+20,'Tu balsa',19,'#e4fdff');
-    label(960,885,'Boyas: rumbo   ·   Círculos: remolinos   ·   Óvalos: corrientes   ·   Bancos grises: arrecifes',22,'#d7e9e9');
+    label(960,885,'Bandera turquesa: boya visitada   ·   Círculos: remolinos   ·   Bancos grises: arrecifes',22,'#d7e9e9');
     label(960,927,'Flechas: navegar   ·   V: vela / remo   ·   Espacio: acción   ·   M: cerrar',21,'#c3d9db');
   }
 }

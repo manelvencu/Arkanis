@@ -1,30 +1,36 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import {
-  LIGHT_COLS,LIGHT_ROWS,LIGHT_INITIAL,LIGHT_MIRRORS,LIGHT_SEALS,LIGHT_STONES,SUN_SOURCE,SUN_ALTAR,
+  LIGHT_COLS,LIGHT_ROWS,LIGHT_INITIAL,LIGHT_MIRRORS,LIGHT_SEALS,LIGHT_STONES,SUN_SOURCE,SUN_ALTAR,SUN_PRISM,
   traceTempleLight,rotateLightMirror,moveLightSelection
 } from '../src/islandLightPuzzle.ts';
 
-const every=[...LIGHT_MIRRORS,...LIGHT_STONES,...LIGHT_SEALS,SUN_SOURCE,SUN_ALTAR];
+const every=[...LIGHT_MIRRORS,...LIGHT_STONES,...LIGHT_SEALS,SUN_SOURCE,SUN_ALTAR,SUN_PRISM];
 assert.equal(new Set(every.map(({col,row})=>row*LIGHT_COLS+col)).size,every.length,'board symbols cannot overlap');
 assert.ok(every.every(p=>p.col>=0&&p.col<LIGHT_COLS&&p.row>=0&&p.row<LIGHT_ROWS));
 assert.notEqual(traceTempleLight(LIGHT_INITIAL).status,'solved');
 
-let solutions=0, sealsMissed=0;
+let solutions=0, sealsMissed=0, splitStates=0;
 for(let n=0;n<3**LIGHT_MIRRORS.length;n++){
   const angles=LIGHT_MIRRORS.map((_,i)=>Math.floor(n/3**i)%3);
   const ray=traceTempleLight(angles);
-  assert.ok(ray.points.length<=LIGHT_COLS*LIGHT_ROWS*4+2,'bounded ray tracing');
+  assert.ok(ray.branches.every(path=>path.length<=LIGHT_COLS*LIGHT_ROWS*4+2),'bounded ray tracing');
+  if(ray.branches.length===3)splitStates++;
   if(ray.status==='solved'){
     assert.equal(ray.seals.filter(Boolean).length,LIGHT_SEALS.length);
+    assert.equal(ray.branches.length,3);
+    assert.ok(ray.branches.slice(1).every(path=>path[0].col===SUN_PRISM.col&&path[0].row===SUN_PRISM.row));
+    const shared=LIGHT_MIRRORS.at(-1);
+    assert.ok(ray.branches.slice(1).every(path=>path.some(p=>p.col===shared.col&&p.row===shared.row)));
     solutions++;
   }
-  if(ray.status==='unlit'){
+  if(ray.status==='unlit'&&ray.branches[1]?.some(p=>p.col===SUN_ALTAR.col&&p.row===SUN_ALTAR.row)){
     assert.ok(ray.seals.some(lit=>!lit));
     sealsMissed++;
   }
 }
 assert.equal(solutions,1,'one clean solution to the temple');
+assert.ok(splitStates>0);
 assert.ok(sealsMissed>0,'arriving at the altar by shortcut without lighting both seals must not win');
 
 const f=[...LIGHT_INITIAL];

@@ -1,6 +1,6 @@
 /** Coordinate space for the interior painting. All position tests use the hero's feet. */
 export type IslandPoint = { x: number; y: number };
-export type IslandStage = 'shore' | 'interior';
+export type IslandStage = 'shore' | 'interior' | 'falls';
 export type IslandCheckpoint = 'trail' | 'lagoon' | 'village';
 export const ISLAND_WIDTH = 1536;
 export const ISLAND_HEIGHT = 1024;
@@ -28,6 +28,14 @@ export const VILLAGE_NPCS = [p(567,209),p(299,214)] as const;
 export const ISLAND_PLANTS = [p(185,571),p(356,456),p(509,393)] as const;
 export const JAGUAR_HOME = p(391,421);
 export const JAGUAR_PATROL = [p(369,431),p(425,415),p(409,458)] as const;
+export const FALLEN_CEIBA = islandPoint(457,421);
+export const EAST_ISLAND_GATE = p(1039,184);
+export const PANTHER_HEALTH = 3;
+export const MACHETE_REACH = 44;
+export function inMacheteArc(hero:IslandPoint,target:IslandPoint,fx:number,fy:number):boolean {
+  const dx=target.x-hero.x,dy=target.y-hero.y,d=Math.hypot(dx,dy);
+  return d<=MACHETE_REACH && (d<=8 || (dx*fx+dy*fy)>=d*.45);
+}
 
 export const ISLAND_DRY: readonly (readonly IslandPoint[])[] = [
   [[100,753],[138,742],[168,724],[181,705],[193,680],[188,657],[178,628],[183,604],[171,581],
@@ -87,8 +95,12 @@ export interface IslandAdventureProgress {
   trailOpen: boolean;
   secretOpen: boolean;
   stoneMoved: boolean;
+  pantherHealth: number;
+  fallsCheckpoint: boolean;
+  solarPrism: boolean;
   checkpoint: IslandCheckpoint;
 }
 export function createIslandProgress(): IslandAdventureProgress {
-  return {tool:false,trailOpen:false,secretOpen:false,stoneMoved:false,checkpoint:'trail'};
+  return {tool:false,trailOpen:false,secretOpen:false,stoneMoved:false,pantherHealth:PANTHER_HEALTH,
+    fallsCheckpoint:false,solarPrism:false,checkpoint:'trail'};
 }

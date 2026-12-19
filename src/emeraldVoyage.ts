@@ -80,12 +80,13 @@ export interface VoyageProgress {
   westSeal: boolean;
   refugeTreasure: boolean;
   checkpoint: SeaPoint;
+  visitedBuoys: Set<SeaSite>;
 }
 export interface BoatState extends SeaPoint { vx:number;vy:number;heading:number; sail:boolean }
 export interface SeaEnemy extends SeaPoint { heading:number; chase:boolean; phase:number; biteCooldown:number }
 const progressByAdventure = new WeakMap<object,VoyageProgress>();
 export const distance = (a:SeaPoint,b:SeaPoint) => Math.hypot(a.x-b.x,a.y-b.y);
-export const createVoyageProgress = (): VoyageProgress => ({ eastSeal:false, westSeal:false, refugeTreasure:false, checkpoint:{...VOYAGE_LAUNCH} });
+export const createVoyageProgress = (): VoyageProgress => ({ eastSeal:false, westSeal:false, refugeTreasure:false, checkpoint:{...VOYAGE_LAUNCH},visitedBuoys:new Set() });
 export function voyageProgressFor(adventure:object): VoyageProgress {
   let progress = progressByAdventure.get(adventure);
   if (!progress) {
@@ -180,9 +181,9 @@ export function stepSeaEnemies(enemies:SeaEnemy[], boat:SeaPoint, seconds:number
       const travel=Math.min(distanceToTarget,home.speed*dt*(s.chase?1:.43));
       const dX=(target.x-s.x)*travel/distanceToTarget,dY=(target.y-s.y)*travel/distanceToTarget;
       const x={x:s.x+dX,y:s.y},y={x:s.x,y:s.y+dY};
-      if(!seaCollision(x,27))s.x=x.x;
+      if(!seaCollision(x,60))s.x=x.x;
       y.x=s.x;
-      if(!seaCollision(y,27))s.y=y.y;
+      if(!seaCollision(y,60))s.y=y.y;
       if(Math.abs(dX)>.01)s.heading=Math.atan2(dY,dX);
     }
     if(s.chase&&distance(s,boat)<52&&!s.biteCooldown){s.biteCooldown=1.65;attacked=true;}

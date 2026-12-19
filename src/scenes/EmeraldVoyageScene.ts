@@ -1,5 +1,6 @@
 import { createMagicTouchButton, setMagicTouchState } from '../magicTouchControls';
 import { raisedTouchY } from '../touchControlLayout';
+import { paintVisitedBuoy } from '../voyageMarkers';
 import * as Phaser from 'phaser';
 import { characters, type CharacterId } from '../gameData';
 import { createPlayableUi, preloadPlayableUiAssets, type PlayableUiController } from '../playableSceneUi';
@@ -23,7 +24,7 @@ const SEAL_RANGE = 118;
 const FOG_RANGE = 92;
 const LOOT_AMOUNT = 6;
 type SeaSprite = Phaser.GameObjects.Image;
-type SeaMarker = { image: SeaSprite; badge: SeaSprite|null; baseY:number; position:SeaPoint };
+type SeaMarker = { image: SeaSprite; flag: Phaser.GameObjects.Graphics; badge: SeaSprite|null; baseY:number; position:SeaPoint };
 interface EmergencyExit { scene:string; opts:Record<string,unknown> }
 
 export class EmeraldVoyageScene extends Phaser.Scene {
@@ -238,8 +239,10 @@ export class EmeraldVoyageScene extends Phaser.Scene {
     for(const site of VOYAGE_SITES){
       const {x,y}=site.point;
       const image=this.add.image(x,y,t('buoy')).setOrigin(.5,.83).setDisplaySize(52,71).setDepth(25);
+      const flag=this.add.graphics().setDepth(27).setVisible(false);
+      paintVisitedBuoy(flag,0,-59,1.05);
       const badge=site.id==='east'||site.id==='west'?this.add.image(x,y-76,t('seal-'+site.id)).setDisplaySize(39,39).setDepth(26):null;
-      this.markers.set(site.id,{image,badge,baseY:y,position:site.point});
+      this.markers.set(site.id,{image,flag,badge,baseY:y,position:site.point});
     }
     for(let i=0;i<5;i++){
       const x=ISLAND_MOORING.x+66+i*59,y=ISLAND_MOORING.y-132+(i%3)*93;
@@ -260,13 +263,15 @@ export class EmeraldVoyageScene extends Phaser.Scene {
     this.enemies.forEach((v,i)=>{
       const s=this.enemyStates[i];
       v.setTexture(t(s.chase?'serpent':'serpent-diving')).setDisplaySize(s.chase?268:242,s.chase?178:94)
-        .setPosition(s.x,s.y+Math.sin(seconds*4+i)*4).setFlipX(Math.cos(s.heading)>0);
+        .setPosition(s.x,s.y+Math.sin(seconds*4+i)*4).setFlipX(Math.cos(s.heading)>0).setDepth(12+s.y/H);
     });
     this.fog.forEach((v,i)=>v.setPosition(ISLAND_MOORING.x+39+i*59+Math.sin(seconds*.22+i)*42,
       ISLAND_MOORING.y-130+(i%3)*90+Math.sin(seconds*.18+i)*24).setAlpha(.53+Math.sin(seconds*.26+i)*.15));
     for(const [id,m] of this.markers){
       const y=m.baseY+Math.sin(seconds*2+m.baseY)*3.3;
       m.image.y=y;
+      if(distance(this.boat,m.position)<114)this.progress.visitedBuoys.add(id);
+      m.flag.setPosition(m.position.x+23,y).setVisible(this.progress.visitedBuoys.has(id));
       if(m.badge){
         const claimed=id==='east'?this.progress.eastSeal:this.progress.westSeal;
         m.badge.setVisible(!claimed).setPosition(m.position.x,y-69-Math.sin(seconds*2.4)*7);
@@ -543,8 +548,10 @@ export class EmeraldVoyageScene extends Phaser.Scene {
       const color=site.id==='east'&&this.progress.eastSeal||site.id==='west'&&this.progress.westSeal?0x9cffb1:
         current?0xffdd85:0xe9ddd0;
       g.fillStyle(color,1).fillCircle(p.x,p.y,current?7:4);
+      if(this.progress.visitedBuoys.has(site.id)) paintVisitedBuoy(g,p.x+7,p.y-4,.59);
       label(p.x,p.y+(site.id==='sanctuary'?-17:18),site.name,current?22:17,current?'#fff1c8':'#d0e7e1');
     }
+    label(960,919,'Bandera turquesa: boya visitada',19,'#9beddc');
     g.fillStyle(0xf8fcff,1).fillCircle(player.x,player.y,6);
     label(player.x,player.y-15,'Tu balsa',19,'#fff8df');
     label(960,947,'Flechas: navegar    ·    V: vela / remo    ·    Espacio: acción    ·    M: cerrar',20,'#c3e2dd');

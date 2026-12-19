@@ -44,10 +44,10 @@ const SERPENTS=[
   {x:2830,y:2105,speed:167,range:370,phase:2.4}
 ] as const;
 const FLOES=[
-  {x:2690,y:1860,rx:61,ry:29,dx:105,dy:66,phase:1.04,pulse:.65},
+  {x:2730,y:1900,rx:61,ry:29,dx:105,dy:66,phase:1.04,pulse:.65},
   {x:2925,y:2178,rx:49,ry:25,dx:75,dy:-82,phase:3.2,pulse:.56},
   {x:3275,y:2127,rx:76,ry:37,dx:86,dy:65,phase:2.6,pulse:.66},
-  {x:3376,y:2303,rx:46,ry:29,dx:-53,dy:61,phase:5.5,pulse:.46}
+  {x:3355,y:2282,rx:46,ry:29,dx:-53,dy:61,phase:5.5,pulse:.46}
 ] as const;
 export const returnDistance=(a:SeaPoint,b:SeaPoint)=>Math.hypot(a.x-b.x,a.y-b.y);
 const metric=(p:SeaPoint,z:SeaPoint&{rx:number;ry:number},margin=0)=>((p.x-z.x)/(z.rx+margin))**2+((p.y-z.y)/(z.ry+margin))**2;
@@ -55,7 +55,17 @@ export const createReturnBoat=(p:SeaPoint=RETURN_START):BoatState=>({...p,headin
 export const createReturnEnemies=():SeaEnemy[]=>SERPENTS.map(e=>({x:e.x,y:e.y,heading:0,chase:false,phase:e.phase,biteCooldown:0}));
 export const returnFloePositions=(seconds:number)=>FLOES.map(f=>{
   const a=f.phase+f.pulse*seconds;
-  return {x:f.x+Math.sin(a)*f.dx,y:f.y+Math.cos(a*.8)*f.dy,rx:f.rx,ry:f.ry,angle:Math.sin(a)*.26};
+  const dx=Math.sin(a)*f.dx,dy=Math.cos(a*.8)*f.dy;
+  const point=(k:number)=>({x:f.x+k*dx,y:f.y+k*dy});
+  const margin=Math.ceil(Math.max(f.rx*1.35,f.ry*1.6));
+  // Clip drift to its first solid shore/reef contact, using the visible ice radius.
+  let free=1;
+  for(let i=1;i<=12;i++)if(returnCollision(point(i/12),margin)){
+    let lo=(i-1)/12,hi=i/12;
+    for(let n=0;n<9;n++){const mid=(lo+hi)/2;if(returnCollision(point(mid),margin))hi=mid;else lo=mid;}
+    free=lo;break;
+  }
+  return {...point(free),rx:f.rx,ry:f.ry,angle:Math.sin(a)*.26};
 });
 export function returnCollision(p:SeaPoint,margin=25):'shore'|'reef'|undefined {
   if(p.x<margin||p.y<margin||p.x>RETURN_WIDTH-margin||p.y>RETURN_HEIGHT-margin
@@ -118,8 +128,8 @@ export function stepReturnEnemies(enemies:SeaEnemy[],boat:SeaPoint,s:number,elap
     const den=Math.max(1,returnDistance(e,target));
     const travel=Math.min(den,dt*home.speed*(e.chase?1:.43));
     const vx=(target.x-e.x)/den*travel,vy=(target.y-e.y)/den*travel;
-    if(!returnCollision({x:e.x+vx,y:e.y},21))e.x+=vx;
-    if(!returnCollision({x:e.x,y:e.y+vy},21))e.y+=vy;
+    if(!returnCollision({x:e.x+vx,y:e.y},60))e.x+=vx;
+    if(!returnCollision({x:e.x,y:e.y+vy},60))e.y+=vy;
     if(Math.hypot(vx,vy)>.01)e.heading=Math.atan2(vy,vx);
     if(e.chase&&d<49&&!e.biteCooldown){e.biteCooldown=1.75;bite=true;}
   });

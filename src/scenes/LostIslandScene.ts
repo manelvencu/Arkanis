@@ -8,21 +8,26 @@ import {
   tideStepState, ISLAND_WIDTH, ISLAND_HEIGHT, ISLAND_TRAIL, JUNGLE_VINES, SECRET_VINES, SECRET_CACHE,
   SHORE_WRECK, SHORE_TOOL, SHORE_ARCH, SHORE_BOARD, SHORE_AFTER_TRAIL, LAGOON_BANK, VILLAGE_BANK, VILLAGE_CHECKPOINT,
   ISLAND_TEMPLE, VILLAGE_NPCS, ISLAND_PLANTS, JAGUAR_HOME, JAGUAR_PATROL,
+  FALLEN_CEIBA, EAST_ISLAND_GATE, MACHETE_REACH, inMacheteArc,
   LAGOON_STEPS, STONE_START, STONE_END, type IslandAdventureProgress, type IslandPoint, type IslandStage
 } from '../islandAdventure';
+import { FALLS_START,FALLS_LOOKOUT,FALLS_REFUGE,FALLS_PRISM,FALLS_SHORTCUT,FALLS_CACHE,
+  FALLS_CURTAINS,isFallsWalkable,fallsCurtainState,touchingFallsCurtain } from '../islandWaterfall';
 import { createPlayableUi, preloadPlayableUiAssets, type PlayableUiController } from '../playableSceneUi';
 import { getVillageProgress, setVillageEnergy } from '../villageProgress';
 
 const SHORE_ART='lost-island-shore-art';
 const INTERIOR_ART='lost-island-interior-art';
+const FALLS_ART='lost-island-waterfall-art';
 const MIST='lost-island-mist';
 const SECRET_CLAIM='island:forgotten-cache';
+const FALLS_CACHE_CLAIM='island:waterfall-cache';
 const ASSETS=['vines','machete','block','step','plant-closed','plant-open','jaguar-a','jaguar-b',
-  'guide','elder','wreck-crate','sun-disc'] as const;
+  'guide','elder','wreck-crate','sun-disc','fallen-ceiba'] as const;
 type Asset=typeof ASSETS[number];
 type Facing='up'|'down'|'side';
 type Phase='idle'|'warn'|'bite'|'rest';
-type IslandData = { characterId?: CharacterId; stage?: IslandStage; returnFromTemple?: boolean; returnFromTrail?: boolean };
+type IslandData = { characterId?: CharacterId; stage?: IslandStage; returnFromTemple?: boolean; returnFromTrail?: boolean; fromFalls?:'entry'|'shortcut' };
 type Plant = { image: Phaser.GameObjects.Image; ring: Phaser.GameObjects.Graphics; center: IslandPoint; start: number; phase: Phase };
 const allProgress = new WeakMap<object,IslandAdventureProgress>();
 
@@ -32,6 +37,7 @@ export class LostIslandScene extends Phaser.Scene {
   private stage:IslandStage='shore';
   private returnFromTemple=false;
   private returnFromTrail=false;
+  private fromFalls?:'entry'|'shortcut';
   private progress!:IslandAdventureProgress;
   private player!:Phaser.GameObjects.Sprite;
   private shadow!:Phaser.GameObjects.Ellipse;
@@ -43,6 +49,9 @@ export class LostIslandScene extends Phaser.Scene {
   private toastUntil=0;
   private title!:Phaser.GameObjects.Text;
   private facing:Facing='up';
+  private attackDirection={x:0,y:-1};
+  private nextSwing=0;
+  private pantherStunnedUntil=0;
   private movingAway=false;
   private timeMs=0;
   private nextHit=0;
@@ -63,17 +72,24 @@ export class LostIslandScene extends Phaser.Scene {
   private jaguarTarget=0;
   private jaguarTracking=false;
   private map?:Phaser.GameObjects.Container;
+  private prism?:Phaser.GameObjects.Container;
+  private fallsCache?:Phaser.GameObjects.Image;
+  private spray?:Phaser.GameObjects.Graphics;
+  private visitedLookout=false;
 
   constructor(){super('LostIslandScene');}
   init(data:IslandData={}):void{
     this.characterId=data.characterId??'tiana';
     this.returnFromTemple=!!data.returnFromTemple;
     this.returnFromTrail=!!data.returnFromTrail;
+    this.fromFalls=data.fromFalls;
     this.stage=this.returnFromTemple?'interior':data.stage??'shore';
     this.facing='up';this.movingAway=false;this.timeMs=0;this.nextHit=0;this.tideRecovery=0;this.toastUntil=0;
+    this.attackDirection={x:0,y:-1};this.nextSwing=0;this.pantherStunnedUntil=0;
     this.vines=undefined;this.secretVines=undefined;this.secretCache=undefined;this.tool=undefined;this.toolGlint=undefined;
     this.block=undefined;this.plate=undefined;this.stepFoam=undefined;this.jaguar=undefined;this.jaguarTarget=0;
     this.jaguarTracking=false;this.plants=[];this.steps=[];this.npcImages=[];this.map=undefined;
+    this.prism=undefined;this.fallsCache=undefined;this.spray=undefined;this.visitedLookout=false;
     const run=getVillageProgress();
     this.progress=allProgress.get(run)??createIslandProgress();
     allProgress.set(run,this.progress);
@@ -82,6 +98,7 @@ export class LostIslandScene extends Phaser.Scene {
     preloadPlayableUiAssets(this);
     if(!this.textures.exists(SHORE_ART))this.load.image(SHORE_ART,'./assets/world/lost-island-shore.webp');
     if(!this.textures.exists(INTERIOR_ART))this.load.image(INTERIOR_ART,'./assets/world/lost-island/interior.webp');
+    if(this.stage==='falls'&&!this.textures.exists(FALLS_ART))this.load.image(FALLS_ART,'./assets/world/lost-island/cascada.webp');
     for(const asset of ASSETS)if(!this.textures.exists(this.art(asset))) {
       this.load.image(this.art(asset),'./assets/world/lost-island/'+asset+'.webp');
     }
@@ -91,14 +108,17 @@ export class LostIslandScene extends Phaser.Scene {
   }
   create():void{
     const shore=this.stage==='shore';
+    const falls=this.stage==='falls';
     const width=shore?LOST_ISLAND_WIDTH:ISLAND_WIDTH,height=shore?LOST_ISLAND_HEIGHT:ISLAND_HEIGHT;
-    const start=shore?(this.returnFromTrail?SHORE_AFTER_TRAIL:LOST_ISLAND_LANDING):
+    const start=shore?(this.returnFromTrail?SHORE_AFTER_TRAIL:LOST_ISLAND_LANDING):falls?FALLS_START:
       this.returnFromTemple?ISLAND_TEMPLE:
+      this.fromFalls==='entry'?EAST_ISLAND_GATE:
+      this.fromFalls==='shortcut'?islandPoint(ISLAND_TEMPLE.x,ISLAND_TEMPLE.y+35):
       this.progress.checkpoint==='village'?VILLAGE_CHECKPOINT:
       this.progress.checkpoint==='lagoon'?LAGOON_BANK:ISLAND_TRAIL;
     this.lastDry={...start};
-    this.add.image(0,0,shore?SHORE_ART:INTERIOR_ART).setOrigin(0).setDisplaySize(width,height);
-    shore?this.createShore():this.createInterior();
+    this.add.image(0,0,shore?SHORE_ART:falls?FALLS_ART:INTERIOR_ART).setOrigin(0).setDisplaySize(width,height);
+    if(shore)this.createShore();else if(falls)this.createFalls();else this.createInterior();
     this.shadow=this.add.ellipse(start.x,start.y,shore?37:21,shore?14:8,0x263320,.41);
     this.player=this.add.sprite(start.x,start.y,this.skin('up'));
     this.applyPose(this.facing);
@@ -108,7 +128,7 @@ export class LostIslandScene extends Phaser.Scene {
       if(!this.anims.exists(key))this.anims.create({key,repeat:-1,frameRate:8,
         frames:[direction+'1',direction,direction+'2',direction].map(pose=>({key:this.skin(pose)}))});
     }
-    this.cameras.main.setBackgroundColor('#19372b').setBounds(0,0,width,height).setZoom(shore?1.38:2.08)
+    this.cameras.main.setBackgroundColor('#19372b').setBounds(0,0,width,height).setZoom(shore?1.38:falls?1.48:2.08)
       .centerOn(start.x,start.y-(shore?76:36)).startFollow(this.player,true,.12,.12,0,shore?76:36)
       .fadeIn(570,30,51,36);
     const char=characters.find(item=>item.id===this.characterId)??characters[0];
@@ -127,11 +147,13 @@ export class LostIslandScene extends Phaser.Scene {
       this.progress.checkpoint='village';
       this.say('El sendero de la guardiana lleva de vuelta a la balsa.');
     } else if(shore&&!this.returnFromTrail) this.say('Playa del Naufragio · Busca entre los restos',2600);
+    else if(falls)this.say('Sigue el camino hasta la galería detrás de la cascada.',3500);
+    else if(this.fromFalls==='shortcut')this.say('El prisma ilumina el sello del Templo de la Luz.',3200);
   }
   update(_time:number,delta:number):void{
     if(this.movingAway)return;
     const keys=this.keyboard;
-    if((keys?.m&&Phaser.Input.Keyboard.JustDown(keys.m)&&this.stage==='interior')||
+    if((keys?.m&&Phaser.Input.Keyboard.JustDown(keys.m)&&this.stage!=='shore')||
       (this.map&&keys?.esc&&Phaser.Input.Keyboard.JustDown(keys.esc)))this.toggleMap();
     if(this.map){this.ui.consumeShootRequest();return;}
     this.timeMs+=Math.min(50,delta);
@@ -140,6 +162,7 @@ export class LostIslandScene extends Phaser.Scene {
     const action=this.action();
     this.prompt.setText(action?.title??'').setVisible(!!action);
     if(action&&(hasAction||pressed)){action.act();if(this.movingAway)return;}
+    else if((hasAction||pressed)&&this.stage==='interior'&&this.progress.tool)this.swingMachete();
     if(this.toastUntil<this.timeMs)this.toast.setVisible(false);
     this.title.setText(this.objective()).setVisible(true);
     const d=this.ui.touchDirections;
@@ -148,6 +171,7 @@ export class LostIslandScene extends Phaser.Scene {
     if((dx||dy)&&this.timeMs>=this.tideRecovery)this.move(dx,dy,delta);
     else if(this.player.anims.isPlaying)this.applyPose(this.facing);
     if(this.stage==='interior')this.updateInterior(delta);
+    if(this.stage==='falls')this.updateFalls();
     this.shadow.setPosition(this.player.x,this.player.y);
     this.sortDepths();
   }
@@ -155,8 +179,11 @@ export class LostIslandScene extends Phaser.Scene {
     const finished=getVillageProgress().islandFragmentObtained;
     if(this.stage==='shore')return finished?'PLAYA DEL NAUFRAGIO · Embarca hacia el sudeste':
       this.progress.tool?'PLAYA DEL NAUFRAGIO · Abre paso por el arco':'PLAYA DEL NAUFRAGIO · Registra los restos';
+    if(this.stage==='falls')return this.progress.solarPrism?'GRAN CASCADA · Usa el atajo de la galería':
+      'GRAN CASCADA · Busca el prisma solar';
     if(finished)return 'POBLADO OLVIDADO · Regresa a la costa';
-    if(this.progress.checkpoint==='village')return 'POBLADO OLVIDADO · Busca el Templo de la Luz';
+    if(this.progress.checkpoint==='village')return this.progress.solarPrism?
+      'POBLADO OLVIDADO · Busca el Templo de la Luz':'POBLADO OLVIDADO · Sigue el sendero al este';
     if(this.progress.checkpoint==='lagoon')return 'LAGUNA DE LAS RUINAS · Cruza entre mareas';
     return 'SELVA PROHIBIDA · Abre paso hacia la laguna';
   }
@@ -187,7 +214,8 @@ export class LostIslandScene extends Phaser.Scene {
       const ring=this.add.graphics().setDepth(this.depth(center.y)-1);
       this.plants.push({image:plant,ring,center,start:0,phase:'idle'});
     }
-    this.jaguar=this.prop('jaguar-a',JAGUAR_HOME,62,.79);
+    if(this.progress.pantherHealth>0)this.jaguar=this.prop('jaguar-a',JAGUAR_HOME,62,.79);
+    this.prop('fallen-ceiba',FALLEN_CEIBA,114,.74);
     for(const [i,p] of VILLAGE_NPCS.entries()){
       const npc=this.prop(i===0?'guide':'elder',p,25,.95);
       npc.setDisplaySize(36*npc.width/npc.height,36);
@@ -218,15 +246,30 @@ export class LostIslandScene extends Phaser.Scene {
         this.restart('interior');
       });
       if(!done&&near(SHORE_BOARD,82))return prompt('Examinar la balsa',()=>this.say('Antes de partir, queda un fragmento por encontrar en la isla.'));
+    }else if(this.stage==='falls'){
+      if(near(FALLS_PRISM,38)&&!this.progress.solarPrism)return prompt('Recoger el prisma solar',()=>{
+        this.progress.solarPrism=true;
+        if(this.prism){this.tweens.killTweensOf(this.prism);this.prism.destroy(true);this.prism=undefined;}
+        this.cameras.main.flash(340,200,239,255);
+        this.say('Prisma solar conseguido. La galería guarda un atajo al templo.',3500);
+      });
+      if(this.progress.solarPrism&&near(FALLS_SHORTCUT,42))return prompt('Tomar el atajo al templo',()=>this.fromWaterfall('shortcut'));
+      if(near(FALLS_START,41))return prompt('Regresar al poblado',()=>this.fromWaterfall('entry'));
+      if(near(FALLS_CACHE,33)&&!hasCoinClaim(FALLS_CACHE_CLAIM))return prompt('Abrir el cofre de la cornisa',()=>{
+        if(claimCoins(FALLS_CACHE_CLAIM,8)){this.fallsCache?.destroy();this.fallsCache=undefined;
+          this.ui.pulseCoins();this.say('¡Tesoro de la cascada!  +8 monedas');}
+      });
     }else{
+      if(near(EAST_ISLAND_GATE,55))return prompt('Seguir hacia la gran cascada',()=>this.restart('falls'));
       if(near(ISLAND_TEMPLE,48))return prompt(done?'Examinar el Templo de la Luz':'Entrar en el Templo de la Luz',()=>{
         if(done){this.say('El templo vuelve a estar en silencio. Ya tienes su fragmento.');return;}
         if(!this.progress.stoneMoved){this.say('El sello sigue oscuro. Coloca la piedra sobre el disco de la laguna.');return;}
+        if(!this.progress.solarPrism){this.say('Falta el prisma solar. Sigue el sendero al este, hacia la cascada.');return;}
         this.leave('IslandTempleScene');
       });
       if(near(VILLAGE_NPCS[0],36))return prompt(done?'Tomar el atajo a la playa':'Hablar con Nara',()=>{
         if(done){this.restart('shore',true);return;}
-        this.say('Nara · El templo se abrió cuando una piedra cubrió el disco junto al agua.');
+        this.say('Nara · Tras la gran cascada está el prisma que abre el camino de la luz.');
       });
       if(near(VILLAGE_NPCS[1],36))return prompt('Hablar con Iram',()=>{
         this.say(done?'Iram · El mar guarda otro camino. Rumbo al sudeste, siempre al sudeste.':
@@ -241,17 +284,21 @@ export class LostIslandScene extends Phaser.Scene {
         if(claimCoins(SECRET_CLAIM,8)){this.secretCache?.destroy();this.secretCache=undefined;this.ui.pulseCoins();this.say('¡El tesoro olvidado!  +8 monedas');}
       });
       if(!this.progress.stoneMoved&&this.block&&near(this.block,36))return prompt('Empuja la piedra hacia el disco',()=>this.say('Ponte al lado contrario al disco y camina contra la piedra.'));
+      if(this.progress.tool&&this.jaguar&&near(this.jaguar,MACHETE_REACH+12))
+        return prompt('Defenderse con el machete',()=>this.swingMachete());
       if(near(ISLAND_TRAIL,38))return prompt('Volver a la orilla',()=>this.restart('shore',true));
     }
     return undefined;
   }
   private move(dx:number,dy:number,delta:number):void{
+    const length=Math.hypot(dx,dy);
+    this.attackDirection={x:dx/length,y:dy/length};
     const facing:Facing=Math.abs(dx)>=Math.abs(dy)?'side':dy<0?'up':'down';
     if(this.facing!==facing){this.facing=facing;this.applyPose(facing);}
     this.player.setFlipX(facing==='side'&&dx<0);
     const p=this.player;
     const x0=p.x,y0=p.y;
-    const step=(this.stage==='shore'?179:123)*Math.min(50,delta)/1000/Math.hypot(dx,dy);
+    const step=(this.stage==='shore'?179:this.stage==='falls'?154:123)*Math.min(50,delta)/1000/Math.hypot(dx,dy);
     if(dx&&this.tryWalk(p.x+dx*step,p.y,dx,0))p.x+=dx*step;
     if(dy&&this.tryWalk(p.x,p.y+dy*step,0,dy))p.y+=dy*step;
     if(p.x!==x0||p.y!==y0)p.anims.play(this.skin('walk-'+facing),true);
@@ -264,7 +311,9 @@ export class LostIslandScene extends Phaser.Scene {
       return Math.hypot((x-SHORE_WRECK.x)/40,(y-SHORE_WRECK.y)/19)>1;
     }
     const q={x,y};
+    if(this.stage==='falls')return isFallsWalkable(q);
     if(!isIslandWalkable(q,this.timeMs,this.progress.stoneMoved))return false;
+    if(Math.hypot((q.x-FALLEN_CEIBA.x)/53,(q.y-FALLEN_CEIBA.y)/17)<1)return false;
     if(this.block&&Math.abs(q.x-this.block.x)<22&&Math.abs(q.y-this.block.y)<14){
       const axis=STONE_END.x-STONE_START.x;
       if(!this.progress.stoneMoved&&Math.sign(dx)===Math.sign(axis)&&!dy&&Math.abs(this.player.y-this.block.y)<17){
@@ -329,9 +378,53 @@ export class LostIslandScene extends Phaser.Scene {
       if(biting&&dist<34)this.hurt(12);
     }
   }
+  private createFalls():void{
+    this.spray=this.add.graphics().setDepth(this.depth(970));
+    if(!hasCoinClaim(FALLS_CACHE_CLAIM))this.fallsCache=this.prop('wreck-crate',FALLS_CACHE,47,.87);
+    if(!this.progress.solarPrism){
+      const {x,y}=FALLS_PRISM;
+      this.prop('sun-disc',FALLS_PRISM,38,.5).setDepth(this.depth(y)-2);
+      const glow=this.add.circle(0,-14,18,0x9feef6,.24);
+      const crystal=this.add.polygon(0,-14,[0,-17,13,-5,9,10,0,16,-10,8,-13,-5],0x64d9e8,.96)
+        .setStrokeStyle(2,0xf6f8cd,1);
+      const facet=this.add.triangle(1,-13,0,0,12,10,4,22,0xf0ffff,.86);
+      this.prism=this.add.container(x,y,[glow,crystal,facet]).setDepth(this.depth(y)+1);
+      this.tweens.add({targets:this.prism,y:y-8,duration:900,repeat:-1,yoyo:true,ease:'Sine.easeInOut'});
+    }
+  }
+  private updateFalls():void{
+    const p=this.player,t=this.timeMs;
+    if(!this.visitedLookout&&islandDistance(p,FALLS_LOOKOUT)<46){
+      this.visitedLookout=true;this.say('Mirador de la Gran Cascada',1850);
+    }
+    if(!this.progress.fallsCheckpoint&&islandDistance(p,FALLS_REFUGE)<37){
+      this.progress.fallsCheckpoint=true;this.say('Refugio de la cascada · Punto de control',2100);
+    }
+    this.spray?.clear();
+    let hit=false;
+    FALLS_CURTAINS.forEach((at,index)=>{
+      const state=fallsCurtainState(index,t);
+      for(let i=0;i<8;i++){
+        const phase=(t*.21+i*12)%72;
+        const x=at.x+(i-3.5)*11+Math.sin(phase*.12+i)*2;
+        if(state==='closed')this.spray?.lineStyle(2,0xd3faff,.53)
+          .lineBetween(x,at.y-53+phase,x+4,at.y-36+phase);
+        else if(state==='warning')this.spray?.fillStyle(0xdbfbff,.44)
+          .fillCircle(x,at.y-33+phase*.6,2.4);
+      }
+      if(state==='closed'){
+        this.spray?.lineStyle(2,0xe6ffff,.55).strokeEllipse(at.x,at.y+7,111,30);
+        if(touchingFallsCurtain(p,index))hit=true;
+      }
+    });
+    if(hit&&t>=this.tideRecovery){
+      this.hurt(12);p.setPosition(this.lastDry.x,this.lastDry.y);
+      this.tideRecovery=t+430;this.say('La corriente te empuja. Cruza cuando baje el agua.',2100);
+    }else if(!FALLS_CURTAINS.some((_,i)=>touchingFallsCurtain(p,i)))this.lastDry={x:p.x,y:p.y};
+  }
   private updateJaguar(dt:number):void{
     const cat=this.jaguar;
-    if(!cat)return;
+    if(!cat||this.timeMs<this.pantherStunnedUntil)return;
     // Lash out in the jungle, but give the player breathing room at the sun stone.
     const isInRange=this.player.x<LAGOON_BANK.x-8&&islandDistance(this.player,JAGUAR_HOME)<140;
     const distToHero=islandDistance(this.player,cat);
@@ -354,12 +447,39 @@ export class LostIslandScene extends Phaser.Scene {
     }
     if(this.jaguarTracking&&distToHero<23)this.hurt(18);
   }
+  private swingMachete():void{
+    if(this.timeMs<this.nextSwing)return;
+    this.nextSwing=this.timeMs+420;
+    const hero=this.player,dir=this.attackDirection,angle=Math.atan2(dir.y,dir.x);
+    const stroke=this.add.graphics().setPosition(hero.x,hero.y-9).setDepth(this.depth(hero.y)+.4);
+    this.ui.ignoreWorldObject(stroke);
+    stroke.lineStyle(3,0xffe6a8,.88).beginPath().arc(0,0,29,angle-.73,angle+.73).strokePath();
+    stroke.lineStyle(1,0xffffee,1).beginPath().arc(0,0,31,angle-.62,angle+.52).strokePath();
+    this.tweens.add({targets:stroke,alpha:0,scale:1.24,duration:190,onComplete:()=>stroke.destroy()});
+    const cat=this.jaguar;
+    if(!cat||!inMacheteArc(hero,cat,dir.x,dir.y))return;
+    this.progress.pantherHealth--;
+    this.pantherStunnedUntil=this.timeMs+420;
+    this.nextHit=Math.max(this.nextHit,this.timeMs+450);
+    cat.setTint(0xf4c082);
+    if(this.progress.pantherHealth<=0){
+      this.jaguar=undefined;
+      this.tweens.add({targets:cat,alpha:0,scaleY:cat.scaleY*.68,duration:440,onComplete:()=>cat.destroy()});
+      this.say('La pantera ya no bloquea el sendero.',2300);
+    }else{
+      const d=Math.max(1,islandDistance(hero,cat));
+      const x=cat.x+(cat.x-hero.x)/d*17,y=cat.y+(cat.y-hero.y)/d*17;
+      if(isDryIslandLand({x,y}))cat.setPosition(x,y).setDepth(this.depth(y));
+      this.time.delayedCall(150,()=>{if(cat.active)cat.clearTint();});
+    }
+  }
   private hurt(amount:number):void{
     if(this.timeMs<this.nextHit)return;
     this.nextHit=this.timeMs+820;
     setVillageEnergy(getVillageProgress().energy-amount);
     if(getVillageProgress().energy<=0){
-      const at=this.progress.checkpoint==='village'?VILLAGE_CHECKPOINT:this.progress.checkpoint==='lagoon'?LAGOON_BANK:ISLAND_TRAIL;
+      const at=this.stage==='falls'?(this.progress.fallsCheckpoint?FALLS_REFUGE:FALLS_START):
+        this.progress.checkpoint==='village'?VILLAGE_CHECKPOINT:this.progress.checkpoint==='lagoon'?LAGOON_BANK:ISLAND_TRAIL;
       this.player.setPosition(at.x,at.y);this.lastDry={...at};setVillageEnergy(100);
       this.say('Recuperas el aliento en el último refugio.');
     }
@@ -372,7 +492,7 @@ export class LostIslandScene extends Phaser.Scene {
     if(this.map){this.map.destroy(true);this.map=undefined;return;}
     const folder=this.add.container(960,542).setScrollFactor(0).setDepth(1290);
     const backdrop=this.add.rectangle(0,0,1210,892,0x14271f,.98).setStrokeStyle(2,0xbc9b5b,.94).setInteractive();
-    const image=this.add.image(0,10,INTERIOR_ART).setDisplaySize(1068,712).setAlpha(.88);
+    const image=this.add.image(0,10,this.stage==='falls'?FALLS_ART:INTERIOR_ART).setDisplaySize(1068,712).setAlpha(.88);
     const hero=this.add.circle((this.player.x/ISLAND_WIDTH-.5)*1068,(this.player.y/ISLAND_HEIGHT-.5)*712+10,
       10,0xffec94,1).setStrokeStyle(4,0x493514,.95);
     const title=this.add.text(0,-401,'CARTA DE LA ISLA PERDIDA',{fontFamily:'Georgia',fontSize:'35px',color:'#f9e3a9'})
@@ -413,7 +533,7 @@ export class LostIslandScene extends Phaser.Scene {
   }
   private applyPose(facing:Facing):void{
     this.player.anims.stop();
-    const size=(this.stage==='shore'?64:38)*getCharacterDisplayScale(this.characterId);
+    const size=(this.stage==='shore'?64:this.stage==='falls'?48:38)*getCharacterDisplayScale(this.characterId);
     this.player.setTexture(this.skin(facing)).setDisplaySize(size,size).setOrigin(.5,.94);
   }
   private label(x:number,y:number,value:string,font:number,depth:number):Phaser.GameObjects.Text{
@@ -433,6 +553,9 @@ export class LostIslandScene extends Phaser.Scene {
   }
   private restart(stage:IslandStage,returnFromTrail=false):void{
     this.transition(()=>this.scene.restart({characterId:this.characterId,stage,returnFromTrail}));
+  }
+  private fromWaterfall(fromFalls:'entry'|'shortcut'):void{
+    this.transition(()=>this.scene.restart({characterId:this.characterId,stage:'interior',fromFalls}));
   }
   private transition(go:()=>void):void{
     if(this.movingAway)return;

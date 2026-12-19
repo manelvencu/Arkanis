@@ -23,6 +23,12 @@ for(const p of [RETURN_START,RETURN_REFUGE,RETURN_LANDING]){
   assert(returnSheltered(p));assert.deepEqual(returnCurrent(p,3,true),{x:0,y:0});
 }
 for(const rock of RETURN_REEFS)assert.equal(returnCollision(rock),'reef');
+for(let frame=0;frame<5000;frame++){
+  for(const floe of returnFloePositions(frame/30)){
+    const visualMargin=Math.ceil(Math.max(floe.rx*1.35,floe.ry*1.6));
+    assert.equal(returnCollision(floe,visualMargin),undefined,'Ice art must keep clear of rocks and shores');
+  }
+}
 for(const shore of RETURN_SHORES)assert.equal(returnCollision(shore),'shore');
 assert.equal(returnCollision({x:0,y:0}),'shore');
 for(const w of RETURN_VORTICES){
