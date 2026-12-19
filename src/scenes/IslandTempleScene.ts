@@ -2,7 +2,7 @@ import * as Phaser from 'phaser';
 import type { CharacterId } from '../gameData';
 import { createCoinBadge, preloadCoinIcon } from '../coinWalletHud';
 import {
-  LIGHT_INITIAL, LIGHT_MIRRORS, LIGHT_SEALS, LIGHT_STONES, SUN_ALTAR, SUN_SOURCE,
+  LIGHT_INITIAL, LIGHT_MIRRORS, LIGHT_SEALS, LIGHT_STONES, SUN_ALTAR, SUN_SOURCE, SUN_PRISM,
   moveLightSelection, rotateLightMirror, traceTempleLight, type LightCell, type MirrorFacing
 } from '../islandLightPuzzle';
 import { getVillageProgress } from '../villageProgress';
@@ -67,9 +67,9 @@ export class IslandTempleScene extends Phaser.Scene {
     frame.lineStyle(3,0xbfa977,.77).strokeRoundedRect(344,202,1236,683,30);
     frame.lineStyle(1,0xdec991,.50).strokeRoundedRect(356,214,1212,659,23);
     this.center(960,82,'TEMPLO DE LA LUZ',53,'#fae3a7');
-    this.center(960,136,'Enciende los dos sellos de sol y dirige la luz hasta el altar.',26,'#e5e3c9');
+    this.center(960,136,'Ilumina el prisma. Lleva cada rayo a su sello y el dorado hasta el altar.',26,'#e5e3c9');
     createCoinBadge(this,1670,63,.93);
-    for (const cell of [...LIGHT_MIRRORS,...LIGHT_SEALS,SUN_SOURCE,SUN_ALTAR]) {
+    for (const cell of [...LIGHT_MIRRORS,...LIGHT_SEALS,SUN_SOURCE,SUN_ALTAR,SUN_PRISM]) {
       const {x,y}=screenPoint(cell), big=cell===SUN_SOURCE||cell===SUN_ALTAR;
       this.add.ellipse(x,y+8,big?95:82,big?72:62,0x0b1911,.66);
       this.add.image(x,y+2,DAIS_ART).setDisplaySize(big?116:104,big?106:94);
@@ -144,7 +144,8 @@ export class IslandTempleScene extends Phaser.Scene {
     const tips=[
       'La luz nace en el disco de la izquierda. Empieza por el primer espejo que toca.',
       'Un espejo tiene tres posiciones. Si lo ves de canto, la luz lo atraviesa sin desviarse.',
-      'El altar solo se abre al iluminar los dos sellos del suelo durante el mismo recorrido.'
+      'La luz debe llegar al prisma desde arriba. El prisma separa los rayos dorado y turquesa.',
+      'Los dos rayos comparten un espejo. Cada sello necesita luz de su propio color.'
     ];
     this.hint.setText(this.solved?'El altar está abierto. Recoge el fragmento antes de abandonar el templo.':tips[this.helpIndex++%tips.length]);
   }
@@ -163,23 +164,26 @@ export class IslandTempleScene extends Phaser.Scene {
       g.fillStyle(0x47724d,.68).fillEllipse(x-23,y-33,38,10);
     }
 
-    const active=result.points.map(cell=>{const {x,y}=screenPoint(cell);return new Phaser.Math.Vector2(x,y);});
-    if(active.length>=2){
-      b.lineStyle(34,0xf7ba4e,.14).strokePoints(active);
-      b.lineStyle(22,0xffc957,.25).strokePoints(active);
-      b.lineStyle(11,0xffe393,.72).strokePoints(active);
-      b.lineStyle(4,0xfff9d1,1).strokePoints(active);
-    }
+    result.branches.forEach((path,i)=>{
+      const active=path.map(cell=>{const {x,y}=screenPoint(cell);return new Phaser.Math.Vector2(x,y);});
+      if(active.length<2)return;
+      const cool=i===2;
+      b.lineStyle(34,cool?0x37bfae:0xf7ba4e,.14).strokePoints(active);
+      b.lineStyle(22,cool?0x56e5d6:0xffc957,.25).strokePoints(active);
+      b.lineStyle(11,cool?0x9bf8eb:0xffe393,.72).strokePoints(active);
+      b.lineStyle(4,cool?0xddfff9:0xfff9d1,1).strokePoints(active);
+    });
     LIGHT_SEALS.forEach((c,i)=>{
       const {x,y}=screenPoint(c),live=result.seals[i];
-      g.fillStyle(live?0xd4a23f:0x544d37,live?.53:.3).fillCircle(x,y,30);
-      g.lineStyle(3,live?0xffeab7:0x91815c).strokeCircle(x,y,28);
-      g.lineStyle(2,live?0xfff7bf:0xc2a674).strokeCircle(x,y,20);
+      const ring=i===0?(live?0xffeab7:0xc2a674):(live?0xc0fff3:0x68a79e);
+      g.fillStyle(i===0?0xd4a23f:0x5cd2c2,live?.53:.15).fillCircle(x,y,30);
+      g.lineStyle(3,ring).strokeCircle(x,y,28);
+      g.lineStyle(2,ring).strokeCircle(x,y,20);
       for(let j=0;j<8;j++){
         const a=j*Math.PI/4;
         g.lineBetween(x+Math.cos(a)*11,y+Math.sin(a)*11,x+Math.cos(a)*17,y+Math.sin(a)*17);
       }
-      g.fillStyle(live?0xfff0a2:0xb6a065).fillCircle(x,y,9);
+      g.fillStyle(ring,live?1:.5).fillCircle(x,y,9);
     });
     LIGHT_MIRRORS.forEach((c,i)=>{
       const {x,y}=screenPoint(c),on=reached(c),focused=i===this.selected&&result.status!=='solved'&&!this.claimed;
@@ -193,6 +197,12 @@ export class IslandTempleScene extends Phaser.Scene {
       if(on)g.fillStyle(0xfff4b7,.95).fillCircle(x,y,5);
     });
     const s=screenPoint(SUN_SOURCE),a=screenPoint(SUN_ALTAR);
+    const p=screenPoint(SUN_PRISM), split=result.branches.length===3;
+    g.fillStyle(split?0xe8fdd2:0x518a7d,split?.25:.12).fillCircle(p.x,p.y,45);
+    g.fillStyle(0x244439).fillTriangle(p.x,p.y-36,p.x-34,p.y+23,p.x+35,p.y+23);
+    g.fillStyle(split?0xffdf8c:0x9a8b59,.85).fillTriangle(p.x,p.y-35,p.x,p.y+23,p.x+34,p.y+23);
+    g.fillStyle(split?0x82e6d9:0x618f87,.85).fillTriangle(p.x,p.y-35,p.x-34,p.y+23,p.x,p.y+23);
+    g.lineStyle(3,split?0xfff3cf:0x96a890).strokeTriangle(p.x,p.y-36,p.x-34,p.y+23,p.x+35,p.y+23);
     g.fillStyle(0xf4af42,.27).fillCircle(s.x,s.y,47);
     g.fillStyle(0xffce68).fillCircle(s.x,s.y,27);
     g.lineStyle(4,0xfff0b4).strokeCircle(s.x,s.y,27);
@@ -211,7 +221,7 @@ export class IslandTempleScene extends Phaser.Scene {
       this.solve();
     }else{
       const n=result.seals.filter(Boolean).length;
-      this.status.setText(result.status==='unlit'?`El altar pide los dos sellos de sol · ${n} de 2 encendidos`:
+      this.status.setText(n===2?'Los dos sellos brillan. Falta que el rayo dorado alcance el altar.':
         `Sellos de sol: ${n} de 2 encendidos`);
     }
   }

@@ -26,9 +26,9 @@ que el jugador ilumina el Templo de la Luz y recoge expresamente la joya.
 
 La luz se traza desde el disco solar, avanza en la cuadrícula lógica
 invisible para la navegación y se refleja según la orientación de nueve
-espejos. Cada espejo alterna /, \\ y de canto (paso recto). Las piedras
-bloquean el rayo; ambos sellos tienen que iluminarse en el mismo
-recorrido y el rayo debe llegar al altar. No hay tiempo límite. Se
+espejos. Cada espejo alterna /, \\ y de canto (paso recto). El prisma
+divide la luz en dos rayos que comparten un espejo. Cada color debe
+llegar a su sello y el dorado al altar. No hay tiempo límite. Se
 detectan ciclos para que el rayo jamás quede calculando indefinidamente.
 Con flechas/cruceta se elige espejo y con Espacio/Acción se gira; también
 se puede pulsar directamente sobre cada espejo en tablet. Pista y
@@ -65,7 +65,7 @@ monedas ni fragmentos. Una recompensa opcional está registrada por
 identificador único en el monedero.
 
 La piedra móvil de la laguna activa un disco solar al empujarla.
-El disco levanta los pasos de la laguna y abre el templo. Las piedras
+El disco levanta los pasos de la laguna hacia el poblado. Las piedras
 intermedias aparecen durante la marea baja (3,15 s), avisan durante
 0,7 s y se hunden; los apoyos estables y las dos orillas permiten
 descansar. Si la marea alcanza al jugador, este pierde energía y
@@ -89,6 +89,27 @@ energía si se amarra y permite reaparecer en caso de naufragio. En el
 embarcadero final, Espacio/Acción desembarca (no basta con acercarse).
 No se añaden sellos ni requisitos artificiales para este viaje.
 El estado de los peligros es local a la travesía.
+
+## Gran Cascada y prisma solar
+
+Desde el Poblado Olvidado, el sendero del este continúa por un mirador, un
+camino de ribera y dos pasos barridos por el agua. La espuma avisa del
+siguiente golpe de la corriente; si alcanza al héroe, lo devuelve a suelo
+firme. Después del refugio hay una galería detrás de la gran cascada.
+El prisma de la galería abre el templo y habilita un atajo al poblado.
+El fragmento sigue en el altar: hay que guiar los dos rayos a sus sellos
+simultáneamente y llevar el dorado al altar. No hay temporizador.
+
+Una ceiba caída explica el límite junto a la plaza, sin cambiar la ruta
+obligatoria de la laguna. El machete también permite defenderse de la
+pantera con Acción, mirando hacia ella. La derrota es opcional, de tres
+golpes y persiste durante la partida.
+
+En cada travesía, las boyas visitadas muestran una bandera turquesa y
+se remarcan en su propia carta. No son puntos de control. Serpientes y
+témpanos respetan los obstáculos de roca. Al llegar al sendero de las
+montañas, una escena automática sigue sus curvas hasta el arco; el resto
+del mundo y su fragmento aún no están disponibles.
 
 ## Comprobaciones
 

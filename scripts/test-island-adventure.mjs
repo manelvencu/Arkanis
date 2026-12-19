@@ -3,8 +3,10 @@ import {
   createIslandProgress, islandPoint, isDryIslandLand, isIslandWalkable, tideStepState,
   ISLAND_TRAIL, SECRET_VINES, SECRET_CACHE, LAGOON_BANK, VILLAGE_BANK, ISLAND_TEMPLE,
   LAGOON_STEPS, STONE_START, STONE_END, JAGUAR_HOME, JAGUAR_PATROL, VILLAGE_NPCS,
-  SHORE_TOOL, SHORE_ARCH, SHORE_BOARD
+  SHORE_TOOL, SHORE_ARCH, SHORE_BOARD, EAST_ISLAND_GATE, FALLEN_CEIBA, inMacheteArc
 } from '../src/islandAdventure.ts';
+import { FALLS_START,FALLS_LOOKOUT,FALLS_REFUGE,FALLS_PRISM,FALLS_SHORTCUT,FALLS_CACHE,
+  FALLS_CURTAINS,isFallsWalkable,fallsCurtainState,touchingFallsCurtain } from '../src/islandWaterfall.ts';
 import { isLostIslandShore, LOST_ISLAND_LANDING } from '../src/lostIslandShore.ts';
 function reaches(start,end,ok){
   const grid=3, point=(x,y)=>islandPoint(x*grid,y*grid),
@@ -47,4 +49,20 @@ for(let i=1;i<travel.length;i++){
 const old=createIslandProgress();old.tool=true;old.stoneMoved=true;
 assert.equal(createIslandProgress().tool,false);
 assert.equal(createIslandProgress().stoneMoved,false);
-console.log('Lost Island: dry paths; stone gate; continuous and timed low tide crossing at game speed; independent adventures.');
+assert.equal(createIslandProgress().pantherHealth,3);
+assert.equal(createIslandProgress().solarPrism,false);
+assert(inMacheteArc(islandPoint(100,100),islandPoint(130,100),1,0));
+assert(!inMacheteArc(islandPoint(100,100),islandPoint(70,100),1,0));
+assert(!inMacheteArc(islandPoint(100,100),islandPoint(145,100),1,0));
+const noLog=p=>isDryIslandLand(p)&&Math.hypot((p.x-FALLEN_CEIBA.x)/53,(p.y-FALLEN_CEIBA.y)/17)>=1;
+assert(reaches(VILLAGE_BANK,EAST_ISLAND_GATE,noLog),'ceiba preserves exit to the east');
+assert(reaches(VILLAGE_BANK,ISLAND_TEMPLE,noLog),'ceiba preserves temple access');
+for(const target of [FALLS_LOOKOUT,FALLS_REFUGE,FALLS_PRISM,FALLS_SHORTCUT,FALLS_CACHE])
+  assert(reaches(FALLS_START,target,isFallsWalkable),'falls reachable '+JSON.stringify(target));
+FALLS_CURTAINS.forEach((_,i)=>assert(!reaches(FALLS_START,FALLS_PRISM,
+  p=>isFallsWalkable(p)&&!touchingFallsCurtain(p,i)), 'no shortcut around curtain '+i));
+assert.equal(fallsCurtainState(0,0),'open');
+assert.equal(fallsCurtainState(0,1900),'warning');
+assert.equal(fallsCurtainState(0,2300),'closed');
+assert.equal(fallsCurtainState(0,3600),'open');
+console.log('Lost Island: lagoon routes, combat range, log access, waterfall route and mandatory timed crossings.');
