@@ -18,8 +18,8 @@ La Joya de Arkanis se rompe en ocho fragmentos. El objetivo narrativo es reunirl
 | Santuario de las Mareas | [Interior habitado y mural deslizante de imagen 4 × 4](emerald-sanctuary.md), dificultad intermedia; sin cronómetro. | Recuperar el único fragmento del Mar Esmeralda. Volver a la balsa y cruzar el último temporal hasta la bruma. |
 | La Isla Perdida | [Playas, selva, laguna, poblado y Gran Cascada](lost-island.md); combate opcional y pasos entre corrientes. | Obtener el prisma, resolver el reto de dos rayos del Templo de la Luz y recoger el fragmento. |
 | Regreso por Mar Esmeralda | Travesía independiente de noroeste a sudeste tras obtener el fragmento insular. | Atracar en la costa y viajar por el mapa a Las Montañas Heladas. |
-| Las Montañas Heladas | Llegada jugable a la playa nevada y secuencia de ascenso al arco; conserva personaje y portajoyas. | La aventura de las montañas y su fragmento quedan pendientes. |
-| Resto de mundos / Castillo | Hay arte para los fragmentos de bosque, cocodrilos, hielo y ruinas; disponer de arte no equivale a disponer de un mundo jugable. | Diseñar rutas y retos antes de conectarlos al flujo de juego. |
+| Las Montañas Heladas | [Plataformas laterales, ráfagas, escalada, caña, iglú y descenso](frozen-mountains.md). | Pescar cinco peces, colocar el quinto fragmento y descender hacia el Bosque Oscuro. |
+| Resto de mundos / Castillo | Hay arte para los fragmentos de bosque, cocodrilos y ruinas; disponer de arte no equivale a disponer de un mundo jugable. | Diseñar rutas y retos antes de conectarlos al flujo de juego. |
 
 **La Aldea y el entrenamiento son prólogos jugables**, no fragmentos adicionales. Los rótulos del menú de desarrollo agrupan pantallas y no son posiciones del portador. Los ocho motivos dibujados en la joya representan fuego, bosque, mar, desierto, ruinas, cocodrilos, isla y hielo; ese inventario de arte no fija por sí solo el orden futuro del mapa.
 
