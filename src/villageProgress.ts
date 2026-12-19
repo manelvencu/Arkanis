@@ -14,6 +14,7 @@ export interface VillageProgress {
   fireFragmentObtained: boolean;
   seaFragmentObtained: boolean;
   islandFragmentObtained: boolean;
+  frozenFragmentObtained: boolean;
   emeraldShore?: EmeraldShoreProgress;
 }
 
@@ -28,7 +29,8 @@ function initialVillageProgress(): VillageProgress {
     desertFragmentObtained: false,
     fireFragmentObtained: false,
     seaFragmentObtained: false,
-    islandFragmentObtained: false
+    islandFragmentObtained: false,
+    frozenFragmentObtained: false
   };
 }
 
@@ -141,6 +143,13 @@ export function obtainIslandFragment(): boolean {
   return true;
 }
 
+export function obtainFrozenFragment(): boolean {
+  if (progress.frozenFragmentObtained) return false;
+  progress.frozenFragmentObtained = true;
+  return true;
+}
+
 export function getCollectedFragmentCount(): number {
-  return Number(progress.fireFragmentObtained) + Number(progress.desertFragmentObtained) + Number(progress.seaFragmentObtained) + Number(progress.islandFragmentObtained);
+  return Number(progress.fireFragmentObtained) + Number(progress.desertFragmentObtained) + Number(progress.seaFragmentObtained) +
+    Number(progress.islandFragmentObtained) + Number(progress.frozenFragmentObtained);
 }

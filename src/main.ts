@@ -31,6 +31,9 @@ import { EmeraldJewelRevealScene } from './scenes/EmeraldJewelRevealScene';
 import { LostIslandScene } from './scenes/LostIslandScene';
 import { IslandTempleScene } from './scenes/IslandTempleScene';
 import { IslandJewelRevealScene } from './scenes/IslandJewelRevealScene';
+import { FrozenMountainsScene } from './scenes/FrozenMountainsScene';
+import { FrozenFishingScene } from './scenes/FrozenFishingScene';
+import { FrozenJewelRevealScene } from './scenes/FrozenJewelRevealScene';
 import { IslandReturnVoyageScene } from './scenes/IslandReturnVoyageScene';
 import { FrozenMountainsArrivalScene } from './scenes/FrozenMountainsArrivalScene';
 import { DevMenuScene } from './scenes/DevMenuScene';
@@ -117,6 +120,9 @@ const config: Phaser.Types.Core.GameConfig = {
     IslandJewelRevealScene,
     IslandReturnVoyageScene,
     FrozenMountainsArrivalScene,
+    FrozenMountainsScene,
+    FrozenFishingScene,
+    FrozenJewelRevealScene,
     DevMenuScene,
     GameOverScene
   ]

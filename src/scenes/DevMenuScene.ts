@@ -215,8 +215,15 @@ export class DevMenuScene extends Phaser.Scene {
         entries: [
           { label: 'La Isla Perdida · aventura', sceneKey: 'LostIslandScene', data: characterData },
           { label: 'Templo de la Luz (prueba)', sceneKey: 'IslandTempleScene', data: characterData },
-          { label: 'Mar Esmeralda · travesía de regreso (prueba)', sceneKey: 'IslandReturnVoyageScene', data: characterData },
-          { label: 'Llegada a Las Montañas Heladas (prueba)', sceneKey: 'FrozenMountainsArrivalScene', data: characterData }
+          { label: 'Mar Esmeralda · travesía de regreso (prueba)', sceneKey: 'IslandReturnVoyageScene', data: characterData }
+        ]
+      },
+      {
+        title: 'MUNDO 6 — LAS MONTAÑAS HELADAS',
+        entries: [
+          { label: 'Llegada a Las Montañas Heladas', sceneKey: 'FrozenMountainsArrivalScene', data: characterData },
+          { label: 'Las Montañas Heladas · ascenso', sceneKey: 'FrozenMountainsScene', data: characterData },
+          { label: 'Iglú · reto de pesca (prueba)', sceneKey: 'FrozenFishingScene', data: characterData }
         ]
       }
     ];

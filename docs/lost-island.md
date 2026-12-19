@@ -19,7 +19,7 @@ que el jugador ilumina el Templo de la Luz y recoge expresamente la joya.
 - `WorldMapScene` destino `nextWorld`: zoom al rótulo Las Montañas
   Heladas (830, 958 del mapa original 1220 × 1567).
 - `FrozenMountainsArrivalScene`: llegada y pequeña orilla transitable,
-  sin la aventura ni recompensa de las montañas todavía. Geometría:
+  conectada con la [aventura de las montañas](frozen-mountains.md). Geometría:
   `frozenMountainsLandfall.ts`. Arte: `frozen-mountains-landfall.webp`.
 
 ## Templo de la Luz
@@ -108,8 +108,8 @@ golpes y persiste durante la partida.
 En cada travesía, las boyas visitadas muestran una bandera turquesa y
 se remarcan en su propia carta. No son puntos de control. Serpientes y
 témpanos respetan los obstáculos de roca. Al llegar al sendero de las
-montañas, una escena automática sigue sus curvas hasta el arco; el resto
-del mundo y su fragmento aún no están disponibles.
+montañas, una escena automática sigue sus curvas hasta el arco, que
+desemboca en el ascenso lateral.
 
 ## Comprobaciones
 
@@ -118,7 +118,7 @@ del mundo y su fragmento aún no están disponibles.
   empuje, paso de marea continua a velocidad del juego y nuevos intentos.
 - `test-island-light-puzzle.mjs`: las 19.683 configuraciones, una única
   solución, trazado acotado y selección de espejos con cruceta.
-- `test-island-jewel-progress.mjs`: 16 estados del portador, cobro único,
+- `test-island-jewel-progress.mjs`: 32 estados del portador, cobro único,
   conservación de saldo y energía, reinicio y límites de playa nevada.
 - `test-island-return-voyage.mjs`: recorrido pilotable con vela/remo,
   corrientes, arrecifes, remolinos, monstruos, hielo y refugio.
