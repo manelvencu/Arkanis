@@ -8,6 +8,7 @@ import {
 } from '../playableSceneUi';
 import {
   getVillageProgress,
+  hasUsableDesertCarpet,
   purchaseDesertCarpet
 } from '../villageProgress';
 
@@ -84,7 +85,7 @@ export class DesertMarketScene extends Phaser.Scene {
       progress.energy,
       {
         controlsEnabled: false,
-        carpetOwned: progress.desertCarpetPurchased
+        carpetOwned: hasUsableDesertCarpet()
       }
     );
 

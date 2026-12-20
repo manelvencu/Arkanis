@@ -11,7 +11,8 @@ import {
 } from '../darkForestCourse';
 import { FOREST_FOOD_NAMES, getDarkForestProgress, guardianCanOpenCave, type ForestFood } from '../darkForestProgress';
 import {
-  FOREST_BOAR_HEALTH, FOREST_TORCH_DURATION_MS, forestBladeReaches,
+  FOREST_BOAR_HEALTH, FOREST_MONKEY_FLIGHT_MS, FOREST_MONKEY_RECOVERY_MS, FOREST_MONKEY_WARNING_MS,
+  FOREST_TORCH_DURATION_MS, forestBladeReaches,
   forestDistance as distance, forestUnit as unit, pickForestJump, type ForestPosition as Point
 } from '../darkForestSurfaceRules';
 import { characters, type CharacterId } from '../gameData';
@@ -25,7 +26,8 @@ const ASSETS = ['gorilla', 'monkey', 'boar', 'bird', 'lamp', 'banana'] as const;
 const PROPS = {
   stone: './assets/world/frozen-mountains/rock.webp',
   tree: './assets/environment/tree-large-01.png',
-  totem: './assets/world/lost-island/save-totem.svg'
+  totem: './assets/world/lost-island/save-totem.svg',
+  apple: './assets/world/dark-forest/red-apple.svg'
 };
 const CAVES: Record<string, ForestFood> = {
   goblin: 'duende', balance: 'balanza', melody: 'melodia', pairs: 'parejas',
@@ -147,6 +149,7 @@ export class DarkForestScene extends Phaser.Scene {
     if (!this.textures.exists(variant('stone'))) this.load.image(variant('stone'), PROPS.stone);
     if (!this.textures.exists(variant('tree'))) this.load.image(variant('tree'), PROPS.tree);
     if (!this.textures.exists(variant('totem'))) this.load.svg(variant('totem'), PROPS.totem);
+    if (!this.textures.exists(variant('apple'))) this.load.svg(variant('apple'), PROPS.apple);
     const id = this.characterId;
     for (const [pose, path] of Object.entries({ ...getCharacterAssets(id), ...getCharacterTrainingActionAssets(id) })) {
       if (pose.startsWith('push')) continue;
@@ -314,11 +317,10 @@ export class DarkForestScene extends Phaser.Scene {
     if(this.progress.collected.has(key))return;
     const g=this.add.graphics();
     g.fillStyle(0x142019,.54).fillEllipse(0,6,36,14);
-    if(kind==='fruit'){
-      g.fillStyle(0xb96d50,1).fillCircle(-6,-8,9).fillCircle(7,-8,8)
-        .fillStyle(0xffc079,1).fillCircle(-9,-12,3).fillCircle(4,-11,3)
-        .fillStyle(0x638d4c,1).fillEllipse(-2,-18,14,7);
-    }else{
+    const apple=kind==='fruit'
+      ? this.add.image(0,-12,variant('apple')).setDisplaySize(39,39)
+      : undefined;
+    if(!apple){
       g.lineStyle(5,0x9d6640,1).lineBetween(-9,6,2,-14)
         .lineStyle(3,0xd3a16a,.94).lineBetween(-10,6,0,-13)
         .fillStyle(0xe99d44,1).fillEllipse(3,-18,13,19)
@@ -326,7 +328,7 @@ export class DarkForestScene extends Phaser.Scene {
     }
     const glow=this.add.circle(kind==='fruit'?0:4,kind==='fruit'?-7:-19,15,kind==='fruit'?0xfdd682:0xffae5f,.14)
       .setBlendMode(Phaser.BlendModes.ADD);
-    const container=this.add.container(p.x,p.y,[g,glow]).setDepth(p.y+2);
+    const container=this.add.container(p.x,p.y,apple?[g,glow,apple]:[g,glow]).setDepth(p.y+2);
     this.tweens.add({targets:glow,alpha:.28,scale:1.44,duration:900,yoyo:true,repeat:-1});
     this.pickups.set(key,container);
   }
@@ -334,7 +336,8 @@ export class DarkForestScene extends Phaser.Scene {
   private refreshObjective(): void {
     const remain=Math.max(0,Math.ceil((this.progress.torchUntil-this.progress.activeMs)/1000));
     const completed=getVillageProgress().darkForestFragmentObtained;
-    const status=completed?'Fragmento a salvo':`Ofrendas ${this.progress.foods.size}/4 · ${this.progress.whip?'Látigo equipado':'Lámpara minera'}`;
+    this.ui.updateUtilityItems({machete:true, lamp:true, whip:this.progress.whip});
+    const status=completed?'Fragmento a salvo':`Ofrendas ${this.progress.foods.size}/4`;
     this.updateLabel(this.objectives,status+(remain?` · Antorcha ${remain} s`:''));
   }
 
@@ -361,11 +364,11 @@ export class DarkForestScene extends Phaser.Scene {
       });
     }
     for(const fruit of FOREST_FRUIT)if(near(fruit,55)&&this.pickups.has('fruit:'+fruit.id))
-      return action('Comer fruta · Recuperar energía',()=>{
-        if(getVillageProgress().energy>=100){this.say('Ya tienes toda la energía. Puedes guardar esta fruta para más tarde.');return;}
+      return action('Comer manzana · Recuperar energía',()=>{
+        if(getVillageProgress().energy>=100){this.say('Ya tienes toda la energía. Deja esta manzana para más tarde.');return;}
         this.consumePickup('fruit:'+fruit.id);
         setVillageEnergy(100);this.syncEnergy();this.cameras.main.flash(260,105,159,93,false);
-        this.say('Fruta del refugio · Energía recuperada al 100 %.');
+        this.say('Manzana del refugio · Energía recuperada al 100 %.');
       });
     for(const torch of FOREST_TORCHES)if(near(torch,55)&&this.pickups.has('torch:'+torch.id))
       return action(`Encender antorcha · ${FOREST_TORCH_DURATION_MS/1000} s de luz`,()=>{
@@ -626,16 +629,16 @@ export class DarkForestScene extends Phaser.Scene {
       if(!m.target&&near&&t>=m.next){
         m.target=patient(this.pos);m.start=t;continue;
       }
-      if(!m.target||t-m.start<520)continue;
+      if(!m.target||t-m.start<FOREST_MONKEY_WARNING_MS)continue;
       // The target is locked before launch; the player can always step aside.
       const source={x:m.image.x,y:m.image.y-47},target=m.target;
       const image=this.add.image(source.x,source.y,variant('banana')).setDisplaySize(36,34).setDepth(4950);
       this.ui.ignoreWorldObject(image);
       this.bananas.push({source,target,start:t,image});
-      m.target=undefined;m.next=t+2900;
+      m.target=undefined;m.next=t+FOREST_MONKEY_RECOVERY_MS;
     }
     for(let i=this.bananas.length-1;i>=0;i--){
-      const banana=this.bananas[i],u=Math.min(1,(t-banana.start)/570);
+      const banana=this.bananas[i],u=Math.min(1,(t-banana.start)/FOREST_MONKEY_FLIGHT_MS);
       banana.image.setPosition(Phaser.Math.Linear(banana.source.x,banana.target.x,u),
         Phaser.Math.Linear(banana.source.y,banana.target.y,u)-Math.sin(Math.PI*u)*33).setRotation(u*6);
       if(u<1)continue;

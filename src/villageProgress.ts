@@ -108,13 +108,9 @@ export function useDesertCarpetInMaze(): boolean {
   return true;
 }
 
-// Ayuda temporal de pruebas: mientras construimos el laberinto, entrar en
-// MazeScene entrega una alfombra disponible sin cobrar monedas.
-export function grantDesertCarpetForMazeTest(): void {
-  progress.desertCarpetPurchased = true;
-  progress.desertCarpetUsedInMaze = false;
+export function canEnterDesertMaze(): boolean {
+  return hasUsableDesertCarpet() || progress.desertCarpetUsedInMaze || progress.desertFragmentObtained;
 }
-
 
 export function obtainDesertFragment(): boolean {
   if (progress.desertFragmentObtained) return false;

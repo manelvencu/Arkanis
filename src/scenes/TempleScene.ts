@@ -7,7 +7,7 @@ import {
   preloadPlayableUiAssets,
   type PlayableUiController
 } from '../playableSceneUi';
-import { getVillageProgress, grantTempleReward } from '../villageProgress';
+import { getVillageProgress, grantTempleReward, hasUsableDesertCarpet } from '../villageProgress';
 
 interface TempleSceneData {
   characterId?: CharacterId;
@@ -123,7 +123,8 @@ export class TempleScene extends Phaser.Scene {
       this,
       this.characterId,
       character.name,
-      progress.energy
+      progress.energy,
+      { carpetOwned: hasUsableDesertCarpet() }
     );
   }
 

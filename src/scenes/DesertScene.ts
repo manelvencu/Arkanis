@@ -1,3 +1,4 @@
+import { claimCoins, hasCoinClaim } from '../coinWallet';
 import { getCharacterAssets } from '../characterAssets';
 import * as Phaser from 'phaser';
 import { characters, type CharacterId } from '../gameData';
@@ -6,15 +7,16 @@ import {
   preloadPlayableUiAssets,
   type PlayableUiController
 } from '../playableSceneUi';
-import { getVillageProgress, setVillageEnergy } from '../villageProgress';
+import { canEnterDesertMaze, getVillageProgress, hasUsableDesertCarpet, setVillageEnergy } from '../villageProgress';
 import {
-  DESERT_ROUTE_SCORPION_PATROLS,
+  DESERT_ROUTE_SCORPION_PATROLS, DESERT_ROUTE_COINS,
   DESERT_WALKABLE_CELLS,
   isDesertWalkableFootPoint
 } from '../desertWalkableGrid';
 
 interface DesertSceneData {
   characterId?: CharacterId;
+  mazeAccessNotice?: boolean;
 }
 
 type Facing = 'down' | 'up' | 'side';
@@ -341,6 +343,9 @@ export class DesertScene extends Phaser.Scene {
   private facing: Facing = 'side';
   private direction = new Phaser.Math.Vector2(1, 0);
   private lastShotAt = 0;
+  private mazeAccessNotice = false;
+  private mazeEntranceHint = false;
+  private routeCoins = new Map<string, Phaser.GameObjects.Image>();
   private snakes: Phaser.Physics.Arcade.Sprite[] = [];
   private scorpions: Phaser.Physics.Arcade.Sprite[] = [];
   private magicRays: Phaser.Physics.Arcade.Image[] = [];
@@ -353,6 +358,9 @@ export class DesertScene extends Phaser.Scene {
 
   init(data: DesertSceneData): void {
     this.characterId = data.characterId ?? 'tiana';
+    this.mazeAccessNotice = data.mazeAccessNotice === true;
+    this.mazeEntranceHint = false;
+    this.routeCoins.clear();
     this.facing = 'side';
     this.direction.set(1, 0);
     this.lastShotAt = 0;
@@ -423,6 +431,7 @@ export class DesertScene extends Phaser.Scene {
     this.createRocks();
     this.createSnakes();
     this.createScorpions();
+    this.createRouteCoins();
 
     this.cursors = this.input.keyboard!.createCursorKeys();
     this.spaceKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
@@ -439,11 +448,15 @@ export class DesertScene extends Phaser.Scene {
       this.characterId,
       character.name,
       progress.energy,
-      { carpetOwned: progress.desertCarpetPurchased }
+      { carpetOwned: hasUsableDesertCarpet() }
     );
 
     // Registry sigue reflejando el estado actual para futuras transiciones.
     this.registry.set(REGISTRY_ENERGY_KEY, progress.energy);
+    if (this.mazeAccessNotice) {
+      this.showMazeCarpetHint();
+      this.time.delayedCall(5000, () => { if (!this.mazeEntranceHint) this.ui.updateStatus(''); });
+    }
     this.registry.set('arkanis.player.desertCarpetPurchased', progress.desertCarpetPurchased);
   }
 
@@ -489,6 +502,7 @@ export class DesertScene extends Phaser.Scene {
     }
 
     this.applyTempleStairsScale();
+    this.collectRouteCoins();
     if (this.checkInteriorEntrance()) return;
     this.updateWorldDepths();
     this.updateSnakes();
@@ -505,6 +519,28 @@ export class DesertScene extends Phaser.Scene {
     }
   }
 
+  private createRouteCoins(): void {
+    for (const coin of DESERT_ROUTE_COINS) {
+      if (hasCoinClaim(coin.id)) continue;
+      const image=this.add.image(coin.x,coin.y-11,'playable-coin').setDisplaySize(16,16).setDepth(coin.y+3);
+      this.routeCoins.set(coin.id,image);
+    }
+  }
+
+  private collectRouteCoins(): void {
+    const feet=this.player.y+PLAYER_FOOT_OFFSET_Y;
+    for (const coin of DESERT_ROUTE_COINS) {
+      const image=this.routeCoins.get(coin.id);
+      if (!image || Math.hypot(this.player.x-coin.x,feet-coin.y)>19) continue;
+      if (claimCoins(coin.id,1)) this.ui.pulseCoins();
+      image.destroy();this.routeCoins.delete(coin.id);
+    }
+  }
+
+  private showMazeCarpetHint(): void {
+    this.ui.updateStatus('Necesitas una alfombra de la tienda para entrar al laberinto.');
+  }
+
   private checkInteriorEntrance(): boolean {
     if (this.transitioningToInterior) return true;
 
@@ -512,6 +548,12 @@ export class DesertScene extends Phaser.Scene {
     const footY = this.player.y + PLAYER_FOOT_OFFSET_Y;
     const entrance = getDesertEntranceAtFootPoint(footX, footY);
 
+    if (entrance === 'maze' && !canEnterDesertMaze()) {
+      if (!this.mazeEntranceHint) this.showMazeCarpetHint();
+      this.mazeEntranceHint = true;
+      return false;
+    }
+    if (this.mazeEntranceHint) { this.mazeEntranceHint = false; this.ui.updateStatus(''); }
     if (entrance !== 'temple' && entrance !== 'shop' && entrance !== 'maze') return false;
 
     this.transitioningToInterior = true;
@@ -570,7 +612,7 @@ export class DesertScene extends Phaser.Scene {
     this.transitioningToInterior = false;
 
     const progress = getVillageProgress();
-    this.ui.updateCarpetOwned(progress.desertCarpetPurchased);
+    this.ui.updateCarpetOwned(hasUsableDesertCarpet());
     this.registry.set('arkanis.player.desertCarpetPurchased', progress.desertCarpetPurchased);
     this.updateWorldDepths();
   }

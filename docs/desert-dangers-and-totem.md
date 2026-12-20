@@ -9,3 +9,7 @@
   primera recogida.
 - En el exterior y en el laberinto, llegar a 0 muestra la pantalla de Game Over.
   No se permite recoger el fragmento en el mismo fotograma que un golpe mortal.
+
+## Alfombra del laberinto
+
+La entrada exige la alfombra real de la tienda (40 monedas), una ya colocada, o haber obtenido el fragmento. El acceso directo de desarrollo vuelve al Desierto con un aviso si no se cumple esa condición. La colocación consume el objeto del HUD y se mantiene al volver a entrar en la misma aventura. Hay diez monedas en el sendero que, sumadas a la recompensa de 30 del templo, permiten comprarla incluso si se llega sin saldo tras Game Over.

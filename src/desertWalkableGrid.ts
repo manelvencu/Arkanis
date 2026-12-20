@@ -15,6 +15,13 @@ export const DESERT_ROUTE_SCORPION_PATROLS = [
   { points: [{ column: 62, row: 15 }, { column: 66, row: 15 }], route: true }
 ] as const;
 
+/** Enough coins to complement the temple reward after a zero-coin totem restart. */
+export const DESERT_ROUTE_COINS = [
+  [7,12], [8,14], [10,15], [12,15], [15,15], [19,15], [24,14], [30,13], [39,13], [50,12]
+].map(([c,f],i) => ({
+  id: 'desert:route-' + i, c, f, x: (c-.5)*DESERT_GRID_SIZE, y:(f-.5)*DESERT_GRID_SIZE
+}));
+
 function buildHorizontalRanges(ranges: Array<{ c1: number; c2: number; f: number }>): ReadonlySet<string> {
   const cells = new Set<string>();
 

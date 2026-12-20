@@ -172,3 +172,7 @@ El proyectil es una entidad física independiente y se orienta según la direcci
 Cualquier nuevo nivel debe usar este módulo compartido.
 
 Si una escena necesita información específica, debe añadirla mediante el controlador común o una extensión compatible, no creando una segunda HUD.
+
+## Objetos útiles
+
+La franja de herramientas del HUD se sitúa debajo del marcador de monedas. Solo muestra útiles del tramo actual: si hay una unidad aparece el icono sin cifra, si hay varias se añade ×n, y al agotarse se retira el icono. El Portajoyas, el saldo y la energía permanecen separados. Fruta y antorchas son efectos que se consumen al recoger, no objetos que queden en la bolsa.

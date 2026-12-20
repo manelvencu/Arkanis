@@ -545,8 +545,10 @@ export class FrozenMountainsScene extends Phaser.Scene {
     const num=MOUNTAIN_SECTIONS.findIndex(z=>z.id===section.id)%7+1;
     this.ui.updateStatus(`${section.side==='up'?'SUBIDA':'BAJADA'} ${num}/7 · ${section.title}`);
     this.ui.updateEnergy(s.energy);
-    const materials=s.fragment?'':s.rod?'CAÑA COMPLETA':
-      'CAÑA  '+ROD_PARTS.map((r,i)=>(s.parts[i]?'✓ ':'○ ')+r.name).join('     ');
+    this.ui.updateUtilityItems(s.fragment ? {} : s.rod ? {rod:true} : {
+      'rod-stick':s.parts[0], 'rod-line':s.parts[1], 'rod-hook':s.parts[2]
+    });
+    const materials=s.fragment||s.rod?'':`PIEZAS DE CAÑA · ${s.parts.filter(Boolean).length}/3`;
     if(this.materials.text!==materials)this.materials.setText(materials);
     this.materials.setVisible(!!materials);
     const atIgloo=!s.fragment&&s.parts.every(Boolean)&&
