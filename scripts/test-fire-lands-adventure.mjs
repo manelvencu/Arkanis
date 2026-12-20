@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict';
 import {
   FIRE_CACHES, FIRE_VOLCANO_ENTRY, FIRE_VOLCANO_RETURN, FIRE_ONWARD_PORTAL,
-  FIRE_PULSE_FORGE, buyFireForgePulse, newFireAdventure, collectFireCache, hasFireCacheRecovery, useFireCacheRecovery, findFireTilePlacement, placeFireTile,
+  newFireAdventure, collectFireCache, hasFireCacheRecovery, useFireCacheRecovery, findFireTilePlacement, placeFireTile,
   damagingFireFissure, isFireLavaCrack, isOnFireFrostTile
 } from '../src/fireLandsAdventure.ts';
 import { isFireLandsWalkable, FIRE_LANDS_ART_SCALE as scale } from '../src/fireLandsNavigation.ts';
 
-import { claimCoins, getCoinBalance, resetCoinWallet } from '../src/coinWallet.ts';
 const walk = (x,y) => isFireLandsWalkable(x*scale,y*scale);
 const run = newFireAdventure();
 // The spot circled in Manel's report is a hot branch, not the old fixed
@@ -134,18 +133,3 @@ for (const [x,y] of [[435,265],[443,229],[414,276],[357,285],[368,296]]) {
   assert(damagingFireFissure(newFireAdventure(),x,y), `uncovered visible lava burns at ${x},${y}`);
 }
 assert(!walk(389,327), 'cliff remains impassable');
-
-resetCoinWallet();
-const forge = newFireAdventure();
-assert(walk(FIRE_PULSE_FORGE.x,FIRE_PULSE_FORGE.y) && !isFireLavaCrack(FIRE_PULSE_FORGE.x,FIRE_PULSE_FORGE.y));
-assert(claimCoins('forge-test-small',19));
-assert.equal(buyFireForgePulse(forge),'short');
-assert.equal(getCoinBalance(),19);
-assert(!forge.forgePulseOwned);
-assert(claimCoins('forge-test-rest',8));
-assert.equal(buyFireForgePulse(forge),'bought');
-assert(forge.forgePulseOwned);
-assert.equal(getCoinBalance(),7);
-assert.equal(buyFireForgePulse(structuredClone(forge)),'owned','already bought in the same adventure');
-assert.equal(getCoinBalance(),7);
-resetCoinWallet();

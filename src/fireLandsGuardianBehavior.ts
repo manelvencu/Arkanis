@@ -14,8 +14,6 @@ export interface GuardianState extends GuardianPoint {
   stamina: number;
   rest: number;
   attackCooldown: number;
-  repelRemaining: number;
-  repelDirection: GuardianPoint;
   direction: 'front' | 'back';
   flipX: boolean;
   stride: number;
@@ -58,40 +56,9 @@ export const isGuardianTerritory = (point: GuardianPoint, station: GuardianStati
 export function createGuardianState(station: GuardianStation): GuardianState {
   return {
     ...station.patrol[0], station, mode: 'patrol', targetIndex: 1,
-    stamina: 0, rest: 0, attackCooldown: 0, repelRemaining: 0, repelDirection: { x: 0, y: 0 }, direction: 'front',
+    stamina: 0, rest: 0, attackCooldown: 0, direction: 'front',
     flipX: false, stride: 0, moving: false, trail: []
   };
-}
-
-export const FORGE_PULSE_RADIUS = 42;
-export const FORGE_PULSE_HALF_ANGLE = 0.8;
-const FORGE_STAGGER_MS = 1450;
-const FORGE_PUSH_MS = 220;
-const FORGE_PUSH_SPEED = 125;
-
-/** A short wave stops on blocked ground and can only displace—not damage—a sentry. */
-export function repelGuardian(
-  state: GuardianState, caster: GuardianPoint, forward: GuardianPoint,
-  safeGround: (point: GuardianPoint) => boolean
-): boolean {
-  const x = state.x - caster.x, y = state.y - caster.y;
-  const length = Math.hypot(x, y);
-  if (length > FORGE_PULSE_RADIUS) return false;
-  const direction = length < 0.1 ? forward : { x: x / length, y: y / length };
-  if (direction.x * forward.x + direction.y * forward.y < Math.cos(FORGE_PULSE_HALF_ANGLE)) return false;
-  const samples = Math.ceil(length / 1.5);
-  for (let i = 1; i < samples; i++) {
-    if (!safeGround({ x: caster.x + x * i / samples, y: caster.y + y * i / samples })) return false;
-  }
-  state.mode = 'return';
-  state.rest = FORGE_STAGGER_MS;
-  state.attackCooldown = FORGE_STAGGER_MS;
-  state.repelRemaining = FORGE_STAGGER_MS;
-  state.repelDirection = direction;
-  state.stamina = 0;
-  // Keep the original breadcrumb path reachable by retracing the push.
-  state.trail.push({ x: state.x, y: state.y });
-  return true;
 }
 
 /** Advance a small, bounded AI step. Returns true only for a new contact hit. */
@@ -105,23 +72,6 @@ export function stepGuardian(
   const isAllowed = (point: GuardianPoint): boolean => isGuardianTerritory(point, station) && safeGround(point);
   state.rest = Math.max(0, state.rest - ms);
   state.attackCooldown = Math.max(0, state.attackCooldown - ms);
-  if (state.repelRemaining > 0) {
-    // At most a one-pixel step prevents tunnelling through narrow cracks.
-    const pushTime = Math.max(0, state.repelRemaining - (FORGE_STAGGER_MS - FORGE_PUSH_MS));
-    let distance = FORGE_PUSH_SPEED * Math.min(ms, pushTime) / 1000;
-    state.repelRemaining = Math.max(0, state.repelRemaining - ms);
-    state.moving = false;
-    while (distance > 0.001) {
-      const by = Math.min(1, distance);
-      const next = { x: state.x + state.repelDirection.x * by, y: state.y + state.repelDirection.y * by };
-      if (!isAllowed(next)) break;
-      state.trail.push({ x: state.x, y: state.y });
-      state.x = next.x;
-      state.y = next.y;
-      distance -= by;
-    }
-    return false;
-  }
   const targetable = !targetIsSafe && isGuardianTerritory(player, station);
   const range = dist(state, player);
   if (state.mode === 'chase') {
