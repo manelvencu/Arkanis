@@ -2,7 +2,6 @@ const root = './assets/';
 const icons = 'ui/hud/utility/';
 export const UTILITY_ART = {
   'frost-tile': [root+'world/fire-lands/adventure/frost-tile.webp', 'Loseta de escarcha'],
-  forge: [root+icons+'forge.svg', 'Pulso de Fragua'],
   carpet: [root+'ui/hud/desert-carpet-icon-01.png', 'Alfombra'],
   hatchet: [root+'world/emerald-shore/hatchet.webp', 'Hacha'],
   machete: [root+'world/lost-island/machete.webp', 'Machete'],
@@ -30,5 +29,5 @@ export function visibleUtilityItems(items: UtilityItems) {
   return result;
 }
 
-export const fireUtilityItems = (adventure: {tiles:number; forgePulseOwned?:boolean}): UtilityItems =>
-  ({ 'frost-tile':adventure.tiles, forge:adventure.forgePulseOwned });
+export const fireUtilityItems = (adventure: {tiles:number}): UtilityItems =>
+  ({ 'frost-tile':adventure.tiles });

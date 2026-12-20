@@ -1,4 +1,3 @@
-import { spendCoins } from './coinWallet.ts';
 import type { WorkshopProgress } from './fireWorkshop.ts';
 import { FIRE_LAVA_MASK } from './fireLandsLavaMask.ts';
 import { FIRE_LANDS_ART_SCALE as scale, isFireLandsWalkable } from './fireLandsNavigation.ts';
@@ -12,10 +11,6 @@ export const FIRE_CACHES = [
   { id: 'saliente', name: 'Arcón del saliente', x: 288, y: 334, units: 2, rest: true },
   { id: 'portal', name: 'Reserva del portal', x: 1188, y: 225, units: 2, rest: false }
 ] as const;
-
-/** The forge sprite stands at 467,598; interact from the clear ground below it. */
-export const FIRE_PULSE_FORGE = { x: 467, y: 608, reach: 13, price: 20 };
-export const FIRE_PULSE_COOLDOWN_MS = 2600;
 
 export const FIRE_VOLCANO_ENTRY = { x: 282, y: 279 };
 export const FIRE_VOLCANO_RETURN = { x: 283, y: 312 };
@@ -40,17 +35,9 @@ export interface FireAdventureProgress {
   usedCacheRecoveries: FireCacheId[];
   checkpoint?: FireCacheId;
   workshop?: WorkshopProgress;
-  forgePulseOwned?: boolean;
 }
 
 export const newFireAdventure = (): FireAdventureProgress => ({ tiles: 0, placedTiles: [], opened: [], usedCacheRecoveries: [] });
-
-export function buyFireForgePulse(state: FireAdventureProgress): 'bought' | 'owned' | 'short' {
-  if (state.forgePulseOwned) return 'owned';
-  if (!spendCoins(FIRE_PULSE_FORGE.price)) return 'short';
-  state.forgePulseOwned = true;
-  return 'bought';
-}
 
 export function collectFireCache(state: FireAdventureProgress, cache: FireCache): boolean {
   if (state.opened.includes(cache.id)) return false;

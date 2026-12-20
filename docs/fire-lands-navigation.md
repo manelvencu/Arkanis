@@ -51,10 +51,7 @@ el volcán y el portal.
   al resolver su reto de tres placas (17 unidades máximas en total).
 - En la plataforma de la Cámara se mantienen las grietas originales y el
   Arcón del saliente. No hay peldaños añadidos ni cambios al puente previo.
-- La fragua del poblado enseña el Pulso de Fragua por 20 monedas, una vez por
-  partida. Espacio o Acción proyecta una onda corta en la dirección apuntada
-  y aparta a los vigilantes sin matarlos. La onda no atraviesa paredes ni
-  lava; la recarga dura 2,6 s. Las interacciones cercanas tienen prioridad.
+- La fragua del poblado es decorativa. El reto opcional de la herrería de la cantera no cambia.
 - Agotar la energía por una grieta o por un vigilante muestra Game Over, no
   una reaparición. Los arcones de descanso curan mientras estás vivo.
 - La máscara de lava se genera ejecutando
