@@ -18,7 +18,7 @@ La Joya de Arkanis se rompe en ocho fragmentos. El objetivo narrativo es reunirl
 | Santuario de las Mareas | [Interior habitado y mural deslizante de imagen 4 × 4](emerald-sanctuary.md), dificultad intermedia; sin cronómetro. | Recuperar el único fragmento del Mar Esmeralda. Volver a la balsa y cruzar el último temporal hasta la bruma. |
 | La Isla Perdida | [Playas, selva, laguna, poblado y Gran Cascada](lost-island.md); combate opcional y pasos entre corrientes. | Obtener el prisma, resolver el reto de dos rayos del Templo de la Luz y recoger el fragmento. |
 | Regreso por Mar Esmeralda | Travesía independiente de noroeste a sudeste tras obtener el fragmento insular. | Atracar en la costa y viajar por el mapa a Las Montañas Heladas. |
-| Las Montañas Heladas | [Plataformas laterales, ráfagas, escalada, caña, iglú y descenso](frozen-mountains.md). | Pescar cinco peces, colocar el quinto fragmento y descender hacia el Bosque Oscuro. |
+| Las Montañas Heladas | [Siete plataformas de subida, caña e iglú, siete plataformas de descenso](frozen-mountains.md). | Pescar cinco peces, colocar el quinto fragmento y descender hacia el Bosque Oscuro. |
 | Resto de mundos / Castillo | Hay arte para los fragmentos de bosque, cocodrilos y ruinas; disponer de arte no equivale a disponer de un mundo jugable. | Diseñar rutas y retos antes de conectarlos al flujo de juego. |
 
 **La Aldea y el entrenamiento son prólogos jugables**, no fragmentos adicionales. Los rótulos del menú de desarrollo agrupan pantallas y no son posiciones del portador. Los ocho motivos dibujados en la joya representan fuego, bosque, mar, desierto, ruinas, cocodrilos, isla y hielo; ese inventario de arte no fija por sí solo el orden futuro del mapa.
@@ -37,7 +37,7 @@ La Joya de Arkanis se rompe en ocho fragmentos. El objetivo narrativo es reunirl
 | Santuario: mural deslizante | Espacio para abrir; flechas mueven el hueco, clic en pieza adyacente. | Toque en pieza adyacente; botones numerar, reiniciar y cerrar. |
 | Isla: explorar y actuar | Flechas / acción contextual (Espacio); empujar avanzando. | Cruceta y acción. |
 | Templo de la Luz | Flechas para elegir espejo, Espacio para girarlo, Escape para salir. | Tocar espejo; botones de pista, reinicio, recogida y regreso. |
-| Portador | J en escenas con el HUD común cuando está disponible; Escape o J para cerrar. | Tocar el icono del portador; botón «Volver a la aventura» para cerrar. |
+| Portador | J en escenas con el HUD común cuando está disponible; Escape o J para cerrar. | Tocar el centro de la barra superior; botón «Volver a la aventura» para cerrar. |
 | Menú de prueba | Acceso reservado (no visible en HUD); Escape para volver. | Una vez abierto, deslizamiento por la lista y toque al soltar. |
 
 Espacio **no es una acción global**: su significado depende de la escena. Las indicaciones que aparecen en pantalla prevalecen para acciones concretas.

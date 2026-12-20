@@ -1,3 +1,4 @@
+import { addJewelShard, preloadJewelShard } from '../jewelShardArt';
 import { createMagicTouchButton, preloadMagicTouchControls, bindMagicTouchFeedback, type MagicTouchKind } from '../magicTouchControls';
 import { raisedTouchY } from '../touchControlLayout';
 import * as Phaser from 'phaser';
@@ -12,7 +13,6 @@ import {
 } from '../fireVolcanoCourse';
 
 const BACKDROP = 'fire-volcano-cavern';
-const SHARD = 'fire-volcano-shard';
 const BASALT = 'fire-volcano-basalt';
 const MAGMA = 'fire-volcano-magma';
 const TOTEM = 'fire-volcano-totem';
@@ -103,7 +103,7 @@ export class FireVolcanoScene extends Phaser.Scene {
       const key = mechanismTexture(part);
       if (!this.textures.exists(key)) this.load.image(key, `./assets/world/fire-lands/volcano/${MECHANISMS[part]}.webp`);
     }
-    if (!this.textures.exists(SHARD)) this.load.image(SHARD, './assets/story/fire-fragment-item.webp');
+    preloadJewelShard(this, 'fire');
     for (const [pose, path] of Object.entries(getCharacterPlatformAssets(this.characterId))) {
       const key = textureKey(this.characterId, pose as Pose);
       if (!this.textures.exists(key)) this.load.image(key, path);
@@ -154,8 +154,7 @@ export class FireVolcanoScene extends Phaser.Scene {
     this.avatar = this.add.image(this.state.x, this.state.feet, textureKey(this.characterId, 'side'))
       .setOrigin(0.5, 0.94).setDepth(6);
     this.setPose('side');
-    this.jewel = this.add.image(VOLCANO_JEWEL.x, VOLCANO_JEWEL.y, SHARD)
-      .setDisplaySize(39, 39).setDepth(7).setVisible(!this.owned);
+    this.jewel = addJewelShard(this, 'fire', VOLCANO_JEWEL.x, VOLCANO_JEWEL.y, 47).setDepth(7).setVisible(!this.owned);
 
     const keyboard = this.input.keyboard;
     if (keyboard) {

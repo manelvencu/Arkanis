@@ -1,3 +1,4 @@
+import { addJewelShard, preloadJewelShard } from '../jewelShardArt';
 import * as Phaser from 'phaser';
 import { jewelHolderTexture, preloadJewelHolderAssets } from '../jewelHolder';
 import { getCollectedFragmentCount, getVillageProgress } from '../villageProgress';
@@ -15,7 +16,7 @@ export class DesertJewelRevealScene extends Phaser.Scene {
   }
 
   preload(): void {
-    this.load.image('desert-jewel-shard', './assets/story/trozo-desierto-arkanis.png');
+    preloadJewelShard(this, 'desert');
     preloadJewelHolderAssets(this);
   }
 
@@ -24,8 +25,8 @@ export class DesertJewelRevealScene extends Phaser.Scene {
     const height = this.scale.height;
     this.cameras.main.setBackgroundColor('#000000');
 
-    const shard = this.add.image(width / 2, height / 2, 'desert-jewel-shard');
-    const shardFit = Math.min(width / shard.width, height / shard.height);
+    const shard = addJewelShard(this, 'desert', width / 2, height / 2, Math.min(height * 0.42, width * 0.4));
+    const shardFit = shard.scaleX;
     shard.setScale(0.001).setAlpha(0);
 
     // The altar already awarded the Desert fragment. Reveal the previous
@@ -45,16 +46,11 @@ export class DesertJewelRevealScene extends Phaser.Scene {
         padding: { x: 20, y: 7 }
       }).setOrigin(0.5).setDepth(11).setAlpha(0);
 
-    // El PNG del trozo tiene transparencia asimétrica: el dibujo real está
-    // en x430..838, y371..741 de un lienzo de 846x800. Corregimos su
-    // desplazamiento para encajarlo en el hueco inferior derecho de la joya.
-    const shardArtOffsetX = (430 + 838) / 2 - shard.width / 2;
-    const shardArtOffsetY = (371 + 741) / 2 - shard.height / 2;
+    // La imagen original ya se enmarca por sus píxeles visibles. Su
+    // centro coincide con el centro del sector al acercarse a la joya.
     const targetX = width / 2 + (824 - assembled.width / 2) * assembledFit;
     const targetY = height / 2 + (978 - assembled.height / 2) * assembledFit;
     const finalScale = assembledFit * 0.98;
-    const finalImageX = targetX - shardArtOffsetX * finalScale;
-    const finalImageY = targetY - shardArtOffsetY * finalScale;
 
     // Humo dorado semitransparente, sin assets adicionales ni flashes opacos.
     const raiseDust = () => {
@@ -96,8 +92,8 @@ export class DesertJewelRevealScene extends Phaser.Scene {
           // en tamaño y posición con el sector 4 de la joya completa.
           this.tweens.add({
             targets: shard,
-            x: finalImageX,
-            y: finalImageY,
+            x: targetX,
+            y: targetY,
             scaleX: finalScale,
             scaleY: finalScale,
             duration: 1350,

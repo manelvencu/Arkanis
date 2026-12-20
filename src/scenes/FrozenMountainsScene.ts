@@ -4,11 +4,13 @@ import { createPlayableUi, preloadPlayableUiAssets, type PlayableUiController } 
 import { characters, type CharacterId } from '../gameData';
 import { createMagicTouchButton, bindMagicTouchFeedback, type MagicTouchKind } from '../magicTouchControls';
 import { raisedTouchY } from '../touchControlLayout';
+import { claimCoins, hasCoinClaim } from '../coinWallet';
 import { getVillageProgress, setVillageEnergy } from '../villageProgress';
 import {
-  createMountainState, advanceMountain, mountainWind,
+  createMountainState, advanceMountain, mountainWind, mountainSection, mountainHazardView,
   MOUNTAIN_WIDTH, MOUNTAIN_HEIGHT, MOUNTAIN_TERRAIN, MOUNTAIN_GATE, MOUNTAIN_COVERS,
   MOUNTAIN_CLIMBS, MOUNTAIN_LOGS, MOUNTAIN_IGLOO, MOUNTAIN_CHECKPOINTS, ROD_PARTS,
+  MOUNTAIN_SECTIONS, MOUNTAIN_HAZARDS, MOUNTAIN_MARKERS, MOUNTAIN_BONUS_COINS,
   type MountainState, type SnowSolid,
 } from '../frozenMountainCourse';
 
@@ -32,6 +34,11 @@ export class FrozenMountainsScene extends Phaser.Scene {
   private checkpoints:Phaser.GameObjects.Graphics[]=[];
   private plates:Phaser.GameObjects.Image[]=[];
   private gate!:Phaser.GameObjects.Graphics;
+  private liveTerrain!:Phaser.GameObjects.Graphics;
+  private bonusCoins:Phaser.GameObjects.Image[]=[];
+  private sectionIndex=-1;
+  private staticViews:{objects:Phaser.GameObjects.GameObject[]; minX:number; maxX:number; shown:boolean}[]=[];
+  private lastCullX=Number.NaN;
   private snow!:Phaser.GameObjects.Graphics;
   private cursor?:Phaser.Types.Input.Keyboard.CursorKeys;
   private keys?:Record<string,Phaser.Input.Keyboard.Key>;
@@ -60,6 +67,7 @@ export class FrozenMountainsScene extends Phaser.Scene {
     this.touchJump=this.touchAction=this.leaving=false;
     this.centerX=Phaser.Math.Clamp(this.state.x+135,480,MOUNTAIN_WIDTH-480);
     this.centerY=Phaser.Math.Clamp(this.state.feet-122,270,MOUNTAIN_HEIGHT-270);
+    this.sectionIndex=-1;this.bonusCoins=[];this.staticViews=[];this.lastCullX=Number.NaN;
     this.lastWind='calm';this.lastEvent=this.lastFall=this.noteUntil=0;
   }
 
@@ -88,12 +96,15 @@ export class FrozenMountainsScene extends Phaser.Scene {
         .setDisplaySize(1100,650).setDepth(-20);
       this.plates.push(img);
     }
-    this.drawTerrain(this.add.graphics().setDepth(2));
+    this.drawTerrain();
     this.decorate();
     this.prepareBridgeSkin();
     this.gate=this.add.graphics().setDepth(4);
     this.drawGate();
+    this.liveTerrain=this.add.graphics().setDepth(3.2);
     this.snow=this.add.graphics().setDepth(9);
+    this.bonusCoins=MOUNTAIN_BONUS_COINS.map(c=>this.add.image(c.x,c.y,'playable-coin')
+      .setDisplaySize(27,27).setDepth(5).setVisible(!hasCoinClaim(c.id)));
     this.avatar=this.add.image(this.state.x,this.state.feet,this.pose('side')).setDepth(7).setOrigin(.5,.94);
     this.logs=MOUNTAIN_LOGS.map(l=>this.add.image(l.start,l.y,tex('log')).setDepth(3).setOrigin(0,.96));
     this.creatures=this.state.enemies.map(e=>this.add.image(e.x,e.y,tex(e.kind+'-walk-1'))
@@ -141,6 +152,9 @@ export class FrozenMountainsScene extends Phaser.Scene {
     advanceMountain(this.state,delta/1000,{move:left===right?0:left?-1:1,up:this.cursor?.up.isDown||this.keys?.W.isDown||had('up'),
       down:this.cursor?.down.isDown||this.keys?.S.isDown||had('down'),jump,action});
     const s=this.state, camera=this.cameras.main;
+    for(const id of s.coinPickups){
+      if(claimCoins(id,1))this.ui.pulseCoins();
+    }
     if(s.events!==this.lastEvent){
       this.lastEvent=s.events;this.noteUntil=s.clock+3.1;this.sideNote.setText(s.note);
     }
@@ -168,15 +182,36 @@ export class FrozenMountainsScene extends Phaser.Scene {
 
   private pose(p:string):string{return tex(this.characterId+'-'+p);}
 
-  private drawTerrain(g:Phaser.GameObjects.Graphics):void{
-    for(const p of MOUNTAIN_TERRAIN)this.paintCliff(g,p);
-    for(const p of MOUNTAIN_CLIMBS){
+  private staticView(minX:number,maxX:number,build:()=>void):void{
+    const before=this.children.list.length;
+    build();
+    this.staticViews.push({objects:this.children.list.slice(before),minX,maxX,shown:true});
+  }
+
+  private cullScenery(x:number):void{
+    // Static geometry is submitted only near the world camera. Each group
+    // remains intact and no room-wide texture needs to be rasterized again.
+    if(Number.isFinite(this.lastCullX)&&Math.abs(this.lastCullX-x)<90)return;
+    this.lastCullX=x;
+    for(const group of this.staticViews){
+      const inFrame=group.minX<x+715&&group.maxX>x-715;
+      if(inFrame===group.shown)continue;
+      group.shown=inFrame;
+      for(const obj of group.objects)(obj as Phaser.GameObjects.Graphics).setVisible(inFrame);
+    }
+  }
+
+  private drawTerrain():void{
+    for(const p of MOUNTAIN_TERRAIN){
+      this.staticView(p.x,p.x+p.w,()=>this.paintCliff(this.add.graphics().setDepth(2),p));
+    }
+    for(const p of MOUNTAIN_CLIMBS)this.staticView(p.x-29,p.x+29,()=>{
+      const g=this.add.graphics().setDepth(2);
       if(this.textures.exists(tex(p.worn?'ladder':'rope'))){
         if(p.worn){
-          for(let offset=0;offset<4;offset++){
-            // Short sections maintain a natural rope thickness and six climbable rungs.
-            this.add.image(p.x,p.top-9+offset*48,tex('ladder')).setOrigin(.5,0)
-              .setDisplaySize(36,68).setDepth(3);
+          for(let top=p.top;top<p.bottom;top+=44){
+            this.add.image(p.x,top,tex('ladder')).setOrigin(.5,0)
+              .setDisplaySize(36,Math.min(49,p.bottom-top+3)).setDepth(3);
           }
         }else this.add.image(p.x,p.top-12,tex('rope')).setOrigin(.5,0)
           .setDisplaySize(23,p.bottom-p.top+23).setDepth(3);
@@ -192,62 +227,21 @@ export class FrozenMountainsScene extends Phaser.Scene {
       }
       g.fillStyle(0x574b49).fillRoundedRect(p.x-15,p.top-7,37,8,2);
       g.fillStyle(0xa6c8d8).fillRoundedRect(p.x-14,p.top-9,34,4,2);
-    }
+    });
   }
 
   private paintCliff(g:Phaser.GameObjects.Graphics,p:SnowSolid):void{
     const {x,y,w}=p, ice=p.surface==='ice';
-    const id=tex('front-'+x);
-    if(!this.textures.exists(id)) {
-      // Draw a recolored rock tile into a serrated cliff face. The independent
-      // outline extends below camera without changing physical floor geometry.
-      const source=this.textures.get(tex('stone-source')).getSourceImage() as HTMLImageElement;
-      const cutoff=x<1760?1500:Math.min(1490,y+520),depth=cutoff-y,sz=2;
-      const texture=this.textures.createCanvas(id,w*sz,depth*sz);
-      if(texture){
-        const c=texture.getContext();
-        c.scale(sz,sz);
-        const rng=(i:number)=>Math.abs((Math.sin((x+87)*1.79+i*56.322)*9573.25)%1);
-        c.beginPath();c.moveTo(0,0);c.lineTo(w,0);
-        const sides=Math.ceil(depth/22);
-        for(let i=1;i<=sides;i++)c.lineTo(w-rng(i)*Math.min(38,i*3),i*depth/sides);
-        for(let i=sides;i>=1;i--)c.lineTo(rng(i+125)*Math.min(49,i*4),i*depth/sides);
-        c.closePath();c.clip();
-        c.fillStyle=ice?'#4c7692':'#343e52';c.fillRect(0,0,w,depth);
-        if(source.width>40){
-          const tile=document.createElement('canvas');tile.width=source.width;tile.height=source.height;
-          const tc=tile.getContext('2d',{willReadFrequently:true})!;
-          tc.drawImage(source,0,0);
-          const pixels=tc.getImageData(0,0,tile.width,tile.height);
-          for(let i=0;i<pixels.data.length;i+=4){
-            const r=pixels.data[i], green=pixels.data[i+1], b=pixels.data[i+2];
-            const lum=r*.14+green*.56+b*.30;
-            pixels.data[i]=Math.min(255,lum*(ice?.83:.79)+11);
-            pixels.data[i+1]=Math.min(255,lum*(ice?1.40:1.04)+19);
-            pixels.data[i+2]=Math.min(255,lum*(ice?1.68:1.23)+34);
-          }
-          tc.putImageData(pixels,0,0);
-          const tw=476,th=244,shift=x%127;
-          for(let oy=-43;oy<depth;oy+=th-1)for(let ox=-shift;ox<w;ox+=tw-1)
-            c.drawImage(tile,ox,oy,tw,th);
-        }
-        const shade=c.createLinearGradient(0,0,0,Math.min(500,depth));
-        shade.addColorStop(0,ice?'rgba(147,204,217,.2)':'rgba(124,147,168,.23)');
-        shade.addColorStop(.21,'rgba(39,70,94,0)');
-        shade.addColorStop(1,'rgba(17,29,53,.93)');
-        c.fillStyle=shade;c.fillRect(0,0,w,depth);
-        for(let i=0;i<w/3;i++){
-          const left=rng(i+80)*w, top=5+rng(i+83)*118;
-          c.globalAlpha=.12+rng(i+230)*.34;
-          c.strokeStyle=ice?'#b9ebf6':'#b0c1ce';c.lineWidth=.25+rng(i+48)*1.15;
-          c.beginPath();c.moveTo(left,top);c.lineTo(left+rng(i+140)*9-4,top+2+rng(i+270)*12);c.stroke();
-        }
-        c.globalAlpha=1;
-        texture.refresh();
-      }
-    }
-    if(this.textures.exists(id))this.add.image(x,y,id).setOrigin(0)
-      .setDisplaySize(w,(x<1760?1500:Math.min(1490,y+520))-y).setDepth(1);
+    const id=tex(ice?'front-ice':'front-snow');
+    this.prepareCliffTexture(id,ice);
+    // Reuse two compact repeating textures. This region is over thirty
+    // thousand logical pixels wide; never allocate a course-size canvas.
+    const depth=p.oneWay?22:580;
+    if(this.textures.exists(id))this.add.tileSprite(x,y,w,depth,id).setOrigin(0)
+      .setTilePosition(x%384,(y%224)*.18).setDepth(1);
+    else g.fillStyle(ice?0x4c7692:0x343e52).fillRect(x,y,w,depth);
+    g.fillGradientStyle(0x101f30,0x101f30,0x15233b,0x15233b,0,.0,.82,.82)
+      .fillRect(x,y+14,w,Math.min(depth-14,390));
     const v=x+w, ridge=[{x,y},{x:v,y},{x:v,y:y+7}];
     const key=(n:number)=>Math.abs((Math.sin(n*17.39)*7907.45)%1);
     for(let ix=w-8;ix>2;ix-=9)ridge.push({x:x+ix,y:y+5+key(x+ix)*9});
@@ -264,23 +258,65 @@ export class FrozenMountainsScene extends Phaser.Scene {
     }
   }
 
+  private prepareCliffTexture(id:string,ice:boolean):void{
+    if(this.textures.exists(id))return;
+    const texture=this.textures.createCanvas(id,384,224);
+    if(!texture)return;
+    const c=texture.getContext();
+    c.fillStyle=ice?'#4c7692':'#343e52';c.fillRect(0,0,384,224);
+    const source=this.textures.get(tex('stone-source')).getSourceImage() as HTMLImageElement;
+    if(source.width>40){
+      c.drawImage(source,0,0,384,224);
+      const pixels=c.getImageData(0,0,384,224);
+      for(let i=0;i<pixels.data.length;i+=4){
+        const lum=pixels.data[i]*.14+pixels.data[i+1]*.56+pixels.data[i+2]*.30;
+        pixels.data[i]=Math.min(255,lum*(ice?.83:.79)+11);
+        pixels.data[i+1]=Math.min(255,lum*(ice?1.40:1.04)+19);
+        pixels.data[i+2]=Math.min(255,lum*(ice?1.68:1.23)+34);
+      }
+      c.putImageData(pixels,0,0);
+      // The source tile is irregular; laying a dense background under it
+      // keeps the vertical face opaque where the outline has alpha.
+      c.globalCompositeOperation='destination-over';
+      c.fillStyle=ice?'#4c7692':'#343e52';c.fillRect(0,0,384,224);
+      c.globalCompositeOperation='source-over';
+    }
+    texture.refresh();
+  }
+
   private decorate():void{
-    const trees=[[83,1050,143],[401,1050,116],[675,1019,142],[908,1019,177],[1500,1019,107],[1607,1019,178],
-      [1810,827,94],[2314,827,137],[2915,785,105],[3150,588,117],[3341,588,142],[4420,635,140],
-      [4854,715,111],[5240,889,154],[5690,974,164],[6000,1045,153]];
-    for(const [x,y,h] of trees)this.add.image(x,y+1,tex('pine')).setDisplaySize(h*.78,h)
-      .setOrigin(.5,.96).setTint(x%3===0?0xcce1ec:0xffffff).setDepth(0);
-    for(const r of MOUNTAIN_COVERS)this.add.image(r.x,r.y+2,tex('rock'))
-      .setDisplaySize(r.r*2.35,r.r*1.14).setOrigin(.5,.96).setDepth(.8);
-    for(const [x,y] of [[240,1050],[945,1019],[1510,1019],[1858,827],[2310,827],[2890,785],[3362,588],[4520,635],
-      [4745,715],[5310,889],[5779,1045],[6090,1045]])
-      this.add.image(x,y+1,tex('rock')).setDisplaySize(31,20).setOrigin(.5,.96).setDepth(.8);
+    const rnd=(n:number)=>Math.abs((Math.sin(n*17.39)*7907.45)%1);
+    for(const p of MOUNTAIN_TERRAIN)this.staticView(p.x,p.x+p.w,()=>{
+      const section=mountainSection(p.x+p.w/2);
+      const trees=section.id===MOUNTAIN_SECTIONS[0].id||section.id===MOUNTAIN_SECTIONS[13].id;
+      for(let q=50;q<p.w-40;q+=trees?155:248){
+        const x=p.x+q+rnd(p.x+q)*25;
+        if(Math.abs(x-MOUNTAIN_IGLOO.x)<180)continue;
+        if(trees||rnd(x)>.72){
+          const h=94+Math.floor(rnd(x+54)*86);
+          this.add.image(x,p.y+1,tex('pine')).setDisplaySize(h*.78,h)
+            .setOrigin(.5,.96).setTint(rnd(x)>.48?0xcce1ec:0xffffff).setDepth(0);
+        }else this.add.image(x,p.y+1,tex('rock')).setDisplaySize(27+rnd(x)*24,17+rnd(x)*12)
+          .setOrigin(.5,.96).setDepth(.8);
+      }
+    });
+    for(const r of MOUNTAIN_COVERS)this.staticView(r.x-r.r*1.2,r.x+r.r*1.2,()=>{
+      this.add.image(r.x,r.y+2,tex('rock'))
+        .setDisplaySize(r.r*2.35,r.r*1.14).setOrigin(.5,.96).setTint(0xd0eefc).setDepth(.8);
+    });
+    for(const m of MOUNTAIN_MARKERS)this.staticView(m.x-68,m.x+68,()=>{
+      const g=this.add.graphics().setDepth(3.3);
+      g.fillStyle(0x344657).fillRoundedRect(m.x-3,m.y,6,22,2);
+      g.fillStyle(0x1d394f,.94).fillRoundedRect(m.x-68,m.y-12,136,25,4);
+      g.lineStyle(1,0x87b4c6,.82).strokeRoundedRect(m.x-68,m.y-12,136,25,4);
+      this.add.text(m.x,m.y,m.label,{...label,fontSize:'10px',align:'center'})
+        .setOrigin(.5).setDepth(3.4);
+    });
     this.add.image(MOUNTAIN_IGLOO.x-34,MOUNTAIN_IGLOO.y+1,tex('igloo')).setDisplaySize(292,190)
       .setOrigin(.5,.96).setDepth(.7);
     this.add.text(MOUNTAIN_IGLOO.x,MOUNTAIN_IGLOO.y-191,'IGLÚ DE LAS CINCO COLAS',
       {...label,fontSize:'13px',backgroundColor:'#182a40',padding:{x:10,y:5}})
       .setOrigin(.5).setDepth(4);
-    this.add.text(6039,972,'⇢', {...label,fontSize:'43px',stroke:'#182a40',strokeThickness:3}).setOrigin(.5).setDepth(3);
   }
 
   private prepareBridgeSkin():void{
@@ -360,9 +396,26 @@ export class FrozenMountainsScene extends Phaser.Scene {
 
   private render():void{
     const s=this.state,cx=this.centerX,cy=this.centerY;
-    const forest=1-Phaser.Math.Clamp((cx-1350)/620,0,1),descent=Phaser.Math.Clamp((cx-4060)/680,0,1);
-    this.plates.forEach((p,i)=>p.setPosition(cx+(Math.sin(cx*.00085+i)-.5)*34,cy)
-      .setAlpha(i===0?forest:i===1?1:i===2?descent:0).setDepth(-22+(i===0?1:i===1?0:2)));
+    const section=mountainSection(s.x);
+    const i=MOUNTAIN_SECTIONS.findIndex(z=>z.id===section.id);
+    // Three original painted plates blend by course position instead of
+    // stretching a single picture across the entire route.
+    const forest=1-Phaser.Math.Clamp((cx-MOUNTAIN_SECTIONS[1].start+620)/900,0,1);
+    const descent=Phaser.Math.Clamp((cx-MOUNTAIN_SECTIONS[7].start+360)/930,0,1);
+    const tints=[0xffffff,0xdfebf5,0xdbe9f4,0xc3deef,0xe3eff1,0xd4f3fc,0xe5f9ff,
+      0xd8f1ff,0xd8e6ff,0xe1f2ff,0xbddce9,0xc9dce8,0xe0e8f3,0xf2fbfe];
+    this.plates.forEach((p,j)=>p.setPosition(cx+(Math.sin(cx*.00085+j)-.5)*34,cy)
+      .setAlpha(j===0?forest:j===1?1:j===2?descent:0).setDepth(-22+(j===0?1:j===1?0:2)));
+    if(i!==this.sectionIndex){
+      this.sectionIndex=i;
+      this.plates.forEach(p=>p.setTint(tints[i]??0xffffff));
+    }
+    this.cullScenery(cx);
+    this.renderHazards();
+    this.bonusCoins.forEach((c,j)=>{
+      const m=MOUNTAIN_BONUS_COINS[j];
+      c.setY(m.y-29+Math.sin(s.clock*4+j)*4).setVisible(!hasCoinClaim(m.id)&&Math.abs(m.x-cx)<550);
+    });
     const walk=Math.floor(s.clock*9)%4;
     let pose:Pose='side';
     if(s.climb>=0)pose=s.climbingMotion&&Math.floor(s.clock*7)%2?'climb-2':'climb-1';
@@ -399,6 +452,90 @@ export class FrozenMountainsScene extends Phaser.Scene {
     this.renderHud(wind);
   }
 
+  private renderHazards():void{
+    const s=this.state,g=this.liveTerrain.clear();
+    const inView=(x:number,y:number,w:number)=>x+w>this.centerX-535&&x<this.centerX+535&&
+      y>this.centerY-440&&y<this.centerY+440;
+    for(const h of MOUNTAIN_HAZARDS){
+      const {x,y,w,phase,progress}=mountainHazardView(s,h);
+      if((s.fragment&&h.kind==='snowball')||phase==='gone'||!inView(x,y,w))continue;
+      const warning=phase==='warning', danger=phase==='active';
+      if(h.kind==='thin-ice'||h.kind==='ice-floe'){
+        g.fillStyle(warning?0x77bcd6:0x9fe0f0).fillRoundedRect(x,y,w,h.kind==='ice-floe'?26:19,5);
+        g.fillStyle(0x3985a7,.73).fillRoundedRect(x+4,y+11,w-8,h.kind==='ice-floe'?14:7,3);
+        g.lineStyle(2,warning?0xffdaa4:0xd9fbff,.96).lineBetween(x+2,y+1,x+w-2,y+1);
+        for(let q=13;q<w-9;q+=16){
+          const d=warning?8+Math.sin(q)*5:3;
+          g.lineStyle(warning?1.8:1,warning?0x2d5a78:0xc2f4ff,.8)
+            .beginPath().moveTo(x+q,y+1).lineTo(x+q-4,y+d).lineTo(x+q+2,y+d+7).strokePath();
+        }
+        if(warning)g.fillStyle(0xbde9fa,.74).fillCircle(x+w/2,y-3-progress*8,2.4);
+      }else if(h.kind==='hanging-bridge'){
+        const chord=y+14, n=Math.max(2,Math.ceil(w/29));
+        g.lineStyle(4,0x4a3733,.92).lineBetween(x,chord,x+w,chord);
+        g.lineStyle(2,0xd4ac84,.90).lineBetween(x,y-20,x+w,y-20);
+        for(let j=0;j<n;j++){
+          const a=x+j*w/n+1,b=w/n-2;
+          g.fillStyle(j%2?0x896347:0xab8157).fillRoundedRect(a,y,b,13,2);
+          g.lineStyle(2,0xe1e8e4,.83).lineBetween(a+1,y+1,a+b-1,y+1);
+          if(j%2===0)g.lineStyle(1.3,0xba9f80,.92).lineBetween(a,y-20,a,y+10);
+        }
+        g.fillStyle(0x3c3942).fillRoundedRect(x-9,y-53,9,65,2).fillRoundedRect(x+w,y-53,9,65,2);
+        if(warning)g.lineStyle(1,0xeffbff,.45).lineBetween(x,y-36,x+w,y-36);
+      }else if(h.kind==='snowball'){
+        if(!warning&&!danger)continue;
+        const r=Math.max(8,Math.min(28,w/2)), cx=x;
+        if(warning){
+          g.fillStyle(0xffdfaa,.19).fillEllipse(cx,y,w+14,9);
+          g.lineStyle(2,0xffdfaa,.83).strokeEllipse(cx,y,w+14,9);
+          g.fillStyle(0xf5fbfe,.78).fillCircle(cx,y-r-1,r*.60+progress*4);
+        }else{
+          g.fillStyle(0x51758b,.46).fillEllipse(cx,y,w+12,9);
+          g.fillStyle(0xd0eef4).fillCircle(cx,y-r,r);
+          g.fillStyle(0xf4fbfe).fillCircle(cx-r*.22,y-r-r*.18,r*.72);
+          for(let j=0;j<4;j++){
+            const angle=progress*24+j*Math.PI/2;
+            g.fillStyle(0xa6cbd6,.77).fillCircle(cx+Math.cos(angle)*r*.58,y-r+Math.sin(angle)*r*.56,2.2);
+          }
+        }
+      }else if(h.kind==='icicle'){
+        if(!warning&&!danger)continue;
+        const cx=x;
+        if(warning){
+          g.fillStyle(0xf2cda5,.28).fillEllipse(cx,y,w+10,10);
+          g.lineStyle(1.5,0xffdea6,.85).strokeEllipse(cx,y,w+10,10);
+          for(let j=0;j<5;j++)g.fillStyle(0xe4f6ff,.7)
+            .fillCircle(cx+(j-2)*5,y-120+((s.clock*52+j*23)%88),1.6);
+        }
+        const dropY=warning?y-221:y-28;
+        g.fillStyle(0xabdbe9,.94).fillTriangle(cx-w*.37,dropY,cx+w*.37,dropY,cx,dropY+28);
+        g.fillStyle(0xe6fcff,.95).fillTriangle(cx-w*.28,dropY,cx+w*.06,dropY,cx,dropY+26);
+      }else if(h.kind==='avalanche'){
+        if(!warning&&!danger)continue;
+        const n=Math.ceil(w/34);
+        const first=Math.max(0,Math.floor((this.centerX-570-x)/34));
+        const last=Math.min(n,Math.ceil((this.centerX+565-x)/34));
+        if(warning){
+          g.fillStyle(0xd5f0ff,.15).fillRect(x,y-14,w,17);
+          const trackStart=Math.max(x,this.centerX-535);
+          const trackEnd=Math.min(x+h.w+146,this.centerX+535);
+          for(let dx=trackStart+((s.clock*76)%48);dx<trackEnd;dx+=48)
+            g.lineStyle(1.7,0xf2faff,.59).beginPath().moveTo(dx,y-21)
+              .lineTo(dx+8,y-17).lineTo(dx,y-13).strokePath();
+          for(let j=first;j<last;j++)g.fillStyle(0xdbf8ff,.52)
+            .fillCircle(x+j*34+(s.clock*31)%34,y-12-(j*31+s.clock*8)%30,2+j%3);
+        }else{
+          g.fillStyle(0xcfe8f4,.42).fillRect(x,y-29,w,31);
+          for(let j=first;j<last;j++){
+            const x1=x+j*34; const y1=y-14-Math.sin(j*.83-s.clock*7)*12;
+            g.fillStyle(j%3?0xe5f5fa:0xf9fcff,.69).fillCircle(x1,y1,18+j%6);
+            g.fillStyle(0xedfaff,.62).fillCircle(x1+(s.clock*39)%33,y1-18-j%7,4+j%4);
+          }
+        }
+      }
+    }
+  }
+
   private renderSnow(direction:number,mode:string):void{
     const g=this.snow.clear(),s=this.state;
     const active=mode==='gust'||mode==='warning';
@@ -417,13 +554,14 @@ export class FrozenMountainsScene extends Phaser.Scene {
 
   private renderHud(wind:ReturnType<typeof mountainWind>):void{
     const s=this.state;
-    const section=s.x<1760?'Bosque nevado':s.x<2995?'Cornisa de hielo':s.x<4015?'Paso de los vientos':s.x<4405?'Iglú de las Cinco Colas':'Descenso helado';
-    this.ui.updateStatus('MONTAÑAS HELADAS · '+section);
+    const section=mountainSection(s.x);
+    const num=MOUNTAIN_SECTIONS.findIndex(z=>z.id===section.id)%7+1;
+    this.ui.updateStatus(`${section.side==='up'?'SUBIDA':'BAJADA'} ${num}/7 · ${section.title}`);
     this.ui.updateEnergy(s.energy);
     this.materials.setText(s.fragment?'Fragmento conseguido · Desciende hacia el bosque':s.rod?'Caña lista · Entra en el iglú':
       'CAÑA  '+ROD_PARTS.map((r,i)=>(s.parts[i]?'✓ ':'○ ')+r.name).join('     '));
     this.sideNote.setVisible(s.clock<this.noteUntil);
-    let hint='Muévete con la cruceta · Salto: Mayús o botón dorado';
+    let hint:string=section.hint;
     if(Math.abs(s.x-MOUNTAIN_IGLOO.x)<72&&Math.abs(s.feet-MOUNTAIN_IGLOO.y)<32)
       hint=s.fragment?'El sendero de la derecha ya está abierto.':!s.parts.every(Boolean)?'Busca las tres piezas a lo largo del sendero.':
         s.rod?'Acción · Entra en el iglú':'Acción · Monta la caña de pescar';
@@ -433,7 +571,6 @@ export class FrozenMountainsScene extends Phaser.Scene {
       hint='Empuja el tronco hasta que encaje sobre el precipicio.';
     else if(wind.mode==='warning')hint='Se levanta el viento. Pulsa ↓ o busca una roca.';
     else if(wind.mode==='gust')hint=wind.sheltered?'La roca te protege del viento.':'¡Ráfaga! Mantén ↓ para afirmarte.';
-    else if(s.x>4405)hint='En el hielo frenas más despacio. Controla el salto.';
     else if(!s.fragment&&s.x>MOUNTAIN_GATE.x-82)hint='La bajada se abre con el fragmento.';
     this.actionHint.setText(hint);
   }

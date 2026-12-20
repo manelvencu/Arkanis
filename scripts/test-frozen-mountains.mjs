@@ -1,102 +1,155 @@
 import assert from 'node:assert/strict';
 import {
-  createMountainState,advanceMountain,mountainWind,mountainGustMode,MOUNTAIN_CLIMBS,
-  MOUNTAIN_LOGS,MOUNTAIN_COVERS,MOUNTAIN_IGLOO,MOUNTAIN_CHECKPOINTS
+  createMountainState,advanceMountain,mountainWind,mountainGustMode,mountainSection,mountainHazardView,
+  MOUNTAIN_CAMERA_WIDTH,MOUNTAIN_WIDTH,MOUNTAIN_TERRAIN,MOUNTAIN_SECTIONS,MOUNTAIN_CLIMBS,
+  MOUNTAIN_LOGS,MOUNTAIN_COVERS,MOUNTAIN_IGLOO,MOUNTAIN_GATE,MOUNTAIN_CHECKPOINTS,
+  MOUNTAIN_HAZARDS,MOUNTAIN_BONUS_COINS,ROD_PARTS
 } from '../src/frozenMountainCourse.ts';
 
 const tick=(s,n,input={})=>{
   for(let i=0;i<n;i++)advanceMountain(s,1/60,{...input,jump:input.jump&&i===0,action:input.action&&i===0});
 };
-const until=(s,condition,input={},max=420)=>{
-  for(let n=0;n<max&&!condition();n++)tick(s,1,input);
-  assert(condition(),`target not reached: x=${s.x} y=${s.feet} vx=${s.vx} climb=${s.climb} falls=${s.falls} (${s.note})`);
+const until=(s,condition,input={},max=950)=>{
+  for(let n=0;n<max&&!condition();n++)tick(s,1,typeof input==='function'?input(s):input);
+  assert(condition(),`target not reached: ${mountainSection(s.x).id} x=${s.x.toFixed(1)} y=${s.feet.toFixed(1)} vx=${s.vx.toFixed(1)} climb=${s.climb} falls=${s.falls} (${s.note})`);
 };
 const to=(s,x,input={})=>until(s,()=>s.x>=x,{move:1,...input});
-const land=s=>until(s,()=>s.grounded,{},145);
+const land=(s,input={})=>until(s,()=>s.grounded,input,150);
+const jump=(s,input={move:1})=>{
+  assert(s.grounded||s.coyote>0,`takeoff while airborne, x=${s.x} y=${s.feet}`);
+  tick(s,1,{...input,jump:true});assert(!s.grounded);land(s,input);
+};
+const at=(i,x)=>MOUNTAIN_SECTIONS[i].start+x;
+const level=i=>MOUNTAIN_SECTIONS[i].y;
+const sample=(i,x,extra={})=>Object.assign(createMountainState(),{x:at(i,x),feet:level(i),checkpoint:i,...extra});
+const stairs=(s,i)=>{
+  for(const off of [1730,1874,2017]){to(s,at(i,off)-16);jump(s);}
+  to(s,at(i+1,125));
+};
+const reachableAt=(point)=>MOUNTAIN_TERRAIN.some(p=>point.x>=p.x&&point.x<=p.x+p.w&&point.y===p.y);
+
+assert.deepEqual(MOUNTAIN_SECTIONS.map(s=>s.id),[
+  'forest','wind','log','rope','bear','thin-ice','penguins',
+  'chute','icicles','bridge','gallery','avalanche','bear-escape','floes'
+]);
+assert.deepEqual(MOUNTAIN_SECTIONS.map(s=>s.side),Array(7).fill('up').concat(Array(7).fill('down')));
+assert(MOUNTAIN_SECTIONS.every((s,i)=>s.end-s.start>=2*MOUNTAIN_CAMERA_WIDTH&&s.start===(MOUNTAIN_SECTIONS[i-1]?.end??0)));
+assert.equal(MOUNTAIN_SECTIONS.at(-1).end,MOUNTAIN_WIDTH);
+assert(MOUNTAIN_SECTIONS.slice(0,7).every((s,i)=>i===0||s.y<MOUNTAIN_SECTIONS[i-1].y));
+assert(MOUNTAIN_SECTIONS.slice(7).every((s,i)=>i===0||s.y>MOUNTAIN_SECTIONS[i+6].y));
+assert(MOUNTAIN_CHECKPOINTS.every(reachableAt));
+assert(ROD_PARTS.every(reachableAt));
+assert(MOUNTAIN_BONUS_COINS.every(reachableAt));
 
 assert.equal(mountainGustMode(3.43,0),'warning');
 assert.equal(mountainGustMode(4.5,0),'gust');
 assert.equal(mountainGustMode(6.6,0),'calm');
-const uncovered=createMountainState();
-Object.assign(uncovered,{x:2625,feet:785,clock:4.22,surface:'ice',invulnerable:2});
+const uncovered=sample(1,556,{clock:4.22,surface:'ice'});
 const braced=structuredClone(uncovered);
 const covered={...structuredClone(uncovered),x:MOUNTAIN_COVERS[0].x};
 assert(mountainWind(covered).sheltered);
 tick(uncovered,20);tick(braced,20,{down:true});tick(covered,20);
-assert(uncovered.x<2608);
-assert.equal(braced.x,2625);
+assert(uncovered.x<at(1,538));
+assert.equal(braced.x,at(1,556));
 assert.equal(covered.x,MOUNTAIN_COVERS[0].x);
+const plain=sample(0,300,{vx:220});
+const ice=sample(0,600,{surface:'ice',vx:220});
+tick(plain,12);tick(ice,12);assert(ice.vx>plain.vx*2);
 
-const plain=createMountainState();
-const ice={...structuredClone(plain),x:2745,feet:785,surface:'ice'};
-plain.vx=ice.vx=220;
-tick(plain,12);tick(ice,12);
-assert(ice.vx>plain.vx*2);
+const blocked=sample(6,2040);
+tick(blocked,90,{move:1,jump:true});assert(blocked.x<=MOUNTAIN_GATE.x-12.9&&!blocked.completed);
+const cliff=sample(2,909,{vx:235});
+tick(cliff,1,{move:1,jump:true});until(cliff,()=>cliff.falls>0,{move:1},160);
+assert(!cliff.bridges.some(Boolean));
 
-const blocked=createMountainState();
-Object.assign(blocked,{x:4290,feet:588,invulnerable:7});
-tick(blocked,90,{move:1,jump:true});
-assert(blocked.x<=4357.01&&!blocked.completed);
-const cliff=createMountainState();
-Object.assign(cliff,{x:MOUNTAIN_LOGS[0].gapStart-1,feet:1019,vx:235});
-tick(cliff,35,{move:1,jump:true});
-assert(!cliff.bridges[0]&&cliff.x<MOUNTAIN_LOGS[0].gapEnd);
-until(cliff,()=>cliff.falls>0,{move:1},60);
-assert(!cliff.parts.some(Boolean));
-
-const worn=createMountainState();
-Object.assign(worn,{x:MOUNTAIN_CLIMBS[0].x-10,feet:MOUNTAIN_CLIMBS[0].bottom});
-tick(worn,60,{up:true});
-const height=worn.feet;
-tick(worn,30);
+const ladder=MOUNTAIN_CLIMBS[0];
+const worn=sample(3,1041);
+tick(worn,34,{up:true});const height=worn.feet;tick(worn,24);
 assert(worn.feet>height+10&&worn.climb===0);
-tick(worn,130,{up:true});
-assert(worn.climb<0&&worn.feet===MOUNTAIN_CLIMBS[0].top);
+until(worn,()=>worn.grounded,{up:true});
+assert.equal(worn.feet,ladder.top);
 
-const bear=createMountainState();
-Object.assign(bear,{x:2040,feet:827});
-tick(bear,52);
-assert.equal(bear.energy,73);
-const bird=createMountainState();
-Object.assign(bird,{x:4120,feet:588});
-tick(bird,55);
-assert.equal(bird.energy,84);
-const empty=createMountainState();
-Object.assign(empty,{x:MOUNTAIN_IGLOO.x,feet:MOUNTAIN_IGLOO.y});
-tick(empty,1,{action:true});
-assert(!empty.entry&&!empty.rod);
+const fragile=MOUNTAIN_HAZARDS.find(h=>h.kind==='thin-ice');
+const cracking=sample(5,fragile.x-at(5,0)+30);
+tick(cracking,2);assert.equal(mountainHazardView(cracking,fragile).phase,'warning');
+tick(cracking,65);assert.equal(mountainHazardView(cracking,fragile).phase,'gone');
+until(cracking,()=>cracking.falls>0,{},150);
+assert.equal(cracking.x,MOUNTAIN_CHECKPOINTS[5].x);
+const warningPhases=(kind,section,warnTime,activeTime,endTime)=>{
+  const h=MOUNTAIN_HAZARDS.find(h=>h.kind===kind);
+  for(const [clock,phase] of [[warnTime,'warning'],[activeTime,'active'],[endTime,'gone']])
+    assert.equal(mountainHazardView(sample(section,90,{clock:clock-h.offset}),h).phase,phase);
+};
+warningPhases('snowball',6,.2,1.3,3);
+warningPhases('icicle',8,.2,1.3,2);
+warningPhases('avalanche',11,.2,2,4.7);
+const bear=sample(4,728);
+tick(bear,65);assert(bear.energy<100);
+const ball=MOUNTAIN_HAZARDS.find(h=>h.kind==='snowball');
+const hit=sample(6,0,{x:ball.x-50,clock:.85+50/ball.w*1.46});
+tick(hit,2);assert(hit.energy<100);
 
 const ascent=createMountainState();
-to(ascent,485);
-tick(ascent,46,{move:1,jump:true});
-assert(ascent.x>590&&ascent.grounded);
-to(ascent,1728);
-assert(ascent.bridges[0]);
-until(ascent,()=>ascent.feet<=827,{up:true});
-to(ascent,2200);
-to(ascent,2370);
-tick(ascent,46,{move:1,jump:true});
-assert(ascent.x>2470&&ascent.grounded);
-to(ascent,2966);
-until(ascent,()=>ascent.feet<=588,{up:true});
-to(ascent,4215);
-tick(ascent,1,{action:true});
-assert(ascent.bridges.every(Boolean));
-assert(ascent.parts.every(Boolean));
-assert(ascent.rod);
-assert(!ascent.entry);
-tick(ascent,1,{action:true});
-assert(ascent.entry);
-
-const descent=createMountainState(86,true,true);
-assert(descent.x===MOUNTAIN_IGLOO.x&&descent.rod&&descent.energy===86);
-for(const [takeoff,landed] of [[4372,4480],[4589,4740],[4862,4980],[5091,5210],[5379,5500],[5710,5840]]) {
-  to(descent,takeoff);
-  advanceMountain(descent,1/60,{move:1,jump:true});
-  to(descent,landed);
-  until(descent,()=>descent.grounded,{move:1});
+const measured=[];
+function attained(s,i){
+  assert(mountainSection(s.x)===MOUNTAIN_SECTIONS[i]);
+  assert.equal(s.falls,0,`no fall by ${mountainSection(s.x).title}`);
+  measured.push({id:mountainSection(s.x).id,energy:s.energy,checkpoint:s.checkpoint});
 }
-to(descent,6050);
+attained(ascent,0);
+to(ascent,at(0,1045));jump(ascent);assert(ascent.parts[0]);stairs(ascent,0);attained(ascent,1);
+// Brace through the gusts rather than requiring exact steering into a moving hazard.
+until(ascent,()=>ascent.x>=at(1,1675),s=>({move:1,down:mountainWind(s).mode==='gust'}),1800);
+stairs(ascent,1);attained(ascent,2);
+to(ascent,at(2,377));jump(ascent);assert(ascent.parts[1]);
+to(ascent,at(2,1530));assert(ascent.bridges[0]);stairs(ascent,2);attained(ascent,3);
+to(ascent,ladder.x-11);
+until(ascent,()=>ascent.x>=ladder.end&&ascent.grounded,{up:true});
+to(ascent,at(3,1184));jump(ascent);
+to(ascent,MOUNTAIN_CLIMBS[1].x-19);
+until(ascent,()=>ascent.x>=MOUNTAIN_CLIMBS[1].end&&ascent.grounded,{up:true});
+to(ascent,at(4,125));attained(ascent,4);
+to(ascent,at(4,440));jump(ascent);
+to(ascent,at(4,617));jump(ascent);
+to(ascent,at(4,876));jump(ascent);
+to(ascent,at(4,1580));assert(ascent.parts[2]);stairs(ascent,4);attained(ascent,5);
+for(const off of [348,550,699,896,1039,1238,1401,1584]){
+  to(ascent,at(5,off));jump(ascent);
+}
+stairs(ascent,5);attained(ascent,6);
+until(ascent,()=>ascent.x>=MOUNTAIN_IGLOO.x,s=>{
+  const threatened=MOUNTAIN_HAZARDS.filter(h=>h.kind==='snowball').some(h=>{
+    const v=mountainHazardView(s,h);return v.phase==='active'&&v.x>=s.x-13&&v.x<s.x+118;
+  });
+  return {move:1,jump:s.grounded&&threatened};
+});
+tick(ascent,1,{action:true});assert(ascent.rod&&!ascent.entry);
+tick(ascent,1,{action:true});assert(ascent.entry);
+assert.equal(ascent.falls,0);
+
+const descent=createMountainState(ascent.energy,true,true);
+assert(descent.x===MOUNTAIN_IGLOO.x&&descent.rod&&descent.energy===ascent.energy);
+assert.equal(descent.checkpoint,7);assert.equal(descent.fragment,true);
+to(descent,at(7,128));attained(descent,7);
+to(descent,at(7,158));jump(descent);
+to(descent,at(7,334));jump(descent);
+to(descent,at(8,128));attained(descent,8);
+to(descent,at(9,128));attained(descent,9);
+for(const off of [458,963,1101,1565]){to(descent,at(9,off));jump(descent);}
+to(descent,at(10,125));attained(descent,10);
+for(const off of [338,456,603,776,959]){to(descent,at(10,off));jump(descent);}
+to(descent,at(11,125));attained(descent,11);
+assert.equal(descent.coinPickups.length,MOUNTAIN_BONUS_COINS.length);
+to(descent,at(12,125));attained(descent,12);
+to(descent,at(13,125));attained(descent,13);
+for(const off of [362,544,723,840,976,1149,1310,1423]){to(descent,at(13,off));jump(descent);}
+to(descent,at(13,2000));
 assert(descent.completed&&descent.checkpoint===MOUNTAIN_CHECKPOINTS.length-1);
 assert.equal(descent.falls,0);
-console.log('Frozen Mountains: warning/gust, brace/shelter, ice, ladder wear, animals, both bridges, full ascent, rod, gate and full descent verified.');
+
+const retry=createMountainState(84,true,true);
+Object.assign(retry,{feet:1990,grounded:false});tick(retry,2);
+assert.equal(retry.x,MOUNTAIN_CHECKPOINTS[7].x);
+assert.equal(retry.fragment,true);assert.equal(retry.rod,true);
+assert.equal(retry.falls,1);
+console.log('Frozen Mountains:', JSON.stringify(measured),'no falls, 3 gallery coins, rod, igloo gate and post-igloo checkpoint verified.');

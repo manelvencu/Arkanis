@@ -1,3 +1,4 @@
+import { addJewelShard, preloadJewelShard } from '../jewelShardArt';
 import * as Phaser from 'phaser';
 import type { CharacterId } from '../gameData';
 import { createCoinBadge, preloadCoinIcon } from '../coinWalletHud';
@@ -9,7 +10,6 @@ import { getVillageProgress } from '../villageProgress';
 
 const FONT = 'IM Fell English, Georgia, serif';
 const TEMPLE_ART='island-temple-room';
-const ISLAND_ITEM='island-light-fragment';
 const DAIS_ART='island-temple-dais';
 const resting = new WeakMap<object, MirrorFacing[]>();
 const screenPoint = ({col,row}: LightCell) => ({x:436+150*col,y:267+111*row});
@@ -53,7 +53,7 @@ export class IslandTempleScene extends Phaser.Scene {
   preload():void {
     this.load.image(TEMPLE_ART,'./assets/world/island-temple/temple-of-light.webp');
     this.load.image(DAIS_ART,'./assets/world/island-temple/mirror-dais.webp');
-    this.load.image(ISLAND_ITEM,'./assets/story/island-fragment-item.webp');
+    preloadJewelShard(this, 'island');
     preloadCoinIcon(this);
   }
 
@@ -83,8 +83,7 @@ export class IslandTempleScene extends Phaser.Scene {
       this.lensSprites.push(zone);
     }
     const altar=screenPoint(SUN_ALTAR);
-    this.shard=this.add.image(altar.x,altar.y-19,ISLAND_ITEM)
-      .setOrigin(.5).setDisplaySize(113,108).setVisible(false);
+    this.shard=addJewelShard(this, 'island', altar.x, altar.y-19, 135).setVisible(false);
     this.add.zone(altar.x,altar.y,112,94).setInteractive({useHandCursor:true}).on('pointerdown',()=>this.collect());
     this.status=this.center(960,919,'',31,'#fff1c8');
     this.status.setBackgroundColor('#0d231ce8').setPadding(24,7);
