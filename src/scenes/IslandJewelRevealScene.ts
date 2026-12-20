@@ -1,7 +1,7 @@
 import * as Phaser from 'phaser';
 import type { CharacterId } from '../gameData';
 import { jewelHolderTexture, preloadJewelHolderAssets } from '../jewelHolder';
-import { getCollectedFragmentCount, getVillageProgress, obtainIslandFragment } from '../villageProgress';
+import { getCollectedFragmentCount, obtainIslandFragment } from '../villageProgress';
 
 /** The island reward: the island piece goes exactly into the existing golden holder. */
 export class IslandJewelRevealScene extends Phaser.Scene {
@@ -22,8 +22,7 @@ export class IslandJewelRevealScene extends Phaser.Scene {
   create(): void {
     const { width, height } = this.scale;
     const cx = width / 2, cy = height / 2 + 5;
-    const progress = getVillageProgress();
-    const before = jewelHolderTexture(progress.fireFragmentObtained, progress.desertFragmentObtained, progress.seaFragmentObtained, progress.islandFragmentObtained);
+    const before = jewelHolderTexture();
     const first = obtainIslandFragment();
     const after = jewelHolderTexture();
     this.cameras.main.setBackgroundColor('#000000');

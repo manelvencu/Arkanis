@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser';
 import type { CharacterId } from '../gameData';
+import { seedPriorFragmentsForDevJump } from '../villageProgress';
 
 interface DevMenuData {
   sourceSceneKey?: string;
@@ -10,6 +11,7 @@ interface DevEntry {
   label: string;
   sceneKey: string;
   data?: Record<string, unknown>;
+  priorFragments?: Parameters<typeof seedPriorFragmentsForDevJump>[0];
 }
 
 interface DevSection {
@@ -189,41 +191,41 @@ export class DevMenuScene extends Phaser.Scene {
       {
         title: 'MUNDO 2 — LAS TIERRAS DEL FUEGO',
         entries: [
-          { label: 'Entrada a Las Tierras del Fuego', sceneKey: 'FireLandsScene', data: characterData },
-          { label: 'Interior del volcán (prueba del desafío)', sceneKey: 'FireVolcanoScene', data: characterData }
+          { label: 'Entrada a Las Tierras del Fuego', sceneKey: 'FireLandsScene', priorFragments: 0, data: characterData },
+          { label: 'Interior del volcán (prueba del desafío)', sceneKey: 'FireVolcanoScene', priorFragments: 0, data: characterData }
         ]
       },
       {
         title: 'MUNDO 3 — EL DESIERTO DE MIL SOLES',
         entries: [
-          { label: 'Entrada al Desierto', sceneKey: 'DesertScene', data: characterData },
-          { label: 'Escenario 1 — El Templo', sceneKey: 'TempleScene', data: characterData },
-          { label: 'Tienda de alfombras', sceneKey: 'DesertMarketScene', data: characterData },
-          { label: 'Escenario 3 — Laberinto', sceneKey: 'MazeScene', data: characterData }
+          { label: 'Entrada al Desierto', sceneKey: 'DesertScene', priorFragments: 1, data: characterData },
+          { label: 'Escenario 1 — El Templo', sceneKey: 'TempleScene', priorFragments: 1, data: characterData },
+          { label: 'Tienda de alfombras', sceneKey: 'DesertMarketScene', priorFragments: 1, data: characterData },
+          { label: 'Escenario 3 — Laberinto', sceneKey: 'MazeScene', priorFragments: 1, data: characterData }
         ]
       },
       {
         title: 'MUNDO 4 — MAR ESMERALDA',
         entries: [
-          { label: 'La orilla · construcción de la balsa', sceneKey: 'EmeraldSeaScene', data: characterData },
-          { label: 'Travesía marítima (prueba)', sceneKey: 'EmeraldVoyageScene', data: characterData },
-          { label: 'Santuario de las Mareas (prueba del puzle)', sceneKey: 'EmeraldSanctuaryScene', data: characterData }
+          { label: 'La orilla · construcción de la balsa', sceneKey: 'EmeraldSeaScene', priorFragments: 2, data: characterData },
+          { label: 'Travesía marítima (prueba)', sceneKey: 'EmeraldVoyageScene', priorFragments: 2, data: characterData },
+          { label: 'Santuario de las Mareas (prueba del puzle)', sceneKey: 'EmeraldSanctuaryScene', priorFragments: 2, data: characterData }
         ]
       },
       {
         title: 'MUNDO 5 — LA ISLA PERDIDA',
         entries: [
-          { label: 'La Isla Perdida · aventura', sceneKey: 'LostIslandScene', data: characterData },
-          { label: 'Templo de la Luz (prueba)', sceneKey: 'IslandTempleScene', data: characterData },
-          { label: 'Mar Esmeralda · travesía de regreso (prueba)', sceneKey: 'IslandReturnVoyageScene', data: characterData }
+          { label: 'La Isla Perdida · aventura', sceneKey: 'LostIslandScene', priorFragments: 3, data: characterData },
+          { label: 'Templo de la Luz (prueba)', sceneKey: 'IslandTempleScene', priorFragments: 3, data: characterData },
+          { label: 'Mar Esmeralda · travesía de regreso (prueba)', sceneKey: 'IslandReturnVoyageScene', priorFragments: 4, data: characterData }
         ]
       },
       {
         title: 'MUNDO 6 — LAS MONTAÑAS HELADAS',
         entries: [
-          { label: 'Llegada a Las Montañas Heladas', sceneKey: 'FrozenMountainsArrivalScene', data: characterData },
-          { label: 'Las Montañas Heladas · ascenso', sceneKey: 'FrozenMountainsScene', data: characterData },
-          { label: 'Iglú · reto de pesca (prueba)', sceneKey: 'FrozenFishingScene', data: characterData }
+          { label: 'Llegada a Las Montañas Heladas', sceneKey: 'FrozenMountainsArrivalScene', priorFragments: 4, data: characterData },
+          { label: 'Las Montañas Heladas · ascenso', sceneKey: 'FrozenMountainsScene', priorFragments: 4, data: characterData },
+          { label: 'Iglú · reto de pesca (prueba)', sceneKey: 'FrozenFishingScene', priorFragments: 4, data: characterData }
         ]
       }
     ];
@@ -258,6 +260,7 @@ export class DevMenuScene extends Phaser.Scene {
         this.scene.stop(key);
       }
     }
+    if (entry.priorFragments !== undefined) seedPriorFragmentsForDevJump(entry.priorFragments);
     this.scene.start(entry.sceneKey, entry.data ?? {});
   }
 }

@@ -35,3 +35,24 @@
   de enganche, pausa excesiva, sedal roto y conservación del contador.
 - `test-island-jewel-progress.mjs`: las 32 combinaciones de los cinco
   fragmentos jugables, cobro único y conservación de monedas y energía.
+
+## Ampliación propuesta (no implementada)
+
+El recorrido actual sigue siendo el de la sección Progresión. Para una
+ampliación, planteamos siete terrazas de subida y siete de bajada, cada
+una de al menos dos anchuras de cámara y con un reto protagonista.
+
+- **Subida:** abetos y primeras placas de hielo (vara); cornisa de
+  ráfagas; barranco con puente de tronco (sedal); pared con escalera
+  rota y cuerda lateral; territorio del oso y desvío de refugio
+  (anzuelo); lago de hielo fino; terraza del iglú con pingüinos y
+  bolas de nieve. Se mantiene la pesca de cinco peces.
+- **Bajada:** tobogán de dos carriles; galería de carámbanos con
+  aviso visual; puente colgante; galería con ruta segura y atajo
+  de monedas; ladera con oleadas de nieve y refugios; estrecho del
+  oso; arroyo del deshielo y salida al siguiente mundo.
+- Introducir cada peligro por separado antes de combinarlos. Mantener
+  visibles los avisos y los descansos, recorridos realizables con
+  los controles táctiles existentes y comprobación con teclado y mando.
+- Usar puntos de control entre grupos de dificultad y al salir del iglú:
+  una caída en la bajada no debe hacer repetir la pesca ni quitar la joya.

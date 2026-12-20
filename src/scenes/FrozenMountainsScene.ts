@@ -1,11 +1,10 @@
 import * as Phaser from 'phaser';
 import { getCharacterDisplayScale, getCharacterPlatformAssets } from '../characterAssets';
-import { createCoinBadge, preloadCoinIcon } from '../coinWalletHud';
+import { createPlayableUi, preloadPlayableUiAssets, type PlayableUiController } from '../playableSceneUi';
 import { characters, type CharacterId } from '../gameData';
-import { jewelHolderTexture, preloadJewelHolderAssets } from '../jewelHolder';
-import { createMagicTouchButton, preloadMagicTouchControls, bindMagicTouchFeedback, type MagicTouchKind } from '../magicTouchControls';
+import { createMagicTouchButton, bindMagicTouchFeedback, type MagicTouchKind } from '../magicTouchControls';
 import { raisedTouchY } from '../touchControlLayout';
-import { getCollectedFragmentCount, getVillageProgress, setVillageEnergy } from '../villageProgress';
+import { getVillageProgress, setVillageEnergy } from '../villageProgress';
 import {
   createMountainState, advanceMountain, mountainWind,
   MOUNTAIN_WIDTH, MOUNTAIN_HEIGHT, MOUNTAIN_TERRAIN, MOUNTAIN_GATE, MOUNTAIN_COVERS,
@@ -44,10 +43,8 @@ export class FrozenMountainsScene extends Phaser.Scene {
   private centerY=940;
   private actionHint!:Phaser.GameObjects.Text;
   private sideNote!:Phaser.GameObjects.Text;
-  private zoneTitle!:Phaser.GameObjects.Text;
   private materials!:Phaser.GameObjects.Text;
-  private energyText!:Phaser.GameObjects.Text;
-  private energyBar!:Phaser.GameObjects.Graphics;
+  private ui!:PlayableUiController;
   private lastWind='calm';
   private lastEvent=0;
   private lastFall=0;
@@ -67,9 +64,7 @@ export class FrozenMountainsScene extends Phaser.Scene {
   }
 
   preload():void{
-    preloadMagicTouchControls(this);
-    preloadCoinIcon(this);
-    preloadJewelHolderAssets(this);
+    preloadPlayableUiAssets(this);
     if(!this.textures.exists(tex('stone-source')))
       this.load.image(tex('stone-source'),'./assets/world/fire-lands/volcano/basalt.webp');
     for(const s of SKINS)if(!this.textures.exists(tex(s)))this.load.image(tex(s),ROOT+s+'.webp');
@@ -111,21 +106,23 @@ export class FrozenMountainsScene extends Phaser.Scene {
       return g;
     });
     this.cursor=this.input.keyboard?.createCursorKeys();
-    this.keys=this.input.keyboard?.addKeys('A,D,W,S,F,J,ENTER') as Record<string,Phaser.Input.Keyboard.Key>|undefined;
-    const hudCamera=this.cameras.add(0,0,w,h,false,'frozen-mountain-ui');
-    hudCamera.ignore(this.children.getAll());
-    const before=this.children.getAll().slice();
+    this.keys=this.input.keyboard?.addKeys('A,D,W,S,F,ENTER') as Record<string,Phaser.Input.Keyboard.Key>|undefined;
+    const name=characters.find(c=>c.id===this.characterId)?.name??'';
+    this.ui=createPlayableUi(this,this.characterId,name,this.state.energy,{controlsEnabled:false,carpetOwned:false});
+    const before=new Set(this.children.getAll());
     this.makeHud(w,h);
-    camera.ignore(this.children.getAll().filter(o=>!before.includes(o)));
+    for(const object of this.children.getAll())if(!before.has(object))this.ui.showOnUiCamera(object);
     const release=(pointer:Phaser.Input.Pointer)=>{for(const ids of this.touch.values())ids.delete(pointer.id);};
     const clear=()=>{for(const ids of this.touch.values())ids.clear();this.touchAction=this.touchJump=false;};
     this.input.on('pointerup',release).on('pointerupoutside',release);
     this.game.events.on(Phaser.Core.Events.BLUR,clear);
     this.events.on(Phaser.Scenes.Events.RESUME,clear);
+    this.events.on(Phaser.Scenes.Events.PAUSE,clear);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>{
       this.input.off('pointerup',release).off('pointerupoutside',release);
       this.game.events.off(Phaser.Core.Events.BLUR,clear);
       this.events.off(Phaser.Scenes.Events.RESUME,clear);
+      this.events.off(Phaser.Scenes.Events.PAUSE,clear);
       clear();
     });
     this.render();
@@ -136,7 +133,6 @@ export class FrozenMountainsScene extends Phaser.Scene {
     if(this.leaving)return;
     const had=(k:MagicTouchKind)=>!!this.touch.get(k)?.size;
     const pressed=(k:Phaser.Input.Keyboard.Key|undefined)=>!!k&&Phaser.Input.Keyboard.JustDown(k);
-    if(pressed(this.keys?.J)){this.showJewels();return;}
     const left=!!(this.cursor?.left.isDown||this.keys?.A.isDown||had('left'));
     const right=!!(this.cursor?.right.isDown||this.keys?.D.isDown||had('right'));
     const jump=this.touchJump||pressed(this.cursor?.shift)||pressed(this.keys?.F);
@@ -338,26 +334,12 @@ export class FrozenMountainsScene extends Phaser.Scene {
   private makeHud(w:number,h:number):void{
     const k=w/960, y=raisedTouchY(h-95*k,w);
     const self=this;
-    this.add.rectangle(w/2,36*k,w-34*k,52*k,0x172b43,.91).setStrokeStyle(1.8*k,0x94bacc,.84);
-    const name=characters.find(c=>c.id===this.characterId)?.name??'';
-    this.add.text(38*k,23*k,name,{...label,fontSize:18*k}).setOrigin(0,.5);
-    this.energyBar=this.add.graphics();
-    this.energyText=this.add.text(152*k,44*k,'',{...label,fontSize:11*k}).setOrigin(.5,.5);
-    this.zoneTitle=this.add.text(w/2,34*k,'',{...label,fontSize:17*k,align:'center'}).setOrigin(.5);
-    createCoinBadge(this,w-80*k,35*k,.88*k);
-    this.materials=this.add.text(w/2,75*k,'',{...label,fontSize:14*k,align:'center',
+    this.materials=this.add.text(w/2,68*k,'',{...label,fontSize:14*k,align:'center',
       backgroundColor:'#162a40',padding:{x:9*k,y:5*k}}).setOrigin(.5);
-    this.sideNote=this.add.text(w/2,112*k,'',{...label,fontSize:14*k,align:'center',color:'#f9e9c2',
+    this.sideNote=this.add.text(w/2,101*k,'',{...label,fontSize:14*k,align:'center',color:'#f9e9c2',
       backgroundColor:'#203853',padding:{x:10*k,y:5*k}}).setOrigin(.5).setVisible(false);
     this.actionHint=this.add.text(w/2,h-30*k,'',{...label,fontSize:14*k,align:'center',
       backgroundColor:'#182a40',padding:{x:11*k,y:6*k}}).setOrigin(.5);
-    if(getVillageProgress().fragmentHolderReceived){
-      const jewel=this.add.image(w-74*k,85*k,jewelHolderTexture())
-        .setDisplaySize(43*k,43*k).setInteractive({useHandCursor:true});
-      jewel.on('pointerdown',()=>this.showJewels());
-      this.add.text(w-43*k,85*k,getCollectedFragmentCount()+'/8',{...label,fontSize:13*k,
-        backgroundColor:'#162a40'}).setOrigin(.5);
-    }
     const button=(kind:MagicTouchKind,x:number,bY:number,d:number)=>{
       const b=createMagicTouchButton(this,x*k,bY,d*k,kind);
       bindMagicTouchFeedback(b,kind);
@@ -374,12 +356,6 @@ export class FrozenMountainsScene extends Phaser.Scene {
     button('jump',900,y-34*k,71);button('action',826,y+8*k,64);
     this.add.text(900*k,y+6*k,'SALTO',{...label,fontSize:11*k,stroke:'#13263e',strokeThickness:k*3}).setOrigin(.5);
     this.add.text(826*k,y+45*k,'ACCIÓN',{...label,fontSize:11*k,stroke:'#13263e',strokeThickness:k*3}).setOrigin(.5);
-  }
-
-  private showJewels():void{
-    if(!getVillageProgress().fragmentHolderReceived||this.leaving||this.scene.isActive('JewelInventoryScene'))return;
-    this.scene.launch('JewelInventoryScene',{sourceSceneKey:this.scene.key});
-    this.scene.pause();
   }
 
   private render():void{
@@ -440,12 +416,10 @@ export class FrozenMountainsScene extends Phaser.Scene {
   }
 
   private renderHud(wind:ReturnType<typeof mountainWind>):void{
-    const s=this.state,k=this.scale.width/960;
+    const s=this.state;
     const section=s.x<1760?'Bosque nevado':s.x<2995?'Cornisa de hielo':s.x<4015?'Paso de los vientos':s.x<4405?'Iglú de las Cinco Colas':'Descenso helado';
-    this.zoneTitle.setText('LAS MONTAÑAS HELADAS · '+section);
-    this.energyBar.clear().fillStyle(0x0b1628).fillRoundedRect(38*k,36*k,133*k,15*k,7*k);
-    this.energyBar.fillStyle(s.energy>37?0x70cbd7:0xffa970).fillRoundedRect(40*k,38*k,Math.max(1,129*k*s.energy/100),11*k,5*k);
-    this.energyText.setText(s.energy+'%').setPosition(104*k,44*k);
+    this.ui.updateStatus('MONTAÑAS HELADAS · '+section);
+    this.ui.updateEnergy(s.energy);
     this.materials.setText(s.fragment?'Fragmento conseguido · Desciende hacia el bosque':s.rod?'Caña lista · Entra en el iglú':
       'CAÑA  '+ROD_PARTS.map((r,i)=>(s.parts[i]?'✓ ':'○ ')+r.name).join('     '));
     this.sideNote.setVisible(s.clock<this.noteUntil);

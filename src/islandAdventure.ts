@@ -25,7 +25,7 @@ export const VILLAGE_BANK = p(704,262);
 export const VILLAGE_CHECKPOINT = p(550,219);
 export const ISLAND_TEMPLE = p(372,132);
 export const VILLAGE_NPCS = [p(567,209),p(299,214)] as const;
-export const ISLAND_PLANTS = [p(185,571),p(356,456),p(509,393)] as const;
+export const ISLAND_PLANTS = [p(185,571),p(356,456),p(509,393),p(277,531),p(817,227),p(948,204)] as const;
 export const JAGUAR_HOME = p(391,421);
 export const JAGUAR_PATROL = [p(369,431),p(425,415),p(409,458)] as const;
 export const FALLEN_CEIBA = islandPoint(457,421);
@@ -55,7 +55,7 @@ export const ISLAND_DRY: readonly (readonly IslandPoint[])[] = [
     [305,277],[280,266],[256,253],[224,244],[194,224]].map(([x,y])=>p(x,y))
 ];
 export const LAGOON_STEPS = [p(545,416),p(578,390),p(612,366),p(646,341),p(679,314),p(710,287)] as const;
-export const LAGOON_STEP_PERIOD = 5600;
+export const LAGOON_STEP_PERIOD = 6200;
 export const LAGOON_STEP_RADIUS = 33;
 export function isDryIslandLand(p: IslandPoint): boolean {
   if (!Number.isFinite(p.x)||!Number.isFinite(p.y)) return false;
@@ -71,11 +71,14 @@ export function isDryIslandLand(p: IslandPoint): boolean {
 export function tidePhase(time: number): number {
   return ((time % LAGOON_STEP_PERIOD)+LAGOON_STEP_PERIOD)%LAGOON_STEP_PERIOD;
 }
-/** Outer banks and centre boulder are always dry. Short blinking window warns of the rise. */
+/**
+ * The two tidal sections take turns submerging. Steady stones give players
+ * a place to stop and read the next phase; warning foam precedes submersion.
+ */
 export function tideStepState(index: number, time: number): 'stable'|'warning'|'underwater' {
   if(isSteadyLagoonStep(index))return 'stable';
-  const phase=tidePhase(time);
-  return phase<3150?'stable':phase<3850?'warning':'underwater';
+  const phase=tidePhase(time+(index>2?LAGOON_STEP_PERIOD/2:0));
+  return phase<2190?'stable':phase<2880?'warning':'underwater';
 }
 export function isSteadyLagoonStep(index:number):boolean {
   return index===0||index===2||index===LAGOON_STEPS.length-1;

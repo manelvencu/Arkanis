@@ -13,6 +13,15 @@ export const FALLS_PATH = [FALLS_START,p(196,287),p(236,303),FORK,p(160,427),p(1
   p(1292,558),p(1273,529),p(1238,498),FALLS_PRISM,FALLS_SHORTCUT] as const;
 export const FALLS_CURTAINS = [p(1199,761),p(1292,563)] as const;
 export const FALLS_CYCLE = 3600;
+export const FALLS_ROCKS = [p(103,479),p(545,828),p(1047,800)] as const;
+export const FALLS_ROCK_RADIUS = 30;
+const FALLS_ROCK_CYCLE = 3570;
+export function fallsRockState(index:number,time:number):{phase:'quiet'|'warning'|'impact'; progress:number}{
+  const phase=((time+index*1020)%FALLS_ROCK_CYCLE+FALLS_ROCK_CYCLE)%FALLS_ROCK_CYCLE;
+  if(phase<850)return {phase:'warning',progress:phase/850};
+  if(phase<1190)return {phase:'impact',progress:(phase-850)/340};
+  return {phase:'quiet',progress:0};
+}
 
 function distanceToSegment(q:IslandPoint,a:IslandPoint,b:IslandPoint):number{
   const dx=b.x-a.x,dy=b.y-a.y;

@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { getCharacterAssets, getCharacterDisplayScale } from '../characterAssets';
-import { type CharacterId } from '../gameData';
+import { characters, type CharacterId } from '../gameData';
+import { createPlayableUi, preloadPlayableUiAssets } from '../playableSceneUi';
 import { createFishingState, fishIsPulling, FROZEN_FISH_TARGET, updateFishing, type FishingState } from '../frozenFishing';
 import { getVillageProgress } from '../villageProgress';
 
@@ -149,6 +150,7 @@ export class FrozenFishingScene extends Phaser.Scene {
   }
 
   preload():void {
+    preloadPlayableUiAssets(this);
     this.load.image('fishing-skin-'+this.characterId,getCharacterAssets(this.characterId).side);
     this.load.image(FRAGMENT_ART,'./assets/story/frozen-fragment-item.webp');
     this.load.image(PAINTED_ICE_ROOM,'./assets/world/frozen-mountains/igloo-interior.webp');
@@ -162,20 +164,19 @@ export class FrozenFishingScene extends Phaser.Scene {
     const size = 178 * getCharacterDisplayScale(this.characterId);
     this.player=this.add.sprite(417,704,'fishing-skin-'+this.characterId)
       .setOrigin(.5,.94).setDisplaySize(size,size);
-    this.add.rectangle(960,110,1030,138,0x102943,.92).setStrokeStyle(3,0x8bcbd9,.65);
-    this.label(960,76,'EL IGLÚ DE LOS CINCO PECES',50,'#f1fbff');
-    this.label(960,135,'Pesca los cinco peces del hielo para abrir el relicario',26,'#d3eff5');
+    this.add.rectangle(960,131,735,52,0x102943,.92).setStrokeStyle(2,0x8bcbd9,.65);
+    this.label(960,131,'Pesca los cinco peces del hielo para abrir el relicario',26,'#d3eff5');
     this.add.rectangle(960,243,700,109,0x102b43,.94).setStrokeStyle(2,0xa0e3e1,.66);
     this.tally=this.label(960,212,'',24,'#c6fbef');
     this.tray=this.add.graphics();
     this.add.rectangle(815,940,1200,135,0x0b253b,.94).setStrokeStyle(2,0x81b2c4,.85);
     this.banner=this.label(815,916,'',38,'#fff3c6');
     this.hint=this.label(815,968,'',25,'#d6f1f3');
-    const exit=this.add.rectangle(1651,103,263,66,0x112941,.94).setStrokeStyle(2,0xadcfda,.7).setInteractive({useHandCursor:true});
-    this.label(1651,103,'← Volver a la montaña',27,'#deeff5');
+    const exit=this.add.rectangle(1651,270,263,66,0x112941,.94).setStrokeStyle(2,0xadcfda,.7).setInteractive({useHandCursor:true});
+    this.label(1651,270,'← Volver a la montaña',27,'#deeff5');
     exit.on('pointerdown',()=>this.exit());
-    this.actionBg=this.add.rectangle(1608,922,320,109,0x14485d,.98).setStrokeStyle(3,0xb5e7db,.9).setInteractive({useHandCursor:true});
-    this.actionLabel=this.label(1608,922,'',34,'#f2ffff');
+    this.actionBg=this.add.rectangle(1608,830,320,109,0x14485d,.98).setStrokeStyle(3,0xb5e7db,.9).setInteractive({useHandCursor:true});
+    this.actionLabel=this.label(1608,830,'',34,'#f2ffff');
     this.reward=this.add.image(1388,328,FRAGMENT_ART).setDisplaySize(116,116).setVisible(false);
     this.tweens.add({targets:this.reward,y:344,duration:850,ease:'Sine.easeInOut',yoyo:true,repeat:-1});
     this.actionBg.on('pointerdown',(pointer:Phaser.Input.Pointer)=>{
@@ -188,13 +189,18 @@ export class FrozenFishingScene extends Phaser.Scene {
     this.input.on('pointerupoutside',release);
     const blur=()=>{this.activePointer=null;this.queuedPress=false;};
     this.game.events.on(Phaser.Core.Events.BLUR,blur);
+    this.events.on(Phaser.Scenes.Events.PAUSE,blur);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>{
       this.input.off('pointerup',release);this.input.off('pointerupoutside',release);
       this.game.events.off(Phaser.Core.Events.BLUR,blur);
+      this.events.off(Phaser.Scenes.Events.PAUSE,blur);
     });
     this.space=this.input.keyboard?.addKey('SPACE');
     this.enter=this.input.keyboard?.addKey('ENTER');
     this.input.keyboard?.once('keydown-ESC',()=>this.exit());
+    const name=characters.find(c=>c.id===this.characterId)?.name??'';
+    const ui=createPlayableUi(this,this.characterId,name,getVillageProgress().energy,{controlsEnabled:false,carpetOwned:false});
+    ui.updateStatus('EL IGLÚ DE LOS CINCO PECES');
     this.cameras.main.fadeIn(410,13,35,52);
     this.refreshCopy();
   }
