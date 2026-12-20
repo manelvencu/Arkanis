@@ -4,7 +4,6 @@ import * as Phaser from 'phaser';
 import { bindCoinCounter, preloadCoinIcon } from './coinWalletHud';
 import type { CharacterId } from './gameData';
 import { getCollectedFragmentCount, getVillageProgress } from './villageProgress';
-import { jewelHolderTexture, preloadJewelHolderAssets } from './jewelHolder';
 
 const HD_SCALE = 2;
 const LOGICAL_WIDTH = 960;
@@ -57,7 +56,6 @@ function fitEnergySprite(image: Phaser.GameObjects.Image): void {
 }
 
 export function preloadPlayableUiAssets(scene: Phaser.Scene, maritime = false): void {
-  preloadJewelHolderAssets(scene);
   preloadMagicTouchControls(scene, maritime);
   scene.load.image('playable-hudFrame', './assets/environment/hud-frame.png');
   ENERGY_LEVELS.forEach((level) => {
@@ -159,32 +157,28 @@ export function createPlayableUi(
   }).setOrigin(0.5).setScrollFactor(0).setDepth(1005));
 
   const jewelAvailable = () => getVillageProgress().fragmentHolderReceived || getCollectedFragmentCount() > 0;
-  const jewelIcon = remember(scene.add.image(1774, 176, jewelHolderTexture())
-    .setDisplaySize(64, 64).setScrollFactor(0).setDepth(1100)
-    .setInteractive({ useHandCursor: true }));
-  const jewelCount = remember(scene.add.text(1811, 176, '', {
-    fontFamily: 'Georgia, serif', fontSize: '25px', color: '#ffde8a',
-    backgroundColor: '#241a15', padding: { left: 7, right: 7, top: 4, bottom: 4 }
-  }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(1101));
-  const refreshJewel = () => {
-    const visible = jewelAvailable();
-    jewelIcon.setVisible(visible).setTexture(jewelHolderTexture()).setDisplaySize(64,64);
-    jewelCount.setVisible(visible).setText(`${getCollectedFragmentCount()}/8`);
-  };
-  refreshJewel();
+  // The holder is an on-demand panel, not a permanent HUD badge. A generous
+  // hit area over the existing world title keeps it available on tablets.
+  const titleTarget = remember(scene.add.zone(PHYSICAL_WIDTH / 2, 44 * HD_SCALE, 540, 92)
+    .setScrollFactor(0).setDepth(1006));
   const openJewel = () => {
     if (!jewelAvailable() || !scene.scene.isActive() || scene.scene.isActive('JewelInventoryScene')) return;
     scene.scene.launch('JewelInventoryScene', { sourceSceneKey: scene.scene.key });
     scene.scene.pause();
   };
-  jewelIcon.on('pointerdown', openJewel);
+  const syncTitleTarget = () => {
+    if (jewelAvailable()) titleTarget.setInteractive({ useHandCursor: true });
+    else titleTarget.disableInteractive();
+  };
+  syncTitleTarget();
+  titleTarget.on('pointerup', openJewel);
   scene.input.keyboard?.on('keydown-J', openJewel);
-  scene.events.on(Phaser.Scenes.Events.RESUME, refreshJewel);
-  scene.events.on(Phaser.Scenes.Events.WAKE, refreshJewel);
+  scene.events.on(Phaser.Scenes.Events.RESUME, syncTitleTarget);
+  scene.events.on(Phaser.Scenes.Events.WAKE, syncTitleTarget);
   scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
     scene.input.keyboard?.off('keydown-J', openJewel);
-    scene.events.off(Phaser.Scenes.Events.RESUME, refreshJewel);
-    scene.events.off(Phaser.Scenes.Events.WAKE, refreshJewel);
+    scene.events.off(Phaser.Scenes.Events.RESUME, syncTitleTarget);
+    scene.events.off(Phaser.Scenes.Events.WAKE, syncTitleTarget);
   });
 
   const directions: Array<{ direction: TouchDirection; label: string; x: number; y: number }> = [

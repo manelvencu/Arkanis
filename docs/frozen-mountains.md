@@ -4,13 +4,11 @@
 
 1. Llegada desde el Mar Esmeralda. Al llegar al sendero, la cámara deja de
    seguir al héroe; los pasos, el tamaño y la niebla conducen al arco.
-2. Ascenso lateral por bosque nevado y cornisas. La nieve agarra; el hielo
-   conserva inercia. Las ráfagas avisan visualmente y los refugios de roca
-   permiten esperar. Se puede saltar, empujar troncos y subir por cuerdas y
-   escaleras. Osos y pingüinos se pueden esquivar.
-3. Las tres piezas de la caña se encuentran durante el recorrido: vara,
-   sedal y anzuelo. Se ensamblan junto al iglú. Los pingüinos de la terraza
-   defienden ese tramo, no forman parte del puzle.
+2. La subida tiene siete tramos laterales largos. Cada tramo presenta un
+   reto distinto y cada uno mide al menos dos anchuras de cámara.
+3. La vara, el sedal y el anzuelo se encuentran antes de la cumbre. La
+   caña se monta en la entrada del iglú con Acción; se pulsa otra vez
+   para entrar. El tramo de bajada queda cerrado hasta recoger el fragmento.
 4. Pesca dentro del iglú: Acción lanza el sedal; se pulsa de nuevo cuando
    el flotador se hunde. Mantener Acción recoge si el pez no está tirando.
    Hay que soltar durante los tirones y volver a recoger después. La pausa
@@ -19,15 +17,25 @@
 5. Se recoge el fragmento de forma explícita. La animación lo coloca en la
    casilla original del hielo (fragmento 8 del arte, quinto en la ruta),
    sin otorgar fragmentos de mundos anteriores ni cambiar el monedero.
-6. La pendiente de la otra ladera conduce a una garganta y a la transición
-   en el mapa de Arkanis. El destino se presenta como Bosque Oscuro, aún
-   sin un nuevo mundo jugable.
+6. La otra ladera tiene siete tramos de descenso, de nuevo con un reto
+   por tramo. Los refugios y puntos de control permiten reintentar un tramo
+   sin repetir la pesca ni perder los fragmentos.
+
+## Arte del fragmento
+
+La recogida del hielo reutiliza `trozo-hielo-arkanis.png`, la pieza original
+dibujada sobre el lienzo maestro de la joya. `jewelShardArt.ts` enmarca el
+área visible sin deformarla; la cinemática muestra la pieza ampliada antes
+de animarla hacia su posición. Fuego, Desierto, Mar e Isla comparten este
+tratamiento en sus cinemáticas. Las composiciones del portajoyas no cambian.
 
 ## Código y comprobaciones
 
 - `FrozenMountainsArrivalScene` → `FrozenMountainsScene` →
   `FrozenFishingScene` → `FrozenJewelRevealScene` →
   `FrozenMountainsScene` → `WorldMapScene` (`afterFrozen`).
+- `frozenMountainCourse.ts` y `test-frozen-mountains.mjs`: geometría, recorrido,
+  controles, peligros y puntos de control.
 - `frozenFishing.ts`: reglas puras de picada, recogida, tensión y captura.
 - Los objetos, los peces y los puntos de control se conservan durante la
   partida; iniciar una aventura nueva restablece los estados.
@@ -36,11 +44,7 @@
 - `test-island-jewel-progress.mjs`: las 32 combinaciones de los cinco
   fragmentos jugables, cobro único y conservación de monedas y energía.
 
-## Ampliación propuesta (no implementada)
-
-El recorrido actual sigue siendo el de la sección Progresión. Para una
-ampliación, planteamos siete terrazas de subida y siete de bajada, cada
-una de al menos dos anchuras de cámara y con un reto protagonista.
+## Retos en orden
 
 - **Subida:** abetos y primeras placas de hielo (vara); cornisa de
   ráfagas; barranco con puente de tronco (sedal); pared con escalera
@@ -51,8 +55,9 @@ una de al menos dos anchuras de cámara y con un reto protagonista.
   aviso visual; puente colgante; galería con ruta segura y atajo
   de monedas; ladera con oleadas de nieve y refugios; estrecho del
   oso; arroyo del deshielo y salida al siguiente mundo.
-- Introducir cada peligro por separado antes de combinarlos. Mantener
-  visibles los avisos y los descansos, recorridos realizables con
-  los controles táctiles existentes y comprobación con teclado y mando.
-- Usar puntos de control entre grupos de dificultad y al salir del iglú:
-  una caída en la bajada no debe hacer repetir la pesca ni quitar la joya.
+- Los avisos y refugios sirven para aprender el ritmo sin saltos a ciegas.
+  Los botones para desplazarse, saltar y usar Acción conservan su
+  funcionamiento en teclado, táctil y mando. El HUD compartido muestra
+  la energía y el saldo de la partida; la caña y los peces tienen sus
+  propios indicadores. El portajoyas no ocupa espacio en el HUD: se
+  abre tocando el título, con J o con Start en el mando.

@@ -1,3 +1,4 @@
+import { addJewelShard, preloadJewelShard } from '../jewelShardArt';
 import * as Phaser from 'phaser';
 import { getCharacterAssets, getCharacterDisplayScale } from '../characterAssets';
 import { characters, type CharacterId } from '../gameData';
@@ -9,7 +10,6 @@ const FONT = 'IM Fell English, Georgia, serif';
 const ICE_ROOM = 'frozen-fishing-igloo-interior';
 const PAINTED_ICE_ROOM = 'frozen-fishing-painted-igloo';
 const savedCatch = new WeakMap<object, number>();
-const FRAGMENT_ART = 'frozen-fishing-fragment';
 const CX = 1120, CY = 649;
 const TAU = Math.PI * 2;
 
@@ -152,7 +152,7 @@ export class FrozenFishingScene extends Phaser.Scene {
   preload():void {
     preloadPlayableUiAssets(this);
     this.load.image('fishing-skin-'+this.characterId,getCharacterAssets(this.characterId).side);
-    this.load.image(FRAGMENT_ART,'./assets/story/frozen-fragment-item.webp');
+    preloadJewelShard(this, 'frozen');
     this.load.image(PAINTED_ICE_ROOM,'./assets/world/frozen-mountains/igloo-interior.webp');
   }
 
@@ -177,7 +177,7 @@ export class FrozenFishingScene extends Phaser.Scene {
     exit.on('pointerdown',()=>this.exit());
     this.actionBg=this.add.rectangle(1608,830,320,109,0x14485d,.98).setStrokeStyle(3,0xb5e7db,.9).setInteractive({useHandCursor:true});
     this.actionLabel=this.label(1608,830,'',34,'#f2ffff');
-    this.reward=this.add.image(1388,328,FRAGMENT_ART).setDisplaySize(116,116).setVisible(false);
+    this.reward=addJewelShard(this, 'frozen', 1388,328,166).setVisible(false);
     this.tweens.add({targets:this.reward,y:344,duration:850,ease:'Sine.easeInOut',yoyo:true,repeat:-1});
     this.actionBg.on('pointerdown',(pointer:Phaser.Input.Pointer)=>{
       if(this.activePointer!==null)return;

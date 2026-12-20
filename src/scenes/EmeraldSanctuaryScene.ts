@@ -1,3 +1,4 @@
+import { addJewelShard, preloadJewelShard } from '../jewelShardArt';
 import { createMagicTouchButton, preloadMagicTouchControls, bindMagicTouchFeedback, type MagicTouchKind } from '../magicTouchControls';
 import { raisedTouchY } from '../touchControlLayout';
 import * as Phaser from 'phaser';
@@ -22,7 +23,6 @@ const ACTIONS = ['A', 'E'] as const;
 const PROPS = ['wheel', 'sun-wheel', 'moon-wheel', 'altar', 'pillar', 'planter'] as const;
 const TEXTURES = ['sandstone', 'water', 'masonry', ...PROPS] as const;
 const PROP_FOR = { W: 'wheel', B: 'sun-wheel', C: 'moon-wheel', A: 'altar' } as const;
-const SHARD_KEY = 'emerald-sanctuary-shard';
 const CUSTODIANS = [
   { id: 'tide-priest', name: 'Nerio, el oficiante de las mareas', col: 13, row: 9, size: 102 },
   { id: 'reef-guardian', name: 'Liria, la guardiana del arrecife', col: 20, row: 7, size: 102 },
@@ -90,7 +90,7 @@ export class EmeraldSanctuaryScene extends Phaser.Scene {
     for (const [pose, path] of Object.entries(getCharacterAssets(this.characterId))) {
       this.load.image(this.avatarKey(pose), path);
     }
-    this.load.image(SHARD_KEY, './assets/story/sea-fragment-item.webp');
+    preloadJewelShard(this, 'sea');
     this.load.image(EMERALD_MOSAIC_KEY, `${PATH}/mosaic.webp`);
     for (const npc of CUSTODIANS) {
       this.load.spritesheet(`sanctuary-npc-${npc.id}`, `${PATH}/npcs/${npc.id}.webp`, { frameWidth:384,frameHeight:384 });
@@ -309,7 +309,7 @@ export class EmeraldSanctuaryScene extends Phaser.Scene {
     });
 
     const a = SANCTUARY_POINTS.A;
-    this.shard = this.add.image(a.x, a.y - 38, SHARD_KEY).setDisplaySize(78,78).setDepth(a.y+2);
+    this.shard = addJewelShard(this, 'sea', a.x, a.y - 38, 90).setDepth(a.y+2);
     const exit = SANCTUARY_POINTS.E;
     const threshold = this.add.graphics().setDepth(7);
     threshold.fillStyle(0x173b38,0.78).fillRoundedRect(exit.x-29,exit.y-22,58,43,9);

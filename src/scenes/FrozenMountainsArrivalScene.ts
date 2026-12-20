@@ -16,7 +16,7 @@ const PASS_ROUTE=[[799,329],[848,296],[901,273],[921,252],[901,236],[866,221],[8
   [845,196],[873,181],[884,169],[870,151],[873,132]].map(([x,y])=>new Phaser.Math.Vector2(x*1.5,y*1.5));
 type Facing = 'up'|'down'|'side';
 
-/** Safe playable landfall after the return voyage; full mountain adventure is future work. */
+/** Playable landfall and painted trail into the mountain platforming route. */
 export class FrozenMountainsArrivalScene extends Phaser.Scene {
   private characterId: CharacterId = 'tiana';
   private player!: Phaser.GameObjects.Sprite;

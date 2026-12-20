@@ -1,9 +1,10 @@
+import { addJewelShard, preloadJewelShard, presentJewelShard, shardScaleFor } from '../jewelShardArt';
 import * as Phaser from 'phaser';
 import type { CharacterId } from '../gameData';
 import { jewelHolderTexture, preloadJewelHolderAssets } from '../jewelHolder';
 import { getCollectedFragmentCount, getVillageProgress, obtainFrozenFragment } from '../villageProgress';
 
-/** The island reward: the ice piece goes exactly into the existing golden holder. */
+/** The mountain reward: the ice piece goes exactly into the existing golden holder. */
 export class FrozenJewelRevealScene extends Phaser.Scene {
   private characterId: CharacterId = 'tiana';
   private ready = false;
@@ -17,7 +18,7 @@ export class FrozenJewelRevealScene extends Phaser.Scene {
   }
   preload(): void {
     preloadJewelHolderAssets(this, false, true);
-    if (!this.textures.exists('frozen-fragment-item')) this.load.image('frozen-fragment-item', './assets/story/frozen-fragment-item.webp');
+    preloadJewelShard(this, 'frozen');
   }
   create(): void {
     const { width, height } = this.scale;
@@ -40,7 +41,7 @@ export class FrozenJewelRevealScene extends Phaser.Scene {
     const holder = this.add.image(cx, cy, before).setDisplaySize(size, size).setAlpha(0);
     const assembled = this.add.image(cx, cy, after).setDisplaySize(size, size).setAlpha(0);
     const targetX = cx - size * 0.134, targetY = cy - size * 0.291;
-    const shard = this.add.image(cx, cy, 'frozen-fragment-item').setDisplaySize(size * 0.39, size * 0.42).setDepth(5).setAlpha(0);
+    const shard = addJewelShard(this, 'frozen', cx, cy, Math.min(height * 0.42, width * 0.4)).setDepth(5).setAlpha(0);
     const hint = this.add.text(cx, height - 122,
       `${getCollectedFragmentCount()} / 8 fragmentos recuperados · Ya puedes descender por la otra ladera`, {
         fontFamily: 'Georgia, serif', fontSize: '32px', color: '#f5cb6b', align: 'center'
@@ -55,10 +56,10 @@ export class FrozenJewelRevealScene extends Phaser.Scene {
       this.ready = true; button.setInteractive({ useHandCursor: true });
     };
     if (first) {
-      this.tweens.add({ targets: shard, alpha: 1, duration: 650 });
-      this.time.delayedCall(800, () => {
+      presentJewelShard(this, shard, 0x6097cb);
+      this.time.delayedCall(1360, () => {
         this.tweens.add({ targets: holder, alpha: 1, duration: 550 });
-        this.tweens.add({ targets: shard, x: targetX, y: targetY, displayWidth: size * 0.28, displayHeight: size * 0.31,
+        this.tweens.add({ targets: shard, x: targetX, y: targetY, angle: 0, scale: shardScaleFor('frozen', size * 0.32),
           duration: 1350, ease: 'Cubic.easeInOut', onComplete: () => {
             for (let i = 0; i < 20; i++) {
               const angle = 2 * Math.PI * i / 20;

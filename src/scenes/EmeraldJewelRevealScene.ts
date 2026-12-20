@@ -1,3 +1,4 @@
+import { addJewelShard, preloadJewelShard, presentJewelShard, shardScaleFor } from '../jewelShardArt';
 import * as Phaser from 'phaser';
 import type { CharacterId } from '../gameData';
 import { jewelHolderTexture, preloadJewelHolderAssets } from '../jewelHolder';
@@ -17,7 +18,7 @@ export class EmeraldJewelRevealScene extends Phaser.Scene {
   }
   preload(): void {
     preloadJewelHolderAssets(this);
-    if (!this.textures.exists('sea-fragment-item')) this.load.image('sea-fragment-item', './assets/story/sea-fragment-item.webp');
+    preloadJewelShard(this, 'sea');
   }
   create(): void {
     const { width, height } = this.scale;
@@ -40,7 +41,7 @@ export class EmeraldJewelRevealScene extends Phaser.Scene {
     const holder = this.add.image(cx, cy, before).setDisplaySize(size, size).setAlpha(0);
     const assembled = this.add.image(cx, cy, after).setDisplaySize(size, size).setAlpha(0);
     const targetX = cx + size * 0.273, targetY = cy + size * 0.142;
-    const shard = this.add.image(cx, cy, 'sea-fragment-item').setDisplaySize(size * 0.47, size * 0.425).setDepth(5).setAlpha(0);
+    const shard = addJewelShard(this, 'sea', cx, cy, Math.min(height * 0.42, width * 0.4)).setDepth(5).setAlpha(0);
     const hint = this.add.text(cx, height - 122,
       `${getCollectedFragmentCount()} / 8 fragmentos recuperados · El camino a la Isla Perdida se ha abierto`, {
         fontFamily: 'Georgia, serif', fontSize: '32px', color: '#f5cb6b', align: 'center'
@@ -55,10 +56,10 @@ export class EmeraldJewelRevealScene extends Phaser.Scene {
       this.ready = true; button.setInteractive({ useHandCursor: true });
     };
     if (first) {
-      this.tweens.add({ targets: shard, alpha: 1, duration: 650 });
-      this.time.delayedCall(800, () => {
+      presentJewelShard(this, shard, 0x1d7f90);
+      this.time.delayedCall(1360, () => {
         this.tweens.add({ targets: holder, alpha: 1, duration: 550 });
-        this.tweens.add({ targets: shard, x: targetX, y: targetY, displayWidth: size * 0.31, displayHeight: size * 0.28,
+        this.tweens.add({ targets: shard, x: targetX, y: targetY, angle: 0, scale: shardScaleFor('sea', size * 0.31),
           duration: 1350, ease: 'Cubic.easeInOut', onComplete: () => {
             for (let i = 0; i < 20; i++) {
               const angle = 2 * Math.PI * i / 20;
