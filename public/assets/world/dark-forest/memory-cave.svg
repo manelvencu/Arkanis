@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+<defs>
+ <radialGradient id="depth" cx=".51" cy=".50" r=".75"><stop stop-color="#172626"/><stop offset=".52" stop-color="#0b1a1b"/><stop offset="1" stop-color="#060908"/></radialGradient>
+ <linearGradient id="stone" x1="0" x2=".28" y1="0" y2="1"><stop stop-color="#506059"/><stop offset=".34" stop-color="#2a3a35"/><stop offset="1" stop-color="#111e1d"/></linearGradient>
+ <linearGradient id="face" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#354943"/><stop offset=".62" stop-color="#182929"/><stop offset="1" stop-color="#0b1718"/></linearGradient>
+ <radialGradient id="fungi"><stop stop-color="#89e8c7" stop-opacity=".55"/><stop offset=".3" stop-color="#59b896" stop-opacity=".35"/><stop offset="1" stop-color="#36826b" stop-opacity="0"/></radialGradient>
+ <radialGradient id="vignette" cx=".5" cy=".52" r=".67"><stop offset=".59" stop-color="#020506" stop-opacity="0"/><stop offset="1" stop-color="#020506" stop-opacity=".73"/></radialGradient>
+ <pattern id="cracks" width="190" height="122" patternUnits="userSpaceOnUse"><path d="M-19 30 49 12 102 27 124 64 175 58 206 20M102 27 126 -7M49 12 56 60 17 89 -13 94M56 60l32 21 24 48m-24-48 38-17m49-6-5 38-23 27" fill="none" stroke="#051210" stroke-width="1.7" opacity=".8"/><path d="m-4 35 48-15 47 11m70 64-15 24M60 67 83 84 99 118" fill="none" stroke="#587467" stroke-width=".9" opacity=".23"/></pattern>
+</defs>
+<path fill="url(#depth)" d="M0 0h1920v1080H0z"/>
+<path fill="#050c0d" stroke="#319582" stroke-opacity=".18" stroke-width="3" d="M353 234 899 198 1394 192 1559 234 1581 460 1549 703 1564 910 1522 964 1138 974 900 964 577 961 376 944 343 871 352 685 323 511 347 337Z"/>
+<g fill="url(#face)" stroke="#0a1616" stroke-width="5">
+ <path d="M0 130 263 143 363 219 334 325 374 440 321 556 363 677 343 859 227 979 0 1021Z"/>
+ <path d="m1920 151-224 2-152 87 30 129-3 132-33 113 18 153-10 146 139 99 235-41Z"/>
+ <path d="M0 961 175 906 307 930 418 957l244 12 191-5 236 11 224-8 255-40 188 3 164-37v187H0Z"/>
+ <path d="M0 0h1920v226l-209-36-172 35-149-23-274 8-337-1-322 4-124 37-118-40L0 230Z"/>
+</g>
+<g fill="url(#stone)" stroke="#17332c" stroke-width="3">
+ <path d="m6 118 92 31 80-21 94 44 31 124-48 49-129-7-61 61L0 331Z"/>
+ <path d="m0 432 102-63 81-3 50-37 34 95-58 83-148 20L0 493Z"/>
+ <path d="m0 582 135-61 65-10 68 70-18 105-80 62-113 0L0 703Z"/>
+ <path d="m0 752 66-29 113 1 77 19 43 103-67 57-141-3L0 952Z"/>
+ <path d="m1920 159-117-13-93 29-78 83 26 89 98 18 84-32 80 37Z"/>
+ <path d="m1920 399-104-52-102 44-48 94 31 78 115-8 53-34 55 31Z"/>
+ <path d="m1920 592-65-57-116 56-75-13-47 104 61 85 115 30 84-51 43 38Z"/>
+ <path d="m1920 803-143-17-82-23-67 20 17 102 119 35 155-11Z"/>
+</g>
+<path d="M0 0h1920v210l-350 0-51 40-114-30-602 6-346 12-120 60-29 570 30 90 55 36h1134l78-90 9-583 60-102h246v860H0Z" fill="url(#cracks)" opacity=".55"/>
+<g fill="none" stroke="#314d3f" stroke-width="4" opacity=".66">
+ <path d="m0 69 210 42 94-22 98 61 88 16 117-30 123 31 99-26 136 9 134-28 132 20 100-44 133 17 154-31 139 25 163-10"/>
+ <path d="m22 1030 86-27 192 14 95-26 149 39 134-31 171 18 108-28 111 38 169-20 177 0 153-15 166 32 171-32"/>
+</g>
+<g fill="#0b1d1b" stroke="#3b5848" stroke-opacity=".7" stroke-width="2">
+ <path d="m87 262 36-79 54 48 19 53-59 31z"/><path d="m120 188 17 124" fill="none"/>
+ <path d="m222 457 42-91 35 67-1 75-34 38z"/><path d="m263 368 17 151" fill="none"/>
+ <path d="m220 872 58-82 29 30-3 95-39 24z"/><path d="m279 794-4 118" fill="none"/>
+ <path d="m1629 271 32-64 44 34 55 102-93-21z"/><path d="m1664 213 30 118" fill="none"/>
+ <path d="m1730 511 59-87 34 55-4 100-63 20z"/><path d="m1784 428-15 144" fill="none"/>
+ <path d="m1594 840 38-113 47 39 19 117-69-27z"/><path d="m1631 731 17 119" fill="none"/>
+</g>
+<g fill="url(#fungi)">
+ <ellipse cx="315" cy="377" rx="129" ry="80"/><ellipse cx="178" cy="648" rx="152" ry="96"/>
+ <ellipse cx="317" cy="917" rx="93" ry="75"/><ellipse cx="1608" cy="323" rx="121" ry="74"/>
+ <ellipse cx="1754" cy="567" rx="147" ry="105"/><ellipse cx="1560" cy="889" rx="97" ry="101"/>
+ <ellipse cx="1044" cy="970" rx="161" ry="42"/>
+</g>
+<g fill="#6abad0" opacity=".62">
+ <path d="M287 369q18-36 37-3zM303 384q17-23 28 1zM181 631q19-22 39 1zM159 659q11-26 24-4zM310 905q18-32 39 1zM1591 323q15-25 34-1zM1614 335q10-21 24 1zM1724 569q19-32 40-2zM1751 588q13-20 27-4zM1556 885q21-29 34-3zM1023 977q28-29 50-3z"/>
+</g>
+<path fill="url(#vignette)" d="M0 0h1920v1080H0z"/>
+</svg>

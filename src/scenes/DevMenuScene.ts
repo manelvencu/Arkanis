@@ -227,6 +227,12 @@ export class DevMenuScene extends Phaser.Scene {
           { label: 'Las Montañas Heladas · ascenso', sceneKey: 'FrozenMountainsScene', priorFragments: 4, data: characterData },
           { label: 'Iglú · reto de pesca (prueba)', sceneKey: 'FrozenFishingScene', priorFragments: 4, data: characterData }
         ]
+      },
+      {
+        title: 'MUNDO 7 — EL BOSQUE OSCURO',
+        entries: [
+          { label: 'El Bosque Oscuro · aventura', sceneKey: 'DarkForestScene', priorFragments: 5, data: characterData }
+        ]
       }
     ];
   }

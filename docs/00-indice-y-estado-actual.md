@@ -19,7 +19,8 @@ La Joya de Arkanis se rompe en ocho fragmentos. El objetivo narrativo es reunirl
 | La Isla Perdida | [Playas, selva, laguna, poblado y Gran Cascada](lost-island.md); combate animado con machete, maleza que rebrota y desprendimientos en la cascada. | Obtener el prisma, resolver el reto de dos rayos del Templo de la Luz y recoger el fragmento. |
 | Regreso por Mar Esmeralda | Travesía independiente de noroeste a sudeste tras obtener el fragmento insular. | Atracar en la costa y viajar por el mapa a Las Montañas Heladas. |
 | Las Montañas Heladas | [Siete plataformas de subida, caña e iglú, siete plataformas de descenso y saltos de precisión](frozen-mountains.md). | Pescar cinco peces, colocar el quinto fragmento y descender hacia el Bosque Oscuro. |
-| Resto de mundos / Castillo | Hay arte para los fragmentos de bosque, cocodrilos y ruinas; disponer de arte no equivale a disponer de un mundo jugable. | Diseñar rutas y retos antes de conectarlos al flujo de juego. |
+| El Bosque Oscuro | [Exploración con lámpara, pantano, cuatro cuevas y gran guardián](dark-forest.md). | Recordar el sendero de la cueva, recuperar el sexto fragmento y llegar a la salida del bosque. |
+| Resto de mundos / Castillo | Hay arte para los fragmentos de cocodrilos y ruinas; disponer de arte no equivale a disponer de un mundo jugable. | Diseñar rutas y retos antes de conectarlos al flujo de juego. |
 
 **La Aldea y el entrenamiento son prólogos jugables**, no fragmentos adicionales. Los rótulos del menú de desarrollo agrupan pantallas y no son posiciones del portador. Los ocho motivos dibujados en la joya representan fuego, bosque, mar, desierto, ruinas, cocodrilos, isla y hielo; ese inventario de arte no fija por sí solo el orden futuro del mapa.
 

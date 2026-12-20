@@ -235,10 +235,6 @@ export class WorldMapScene extends Phaser.Scene {
       duration: 3200,
       ease: 'Sine.easeInOut',
       onComplete: () => {
-        if(this.destination==='afterFrozen'){
-          this.showForestTeaser();
-          return;
-        }
         this.cameras.main.fadeOut(850, 3, 2, 8);
         this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
           if (this.destination === 'fire') {
@@ -249,6 +245,8 @@ export class WorldMapScene extends Phaser.Scene {
             this.scene.start('EmeraldSeaScene', { characterId: this.characterId });
           } else if (this.destination === 'nextWorld') {
             this.scene.start('FrozenMountainsArrivalScene', { characterId: this.characterId });
+          } else if (this.destination === 'afterFrozen') {
+            this.scene.start('DarkForestScene', { characterId: this.characterId });
           } else if (this.destination === 'lostIsland') {
             this.scene.start('LostIslandScene', { characterId: this.characterId });
           } else {
@@ -257,20 +255,6 @@ export class WorldMapScene extends Phaser.Scene {
         });
       }
     });
-  }
-
-  /** Deliberately only a map transition; the next world remains to be designed. */
-  private showForestTeaser():void{
-    const {width,height}=this.scale;
-    const shade=this.add.rectangle(width/2,height/2,width,height,0x07121a,.7).setAlpha(0);
-    const title=this.add.text(width/2,height*.47,'BOSQUE OSCURO',{
-      fontFamily:'IM Fell English, Georgia, serif',fontSize:'68px',color:'#f9e3a9',
-      stroke:'#141e18',strokeThickness:5
-    }).setOrigin(.5).setAlpha(0);
-    const note=this.add.text(width/2,height*.57,'La aventura continúa al otro lado de la garganta.',{
-      fontFamily:'IM Fell English, Georgia, serif',fontSize:'34px',color:'#dce5d5'
-    }).setOrigin(.5).setAlpha(0);
-    this.tweens.add({targets:[shade,title,note],alpha:1,duration:900});
   }
 
   private destinationLocalPoint(): Phaser.Math.Vector2 {
