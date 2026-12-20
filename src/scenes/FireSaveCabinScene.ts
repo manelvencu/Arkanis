@@ -4,6 +4,8 @@ import { getCharacterAssets, getCharacterDisplayScale } from '../characterAssets
 import { characters, type CharacterId } from '../gameData';
 import { createPlayableUi, preloadPlayableUiAssets, type PlayableUiController } from '../playableSceneUi';
 import { getVillageProgress } from '../villageProgress';
+import { FIRE_ADVENTURE_REGISTRY_PREFIX, type FireAdventureProgress } from '../fireLandsAdventure';
+import { fireUtilityItems } from '../utilityHudItems';
 
 const ROOM_ART = 'workshop-interior';
 const STONE_ART = 'fire-save-totem-stone';
@@ -67,6 +69,8 @@ export class FireSaveCabinScene extends Phaser.Scene {
     this.pose('up');
     const character = characters.find(entry => entry.id === this.characterId) ?? characters[0];
     this.ui = createPlayableUi(this, this.characterId, character.name, getVillageProgress().energy, { carpetOwned: false });
+    const supplies = this.registry.get(FIRE_ADVENTURE_REGISTRY_PREFIX + this.characterId) as FireAdventureProgress | undefined;
+    if (supplies) this.ui.updateUtilityItems(fireUtilityItems(supplies));
     this.ui.updateStatus('CABAÑA DE BASALTO');
     this.hint = this.add.text(960, 1002, '', {
       fontFamily: 'Georgia, serif', fontSize: '29px', color: '#fff2d6',

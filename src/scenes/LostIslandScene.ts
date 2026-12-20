@@ -158,6 +158,7 @@ export class LostIslandScene extends Phaser.Scene {
     const char=characters.find(item=>item.id===this.characterId)??characters[0];
     this.ui=createPlayableUi(this,this.characterId,char.name,getVillageProgress().energy,{carpetOwned:false});
     this.ui.updateStatus('LA ISLA PERDIDA');
+    this.updateCarriedTools();
     this.title=this.label(960,144,'',25,1250).setColor('#e9d8a6');
     this.prompt=this.label(960,1006,'',29,1250);
     this.toast=this.label(960,910,'',31,1251).setWordWrapWidth(1180);
@@ -191,6 +192,7 @@ export class LostIslandScene extends Phaser.Scene {
     else if((hasAction||pressed)&&this.progress.tool)this.swingMachete();
     if(this.toastUntil<this.timeMs)this.toast.setVisible(false);
     this.title.setText(this.objective()).setVisible(true);
+    this.updateCarriedTools();
     const d=this.ui.touchDirections;
     const dx=Number(!!(this.cursors?.right.isDown||keys?.d.isDown||d.right))-Number(!!(this.cursors?.left.isDown||keys?.a.isDown||d.left));
     const dy=Number(!!(this.cursors?.down.isDown||keys?.s.isDown||d.down))-Number(!!(this.cursors?.up.isDown||keys?.w.isDown||d.up));
@@ -201,6 +203,11 @@ export class LostIslandScene extends Phaser.Scene {
     if(this.stage==='falls')this.updateFalls();
     this.shadow.setPosition(this.player.x,this.player.y);
     this.sortDepths();
+  }
+  private updateCarriedTools():void {
+    this.ui.updateUtilityItems({
+      machete:this.progress.tool, prism:this.progress.solarPrism && !getVillageProgress().islandFragmentObtained
+    });
   }
   private objective():string{
     const finished=getVillageProgress().islandFragmentObtained;

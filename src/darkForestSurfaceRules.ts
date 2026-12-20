@@ -3,6 +3,11 @@ export type ForestPosition = { x: number; y: number };
 export const FOREST_TORCH_DURATION_MS = 20_000;
 export const FOREST_MAX_JUMP = 193;
 export const FOREST_BOAR_HEALTH = 3;
+export const FOREST_MONKEY_WARNING_MS = 520;
+export const FOREST_MONKEY_FLIGHT_MS = 570;
+// Deadline is set at release, so the next warning is part of the interval.
+export const FOREST_MONKEY_RELEASE_INTERVAL_MS = (2900 + FOREST_MONKEY_WARNING_MS) / 1.20;
+export const FOREST_MONKEY_RECOVERY_MS = FOREST_MONKEY_RELEASE_INTERVAL_MS - FOREST_MONKEY_WARNING_MS;
 export const forestDistance = (a: ForestPosition, b: ForestPosition): number => Math.hypot(a.x - b.x, a.y - b.y);
 export function forestUnit(x: number, y: number): ForestPosition {
   const d = Math.hypot(x, y);

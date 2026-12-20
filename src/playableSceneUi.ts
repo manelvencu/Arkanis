@@ -4,6 +4,8 @@ import * as Phaser from 'phaser';
 import { bindCoinCounter, preloadCoinIcon } from './coinWalletHud';
 import type { CharacterId } from './gameData';
 import { getCollectedFragmentCount, getVillageProgress } from './villageProgress';
+import { createUtilityItemStrip, preloadUtilityIcons } from './utilityItemStrip';
+import type { UtilityItem, UtilityItems } from './utilityHudItems';
 
 const HD_SCALE = 2;
 const LOGICAL_WIDTH = 960;
@@ -30,6 +32,9 @@ export interface PlayableUiController {
   updateEnergy: (energy: number) => void;
   pulseCoins: () => void;
   updateCarpetOwned: (owned: boolean) => void;
+  updateUtilityItems: (items: UtilityItems) => void;
+  utilityItemCenter: (id: UtilityItem) => { x:number; y:number } | undefined;
+  pulseUtilityItem: (id: UtilityItem) => void;
   updateStatus: (text: string) => void;
   ignoreWorldObject: (object: Phaser.GameObjects.GameObject) => void;
   showOnUiCamera: (object: Phaser.GameObjects.GameObject) => void;
@@ -65,7 +70,7 @@ export function preloadPlayableUiAssets(scene: Phaser.Scene, maritime = false): 
     );
   });
   preloadCoinIcon(scene);
-  scene.load.image('playable-desertCarpet', './assets/ui/hud/desert-carpet-icon-01.png');
+  preloadUtilityIcons(scene);
   scene.load.image('playable-magicRayGold', './assets/effects/magic-ray-gold-01.png');
 }
 
@@ -84,9 +89,8 @@ export function createPlayableUi(
   };
   let shootRequested = false;
   const controlsEnabled = options.controlsEnabled ?? true;
-  const initialCarpetOwned =
-    options.carpetOwned ??
-    (scene.registry.get('arkanis.player.desertCarpetPurchased') === true);
+  let carpetOwned = options.carpetOwned ?? false;
+  let utilityItems: UtilityItems = {};
 
   const uiObjects: Phaser.GameObjects.GameObject[] = [];
   const remember = <T extends Phaser.GameObjects.GameObject>(object: T): T => {
@@ -119,21 +123,10 @@ export function createPlayableUi(
     .setDepth(1004));
   fitEnergySprite(energyImage);
 
-  const carpetIcon = remember(
-    scene.add.image(
-      (LOGICAL_WIDTH - 235) * HD_SCALE,
-      41 * HD_SCALE,
-      'playable-desertCarpet'
-    )
-      .setDisplaySize(34.2 * HD_SCALE, 34.2 * HD_SCALE)
-      .setScrollFactor(0)
-      .setDepth(1004)
-  );
-
-  const setCarpetOwned = (owned: boolean): void => {
-    carpetIcon.setVisible(owned);
-  };
-  setCarpetOwned(initialCarpetOwned);
+  const strip = createUtilityItemStrip(scene, PHYSICAL_WIDTH);
+  remember(strip.group);
+  const syncItems = () => strip.render({ ...utilityItems, carpet: carpetOwned });
+  syncItems();
 
   const coinImage = remember(scene.add.image((LOGICAL_WIDTH - 190) * HD_SCALE, 41 * HD_SCALE, 'playable-coin')
     .setDisplaySize(25 * HD_SCALE, 25 * HD_SCALE)
@@ -285,7 +278,10 @@ export function createPlayableUi(
         ease: 'Sine.easeInOut'
       });
     },
-    updateCarpetOwned: setCarpetOwned,
+    updateCarpetOwned: owned => { carpetOwned=owned;syncItems(); },
+    updateUtilityItems: items => { utilityItems=items;syncItems(); },
+    utilityItemCenter: strip.pointFor,
+    pulseUtilityItem: strip.pulse,
     updateStatus: (text: string) => statusText.setText(text),
     ignoreWorldObject: (object: Phaser.GameObjects.GameObject) => uiCamera.ignore(object),
     showOnUiCamera: (object: Phaser.GameObjects.GameObject) => {

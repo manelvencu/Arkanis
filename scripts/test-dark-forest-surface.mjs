@@ -1,11 +1,16 @@
 import assert from 'node:assert/strict';
 import {
-  FOREST_BOAR_HEALTH, FOREST_TORCH_DURATION_MS, forestBladeReaches, forestUnit, pickForestJump
+  FOREST_BOAR_HEALTH, FOREST_TORCH_DURATION_MS, FOREST_MONKEY_FLIGHT_MS, FOREST_MONKEY_RECOVERY_MS,
+  FOREST_MONKEY_RELEASE_INTERVAL_MS, FOREST_MONKEY_WARNING_MS, forestBladeReaches, forestUnit, pickForestJump
 } from '../src/darkForestSurfaceRules.ts';
 import {FOREST_QUICKSAND, FOREST_SWAMP_STONES, FOREST_SWAMP_BANKS, forestGroundAt} from '../src/darkForestCourse.ts';
 
 assert.equal(FOREST_BOAR_HEALTH,3);
 assert.equal(FOREST_TORCH_DURATION_MS,20_000);
+assert.equal(FOREST_MONKEY_WARNING_MS,520,'warning lead unchanged');
+assert.equal(FOREST_MONKEY_FLIGHT_MS,570,'flight speed unchanged');
+assert.equal(FOREST_MONKEY_RELEASE_INTERVAL_MS,2850,'3420 ms / 1.2 between banana releases');
+assert.equal(FOREST_MONKEY_RECOVERY_MS+FOREST_MONKEY_WARNING_MS,FOREST_MONKEY_RELEASE_INTERVAL_MS);
 const heroic = {x: 0, y: 0};
 assert.equal(forestBladeReaches(heroic,{x:87,y:4},forestUnit(1,0)),true);
 assert.equal(forestBladeReaches(heroic,{x:-87,y:4},forestUnit(1,0)),false);

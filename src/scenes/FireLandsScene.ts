@@ -1,3 +1,4 @@
+import { fireUtilityItems } from '../utilityHudItems';
 import { raisedTouchY } from '../touchControlLayout';
 import * as Phaser from 'phaser';
 import { characters, type CharacterId } from '../gameData';
@@ -58,8 +59,6 @@ const CACHE_ART_SCALE = 0.8;
 const CACHE_WIDTH = 22 * CACHE_ART_SCALE;
 const CACHE_CLOSED_HEIGHT = 15 * CACHE_ART_SCALE;
 const CACHE_OPEN_HEIGHT = 22 * CACHE_ART_SCALE;
-const HUD_TILE_X = 1356;
-const HUD_TILE_Y = 82;
 const DAMAGE_OVERLAY_KEY = 'fire-damage-diagnostic';
 const DAMAGE_MASK_WIDTH = 1400;
 const DAMAGE_MASK_HEIGHT = 1050;
@@ -98,8 +97,6 @@ export class FireLandsScene extends Phaser.Scene {
   private adventure!: FireAdventureProgress;
   private status = '';
   private hint!: Phaser.GameObjects.Text;
-  private tileCounter!: Phaser.GameObjects.Text;
-  private tileHudIcon!: Phaser.GameObjects.Image;
   private tilePreview!: Phaser.GameObjects.Image;
   private noticeUntil = 0;
   private notice = '';
@@ -509,10 +506,6 @@ export class FireLandsScene extends Phaser.Scene {
     };
     this.tilePreview = this.add.image(0, 0, TILE_ART).setDepth(4).setAlpha(0.42).setVisible(false);
     this.ui.ignoreWorldObject(this.tilePreview);
-    this.tileHudIcon = show(this.add.image(HUD_TILE_X, HUD_TILE_Y, TILE_ART).setDisplaySize(39, 19).setScrollFactor(0).setDepth(1010));
-    this.tileCounter = show(this.add.text(1382, 82, '', {
-      fontFamily: 'Arial', fontSize: '28px', fontStyle: 'bold', color: '#174650'
-    }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(1010));
     this.hint = show(this.add.text(960, 1002, '', {
       fontFamily: 'Georgia, serif', fontSize: '30px', color: '#fff2d6',
       backgroundColor: '#17101bee', align: 'center', padding: { x: 24, y: 12 },
@@ -570,8 +563,7 @@ export class FireLandsScene extends Phaser.Scene {
       this.status = status;
       this.ui.updateStatus(status);
     }
-    const count = `× ${this.adventure.tiles}`;
-    if (this.tileCounter.text !== count) this.tileCounter.setText(count);
+    this.ui.updateUtilityItems(fireUtilityItems(this.adventure));
     let hint = '';
     const target = !this.overviewEnabled && !this.gameOver && !this.transitioning ? this.nearestTarget() : undefined;
     if (target?.kind === 'tile' && this.adventure.tiles > 0) {
@@ -638,6 +630,9 @@ export class FireLandsScene extends Phaser.Scene {
     const originY = camera.height * camera.originY;
     const startX = camera.x + originX + (cache.x * WORLD_SCALE - camera.scrollX - originX) * camera.zoom;
     const startY = camera.y + originY + ((cache.y - CACHE_OPEN_HEIGHT * 0.55) * WORLD_SCALE - camera.scrollY - originY) * camera.zoom;
+    this.ui.updateUtilityItems(fireUtilityItems(this.adventure));
+    const marker = this.ui.utilityItemCenter('frost-tile');
+    if (!marker) return;
     for (let i = 0; i < cache.units; i++) {
       const tile = this.add.image(startX, startY, TILE_ART)
         .setDisplaySize(78, 38).setScrollFactor(0).setDepth(1300).setAlpha(0);
@@ -648,19 +643,14 @@ export class FireLandsScene extends Phaser.Scene {
         onStart: () => tile.setAlpha(1),
         onUpdate: () => {
           const t = travel.t;
-          tile.setPosition(Phaser.Math.Linear(startX, HUD_TILE_X, t),
-            Phaser.Math.Linear(startY, HUD_TILE_Y, t) - Math.sin(Math.PI * t) * 114);
+          tile.setPosition(Phaser.Math.Linear(startX, marker.x, t),
+            Phaser.Math.Linear(startY, marker.y, t) - Math.sin(Math.PI * t) * 114);
           tile.setDisplaySize(Phaser.Math.Linear(78, 39, t), Phaser.Math.Linear(38, 19, t));
           tile.setAngle(Math.sin(Math.PI * t) * (i % 2 ? -14 : 14));
         },
         onComplete: () => {
           tile.destroy();
-          this.tweens.killTweensOf(this.tileHudIcon);
-          this.tileHudIcon.setDisplaySize(52, 25);
-          this.tweens.add({
-            targets: this.tileHudIcon, displayWidth: 39, displayHeight: 19, duration: 220,
-            ease: 'Back.easeOut'
-          });
+          this.ui.pulseUtilityItem('frost-tile');
         }
       });
     }

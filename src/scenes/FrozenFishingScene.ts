@@ -235,6 +235,7 @@ export class FrozenFishingScene extends Phaser.Scene {
     this.input.keyboard?.once('keydown-ESC',()=>this.exit());
     const name=characters.find(c=>c.id===this.characterId)?.name??'';
     const ui=createPlayableUi(this,this.characterId,name,getVillageProgress().energy,{controlsEnabled:false,carpetOwned:false});
+    ui.updateUtilityItems({rod:true});
     ui.updateStatus('EL IGLÚ DE LOS CINCO PECES');
     this.cameras.main.fadeIn(410,13,35,52);
     this.refreshCopy();

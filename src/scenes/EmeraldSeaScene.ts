@@ -508,6 +508,7 @@ export class EmeraldSeaScene extends Phaser.Scene {
   }
 
   private updateHud():void{
+    this.ui.updateUtilityItems({hatchet: this.run.hatchet && !this.run.complete});
     const near=this.target();
     let message='';
     if(this.notice&&this.time.now<this.noticeUntil)message=this.notice;

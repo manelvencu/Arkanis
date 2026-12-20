@@ -1,3 +1,4 @@
+import { fireUtilityItems } from '../utilityHudItems';
 import { workshopStepDuration } from '../interiorWalking';
 import { raisedTouchY } from '../touchControlLayout';
 import * as Phaser from 'phaser';
@@ -37,7 +38,6 @@ export class FireWorkshopScene extends Phaser.Scene {
   private plates: Phaser.GameObjects.Image[] = [];
   private chest!: Phaser.GameObjects.Image;
   private hint!: Phaser.GameObjects.Text;
-  private tileCounter!: Phaser.GameObjects.Text;
   private reset!: Phaser.GameObjects.Text;
   private quest!: Phaser.GameObjects.Text;
   private busy = false;
@@ -117,10 +117,6 @@ export class FireWorkshopScene extends Phaser.Scene {
         backgroundColor:'#20151bea', align:'center', padding:{x:16,y:8},
         wordWrap:{width:1090}
       }).setOrigin(.5).setScrollFactor(0).setDepth(1240));
-    hud(this.add.image(1356,82,'workshop-frost').setDisplaySize(39,19).setScrollFactor(0).setDepth(1239));
-    this.tileCounter = hud(this.add.text(1382,82,'',{
-      fontFamily:'Arial',fontSize:'28px',fontStyle:'bold',color:'#174650'
-    }).setOrigin(0,.5).setScrollFactor(0).setDepth(1240));
     this.quest = text(960,154,'');
     this.hint = text(960,1004,'',32);
     this.reset = text(1548,155,'R  ·  REINICIAR PUZLE').setInteractive({useHandCursor:true});
@@ -236,6 +232,9 @@ export class FireWorkshopScene extends Phaser.Scene {
       const ox = camera.width * camera.originX, oy = camera.height * camera.originY;
       const startX = camera.x + ox + (this.chest.x - camera.scrollX - ox) * camera.zoom;
       const startY = camera.y + oy + (this.chest.y - 20 - camera.scrollY - oy) * camera.zoom;
+      this.ui.updateUtilityItems(fireUtilityItems(this.ledger));
+      const marker=this.ui.utilityItemCenter('frost-tile');
+      if(!marker)return;
       for (let i=0;i<WORKSHOP_REWARD;i++){
         const tile = this.add.image(startX,startY,'workshop-frost')
           .setDisplaySize(78,38).setScrollFactor(0).setDepth(1300).setAlpha(0);
@@ -245,10 +244,10 @@ export class FireWorkshopScene extends Phaser.Scene {
           onStart:()=>tile.setAlpha(1),
           onUpdate:()=>{
             const t=travel.t;
-            tile.setPosition(Phaser.Math.Linear(startX,1356,t),Phaser.Math.Linear(startY,82,t)-Math.sin(Math.PI*t)*114);
+            tile.setPosition(Phaser.Math.Linear(startX,marker.x,t),Phaser.Math.Linear(startY,marker.y,t)-Math.sin(Math.PI*t)*114);
             tile.setDisplaySize(Phaser.Math.Linear(78,39,t),Phaser.Math.Linear(38,19,t));
           },
-          onComplete:()=>tile.destroy()});
+          onComplete:()=>{tile.destroy();this.ui.pulseUtilityItem('frost-tile');}});
       }
     } else if (this.nearChest() && !this.puzzle.unlocked) {
       this.say('El arcón está cerrado. Activa las tres placas a la vez.');
@@ -281,10 +280,9 @@ export class FireWorkshopScene extends Phaser.Scene {
   }
 
   private updateHud(): void {
+    this.ui.updateUtilityItems(fireUtilityItems(this.ledger));
     const status = this.puzzle.claimed ? 'Arcón recogido' : `Placas activas  ${activeWorkshopPlateCount(this.puzzle)} / 3`;
     if (this.quest.text !== status) this.quest.setText(status);
-    const count = `× ${this.ledger.tiles}`;
-    if (this.tileCounter.text !== count) this.tileCounter.setText(count);
     this.reset.setVisible(!this.puzzle.unlocked);
     let hint = this.notice && this.time.now < this.noticeUntil ? this.notice : '';
     if (!hint && this.nearChest()) hint = this.puzzle.claimed

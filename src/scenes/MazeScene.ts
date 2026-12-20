@@ -8,7 +8,7 @@ import {
 } from '../playableSceneUi';
 import {
   getVillageProgress,
-  grantDesertCarpetForMazeTest,
+  canEnterDesertMaze,
   hasUsableDesertCarpet,
   obtainDesertFragment,
   setVillageEnergy,
@@ -820,6 +820,14 @@ export class MazeScene extends Phaser.Scene {
   }
 
   create(): void {
+    // Includes a direct jump from the development menu. It is not a
+    // separate ruleset and cannot supply or refund the carpet.
+    if (!canEnterDesertMaze()) {
+      this.exiting = true;
+      this.scene.stop('DesertScene');
+      this.scene.start('DesertScene', { characterId: this.characterId, mazeAccessNotice: true });
+      return;
+    }
     this.physics.world.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
     this.cameras.main.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
     this.cameras.main.setBackgroundColor('#6e4a2b');
@@ -845,10 +853,6 @@ export class MazeScene extends Phaser.Scene {
     this.cameras.main.setZoom(2);
     this.cameras.main.startFollow(this.player, true, 0.09, 0.09);
     this.cameras.main.fadeIn(300, 8, 5, 2);
-
-    // TEMPORAL durante las pruebas del laberinto: siempre entramos con una
-    // alfombra disponible para poder validar el agujero sin repetir la tienda.
-    grantDesertCarpetForMazeTest();
 
     const progress = getVillageProgress();
     const character =
