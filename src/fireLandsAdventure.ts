@@ -8,6 +8,7 @@ export const FIRE_CACHES = [
   { id: 'mineros', name: 'Alijo de los mineros', x: 906, y: 800, units: 3, rest: true },
   { id: 'vigia', name: 'Arcón de la atalaya', x: 1189, y: 521, units: 3, rest: true },
   { id: 'refugio', name: 'Refugio de la encrucijada', x: 660, y: 320, units: 2, rest: true },
+  { id: 'saliente', name: 'Arcón del saliente', x: 288, y: 334, units: 2, rest: true },
   { id: 'portal', name: 'Reserva del portal', x: 1188, y: 225, units: 2, rest: false }
 ] as const;
 

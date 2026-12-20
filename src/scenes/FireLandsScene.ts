@@ -11,7 +11,7 @@ import {
 import { WORKSHOP_DOOR, isWorkshopDoorApproach } from '../fireWorkshop';
 import { FIRE_LAVA_MASK } from '../fireLandsLavaMask';
 import { getVillageProgress, setVillageEnergy } from '../villageProgress';
-import { isFireLandsWalkable, FIRE_LANDS_HOUSES, FIRE_LANDS_ART_SCALE, FIRE_LANDS_PROP_TYPES, FIRE_LANDS_PROPS, FIRE_NORTHWEST_BRIDGE_OCCLUDERS, fireNorthwestBridgeHorizontalStep } from '../fireLandsNavigation';
+import { isFireLandsWalkable, FIRE_LANDS_HOUSES, FIRE_LANDS_ART_SCALE, FIRE_LANDS_PROP_TYPES, FIRE_LANDS_PROPS, FIRE_NORTHWEST_BRIDGE_OCCLUDERS, FIRE_CAVE_BASALT_STEPS, fireNorthwestBridgeHorizontalStep } from '../fireLandsNavigation';
 import { createFireVillagers, preloadFireVillagers, updateFireVillagers, type FireVillager } from '../fireLandsVillagers';
 import { createFireGuardians, preloadFireGuardian, resetFireGuardians, updateFireGuardians, OBSIDIAN_GUARDIAN_DAMAGE, type FireGuardian } from '../fireLandsGuardian';
 import { createPlayableUi, preloadPlayableUiAssets, type PlayableUiController } from '../playableSceneUi';
@@ -406,6 +406,12 @@ export class FireLandsScene extends Phaser.Scene {
       return { kind: 'portal' };
     }
     if (isWorkshopDoorApproach(point.x, point.y)) return { kind: 'workshop' };
+    // Pressing Action directly beside an exhausted chest must not spend a
+    // frost tile on a crack just outside the chest's own safe rock.
+    const chestAtHand = FIRE_CACHES.find(cache =>
+      (cache.rest || !this.adventure.opened.includes(cache.id)) &&
+      Math.hypot(cache.x - point.x, cache.y - point.y) <= 9);
+    if (chestAtHand) return { kind: 'cache', cache: chestAtHand };
     const tile = findFireTilePlacement(this.adventure, point.x, point.y, TILE_ACTION_DISTANCE);
     if (tile) consider({ kind: 'tile', tile }, tile, TILE_ACTION_DISTANCE);
     for (const cache of FIRE_CACHES) {
@@ -460,12 +466,29 @@ export class FireLandsScene extends Phaser.Scene {
       ));
     }
     for (const tile of this.adventure.placedTiles) this.addFrostTile(tile, false);
+    this.createCaveBasaltSteps();
     // The entrance stands into the volcano face, with controls at its threshold.
     addGroundImage(VOLCANO_ART, FIRE_VOLCANO_ENTRY.x, FIRE_VOLCANO_ENTRY.y - 7, 57, 48);
     const gateName = this.add.text(FIRE_VOLCANO_ENTRY.x * WORLD_SCALE, (FIRE_VOLCANO_ENTRY.y - 58) * WORLD_SCALE,
       'CÁMARA DEL FUEGO', { fontFamily: 'Georgia', fontSize: '13px', color: '#ffdfa8',
         stroke: '#1e0f0b', strokeThickness: 4 }).setOrigin(0.5).setDepth(4000);
     gateName.setResolution(2);
+  }
+
+  private createCaveBasaltSteps(): void {
+    const stone = this.add.graphics().setDepth(2);
+    // Flat jagged slabs, with dark edges and thin warm reflections from lava.
+    FIRE_CAVE_BASALT_STEPS.forEach((outline, index) => {
+      const points = outline.map(([x,y]) => new Phaser.Math.Vector2(x * WORLD_SCALE, y * WORLD_SCALE));
+      const lip = points.map(({x,y}) => new Phaser.Math.Vector2(x, y + 1.1 * WORLD_SCALE));
+      const center = points.reduce((c,p) => c.add(p.clone().scale(1 / points.length)), new Phaser.Math.Vector2());
+      stone.fillStyle(0x302523, 1).fillPoints(lip, true);
+      stone.fillStyle(index === 1 ? 0x7d695b : 0x806c60, 1).fillPoints(points, true);
+      stone.fillStyle(0x594a44, 0.62).fillPoints([center, ...points.slice(3, 7)], true);
+      stone.lineStyle(0.55 * WORLD_SCALE, 0x382c29, 0.9).strokePoints(points, true);
+      stone.lineStyle(0.34 * WORLD_SCALE, 0xc49972, 0.74).strokePoints(points.slice(0, 3));
+      stone.lineStyle(0.26 * WORLD_SCALE, 0x53453e, 0.78).strokePoints([points[2], center, points[6]]);
+    });
   }
 
   private addFrostTile(tile: FireFrostTile, isLive = true): void {
@@ -562,7 +585,9 @@ export class FireLandsScene extends Phaser.Scene {
         : 'No te quedan losetas. Busca un arcón en el mapa.';
     } else if (target?.kind === 'cache') {
       hint = this.adventure.opened.includes(target.cache.id)
-        ? 'Puesto seguro  ·  Espacio / ✦: recuperar energía (1 vez)'
+        ? (hasFireCacheRecovery(this.adventure, target.cache)
+          ? 'Puesto seguro  ·  Espacio / ✦: recuperar energía (1 vez)'
+          : 'Arcón agotado · Puesto seguro')
         : `${target.cache.name}  ·  Espacio: abrir`;
     } else if (target?.kind === 'workshop') {
       hint = 'Herrería de la cantera  ·  Espacio / ✦: entrar';
@@ -641,8 +666,10 @@ export class FireLandsScene extends Phaser.Scene {
       } else if (useFireCacheRecovery(this.adventure, target.cache, getVillageProgress().energy)) {
         this.setEnergy(100);
         this.say('Energía recuperada · Has usado la última recarga del arcón');
-      } else {
+      } else if (hasFireCacheRecovery(this.adventure, target.cache)) {
         this.say('Ya tienes toda la energía. La recarga sigue disponible.');
+      } else {
+        this.say('Arcón agotado · Puesto seguro');
       }
       return;
     }
