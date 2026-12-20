@@ -135,3 +135,7 @@ desemboca en el ascenso lateral.
   conservación de saldo y energía, reinicio y límites de playa nevada.
 - `test-island-return-voyage.mjs`: recorrido pilotable con vela/remo,
   corrientes, arrecifes, remolinos, monstruos, hielo y refugio.
+
+## Tótem de la Memoria
+
+El tótem oculto de la playa es un punto de retorno global: se activa con Acción/Espacio y se ilumina. Al despertar junto a él se puede volver al naufragio y recoger el machete durante la nueva tentativa, o volver a la balsa si ya se obtuvo el fragmento insular. Los refugios y pequeñas referencias de la laguna y la cascada no sustituyen a este tótem.

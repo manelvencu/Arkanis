@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="104" height="154" viewBox="0 0 104 154">
+ <defs>
+  <linearGradient id="stone" x2="95%" y2="100%"><stop stop-color="#aaae73"/><stop offset=".37" stop-color="#7e8050"/><stop offset=".74" stop-color="#636849"/><stop offset="1" stop-color="#3d4634"/></linearGradient>
+  <linearGradient id="rim" x2="85%" y2="85%"><stop stop-color="#ebd397"/><stop offset=".6" stop-color="#996832"/><stop offset="1" stop-color="#523722"/></linearGradient>
+  <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".26" numOctaves="3" seed="41"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="linear" slope=".28"/></feComponentTransfer><feBlend in2="SourceGraphic" mode="multiply"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+ </defs>
+ <ellipse cx="53" cy="142" rx="49" ry="10" fill="#25291a" opacity=".42"/>
+ <g stroke="#3b3927" stroke-width="2.2" stroke-linejoin="round" filter="url(#grain)">
+  <path d="M7 132 18 123 75 119 93 126 100 136 89 146 37 151 10 143Z" fill="#6c7050"/>
+  <path d="M8 131 22 125 71 121 91 127 95 134 76 139 33 143 12 140Z" fill="#9ba170"/>
+  <path d="m23 127 5-18 1-59-5-7 3-14 15-15 9-7 18 4 14 14 6 13-7 11 1 57 8 18-21 12-29 1Z" fill="url(#stone)"/>
+  <path d="m68 12 15 13 6 13-7 12 1 56 8 18-13 9-4-16-2-70 5-10-6-12-10-13Z" fill="#4a5137"/>
+  <path d="m30 30 14-13 10-5 10 4 12 14-4 9-12-9-18 4-9 10Z" fill="#abac73"/>
+  <path d="m30 50 14-10 15-3 15 12-2 53-13 15-16 0-13-12Z" fill="#545e42" opacity=".55"/>
+  <path d="M31 84l11 6-7 16 11 6m22-71-9 12 9 2m-21 69 14-4 8 5m-38-68 5 5m36 17 10 8M23 127l11 6-5 7m54-11-8 9" fill="none" stroke="#424a32"/>
+ </g>
+ <path d="M29 32q8-11 20-16m-17 42 1 20m34 40-12 8-20 1m-15 15 25 4 37-6" fill="none" stroke="#dcd1a0" stroke-width="2" opacity=".55"/>
+ <g fill="#586b37" opacity=".9"><path d="m11 135 6-6 7 3 6-2 13 5-11 4-12-2-8 4Zm62-4 9-3 7 1 7 7-10 4-5-5-5 4-10-3Z"/><path d="m32 20 9-7 10-3 8 2-1 5-9-1-3 5-6-1-5 5Z"/><path d="m77 91 5 4-1 13 6 8-10 2-4-15Z"/></g>
+ <path d="M55 44 69 60 63 81 53 89 42 79 37 62Z" fill="#423c27" stroke="#393422" stroke-width="3"/>
+ <path d="M55 45 68 60 62 80 53 87 43 78 39 62Z" fill="#3c5446" stroke="url(#rim)" stroke-width="2.5"/>
+ <path d="m54 51 9 12-6 8-3 10-4-10-6-7Z" fill="#599687" stroke="#9bb9a3" stroke-width="1.25"/>
+ <circle cx="54" cy="64" r="3" fill="#a5c4aa"/>
+ <path d="m48 97 6 4 7-4m-12 10 5 3 5-3" fill="none" stroke="#aa995e" stroke-width="2.3" stroke-linecap="round"/>
+</svg>

@@ -2,7 +2,8 @@ import * as Phaser from 'phaser';
 import { getCharacterAssets, getCharacterDisplayScale } from '../characterAssets';
 import { characters, type CharacterId } from '../gameData';
 import { claimCoins, hasCoinClaim } from '../coinWallet';
-import { isLostIslandShore, LOST_ISLAND_HEIGHT, LOST_ISLAND_LANDING, LOST_ISLAND_WIDTH } from '../lostIslandShore';
+import { isLostIslandShore, LOST_ISLAND_HEIGHT, LOST_ISLAND_LANDING, LOST_ISLAND_WIDTH,
+  ISLAND_SAVE_TOTEM, ISLAND_SAVE_RESTART, ISLAND_SAVE_REACH, isIslandSaveTotemFootprint } from '../lostIslandShore';
 import {
   createIslandProgress, islandDistance, islandPoint, isDryIslandLand, isIslandWalkable, steadyStepCenter,
   tideStepState, ISLAND_WIDTH, ISLAND_HEIGHT, ISLAND_TRAIL, JUNGLE_VINES, SECRET_VINES, SECRET_CACHE,
@@ -16,6 +17,9 @@ import { FALLS_START,FALLS_LOOKOUT,FALLS_REFUGE,FALLS_PRISM,FALLS_SHORTCUT,FALLS
 import { createPlayableUi, preloadPlayableUiAssets, type PlayableUiController } from '../playableSceneUi';
 import { getVillageProgress, setVillageEnergy } from '../villageProgress';
 
+import { activateSaveTotem, getActiveSaveTotem } from '../adventureSaveTotem';
+
+const SAVE_TOTEM_ART='lost-island-totem-save';
 const SHORE_ART='lost-island-shore-art';
 const INTERIOR_ART='lost-island-interior-art';
 const FALLS_ART='lost-island-waterfall-art';
@@ -32,7 +36,7 @@ const SWING_TIME=330, STRIKE_TIME=104, SWING_RECOVERY=420;
 const attackPose=(facing:Facing,i:number)=>'attack-'+(facing==='side'?'right':facing)+'-'+i;
 const thicketAsset=(i:number)=>('thicket-'+i) as Asset;
 type Phase='idle'|'warn'|'bite'|'rest';
-type IslandData = { characterId?: CharacterId; stage?: IslandStage; returnFromTemple?: boolean; returnFromTrail?: boolean; fromFalls?:'entry'|'shortcut' };
+type IslandData = { characterId?: CharacterId; stage?: IslandStage; resumeAtSaveTotem?:boolean; returnFromTemple?: boolean; returnFromTrail?: boolean; fromFalls?:'entry'|'shortcut' };
 type Plant = { image: Phaser.GameObjects.Image; ring: Phaser.GameObjects.Graphics; center: IslandPoint; start: number; phase: Phase };
 const allProgress = new WeakMap<object,IslandAdventureProgress>();
 
@@ -41,6 +45,8 @@ export class LostIslandScene extends Phaser.Scene {
   private characterId:CharacterId='tiana';
   private stage:IslandStage='shore';
   private returnFromTemple=false;
+  private resumeAtSaveTotem=false;
+  private totemLight?:Phaser.GameObjects.Container;
   private returnFromTrail=false;
   private fromFalls?:'entry'|'shortcut';
   private progress!:IslandAdventureProgress;
@@ -89,10 +95,11 @@ export class LostIslandScene extends Phaser.Scene {
   constructor(){super('LostIslandScene');}
   init(data:IslandData={}):void{
     this.characterId=data.characterId??'tiana';
-    this.returnFromTemple=!!data.returnFromTemple;
+    this.resumeAtSaveTotem=data.resumeAtSaveTotem===true;this.totemLight=undefined;
+    this.returnFromTemple=!this.resumeAtSaveTotem&&!!data.returnFromTemple;
     this.returnFromTrail=!!data.returnFromTrail;
     this.fromFalls=data.fromFalls;
-    this.stage=this.returnFromTemple?'interior':data.stage??'shore';
+    this.stage=this.resumeAtSaveTotem?'shore':this.returnFromTemple?'interior':data.stage??'shore';
     this.facing='up';this.movingAway=false;this.timeMs=0;this.nextHit=0;this.tideRecovery=0;this.toastUntil=0;
     this.attackDirection={x:0,y:-1};this.nextSwing=0;this.pantherStunnedUntil=0;
     this.vines=undefined;this.secretVines=undefined;this.secretCache=undefined;this.tool=undefined;this.toolGlint=undefined;
@@ -106,6 +113,8 @@ export class LostIslandScene extends Phaser.Scene {
   }
   preload():void {
     preloadPlayableUiAssets(this);
+    if(this.stage==='shore'&&!this.textures.exists(SAVE_TOTEM_ART))
+      this.load.svg(SAVE_TOTEM_ART,'./assets/world/lost-island/save-totem.svg');
     if(!this.textures.exists(SHORE_ART))this.load.image(SHORE_ART,'./assets/world/lost-island-shore.webp');
     if(!this.textures.exists(INTERIOR_ART))this.load.image(INTERIOR_ART,'./assets/world/lost-island/interior.webp');
     if(this.stage==='falls'&&!this.textures.exists(FALLS_ART))this.load.image(FALLS_ART,'./assets/world/lost-island/cascada.webp');
@@ -124,7 +133,7 @@ export class LostIslandScene extends Phaser.Scene {
     const shore=this.stage==='shore';
     const falls=this.stage==='falls';
     const width=shore?LOST_ISLAND_WIDTH:ISLAND_WIDTH,height=shore?LOST_ISLAND_HEIGHT:ISLAND_HEIGHT;
-    const start=shore?(this.returnFromTrail?SHORE_AFTER_TRAIL:LOST_ISLAND_LANDING):falls?FALLS_START:
+    const start=shore?(this.resumeAtSaveTotem?ISLAND_SAVE_RESTART:this.returnFromTrail?SHORE_AFTER_TRAIL:LOST_ISLAND_LANDING):falls?FALLS_START:
       this.returnFromTemple?ISLAND_TEMPLE:
       this.fromFalls==='entry'?EAST_ISLAND_GATE:
       this.fromFalls==='shortcut'?islandPoint(ISLAND_TEMPLE.x,ISLAND_TEMPLE.y+35):
@@ -160,7 +169,8 @@ export class LostIslandScene extends Phaser.Scene {
     if(this.returnFromTemple&&getVillageProgress().islandFragmentObtained) {
       this.progress.checkpoint='village';
       this.say('El sendero de la guardiana lleva de vuelta a la balsa.');
-    } else if(shore&&!this.returnFromTrail) this.say('Playa del Naufragio · Busca entre los restos',2600);
+    } else if(this.resumeAtSaveTotem)this.say('Has vuelto al Tótem de la Memoria.');
+    else if(shore&&!this.returnFromTrail) this.say('Playa del Naufragio · Busca entre los restos',2600);
     else if(falls)this.say('Sigue el camino hasta la galería detrás de la cascada.',3500);
     else if(this.fromFalls==='shortcut')this.say('El prisma ilumina el sello del Templo de la Luz.',3200);
   }
@@ -212,7 +222,29 @@ export class LostIslandScene extends Phaser.Scene {
       this.tweens.add({targets:glint,alpha:.15,scale:.4,yoyo:true,repeat:-1,duration:740});
     }
     if(!this.progress.trailOpen)this.vines=this.prop('vines',islandPoint(SHORE_ARCH.x,SHORE_ARCH.y-6),91,.88);
-    if(!this.returnFromTrail)this.createMist();
+    if(!this.returnFromTrail&&!this.resumeAtSaveTotem)this.createMist();
+    this.createSaveTotem();
+  }
+  private createSaveTotem():void{
+    const {x,y}=ISLAND_SAVE_TOTEM;
+    const stone=this.add.image(x,y,SAVE_TOTEM_ART).setOrigin(.5,.94).setDepth(this.depth(y))
+      .setDisplaySize(60,89);
+    const crystalY=y-46;
+    const aura=this.add.ellipse(x+1,crystalY,32,28,0x71ffd1,.15);
+    const lens=this.add.polygon(x+1,crystalY,[0,-8,5,-2,0,9,-5,-2],0x62e7bc,.85)
+      .setStrokeStyle(1,0xc0ffe8,.9);
+    this.totemLight=this.add.container(0,0,[aura,lens]).setDepth(stone.depth+.04)
+      .setVisible(getActiveSaveTotem()==='island');
+    this.tweens.add({targets:aura,alpha:.06,duration:820,yoyo:true,repeat:-1});
+  }
+  private saveAtTotem():void{
+    if(getActiveSaveTotem()==='island'){
+      this.say('Este tótem ya guarda tu punto de retorno.');
+      return;
+    }
+    activateSaveTotem('island');
+    this.totemLight?.setVisible(true);
+    this.say('Tótem de la Memoria activado · Volverás aquí si caes.');
   }
   private createInterior():void{
     if(!this.progress.secretOpen)this.secretVines=this.prop('vines',SECRET_VINES,62,.89);
@@ -251,6 +283,9 @@ export class LostIslandScene extends Phaser.Scene {
     const done=getVillageProgress().islandFragmentObtained;
     const prompt=(s:string,act:()=>void)=>({title:'ESPACIO / ACCIÓN · '+s,act});
     if(this.stage==='shore'){
+      if(near(ISLAND_SAVE_TOTEM,ISLAND_SAVE_REACH))return prompt(
+        getActiveSaveTotem()==='island'?'Tótem de la Memoria · Activo':'Activar el Tótem de la Memoria',
+        ()=>this.saveAtTotem());
       if(done&&near(SHORE_BOARD,105))return prompt('Embarcar hacia el sudeste',()=>this.leave('IslandReturnVoyageScene'));
       if(near(SHORE_TOOL,95)&&!this.progress.tool)return prompt('Recoger el machete',()=>{
         this.progress.tool=true;this.tool?.destroy();this.tool=undefined;
@@ -330,7 +365,7 @@ export class LostIslandScene extends Phaser.Scene {
   }
   private tryWalk(x:number,y:number,dx:number,dy:number):boolean{
     if(this.stage==='shore'){
-      if(!isLostIslandShore(x,y))return false;
+      if(!isLostIslandShore(x,y)||isIslandSaveTotemFootprint(x,y))return false;
       if(!this.progress.trailOpen&&Math.abs(x-SHORE_ARCH.x)<44&&y<SHORE_ARCH.y-4&&y>SHORE_ARCH.y-68)return false;
       return Math.hypot((x-SHORE_WRECK.x)/40,(y-SHORE_WRECK.y)/19)>1;
     }

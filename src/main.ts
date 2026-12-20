@@ -15,6 +15,7 @@ import { GameOverScene } from './scenes/GameOverScene';
 import { WorldMapScene } from './scenes/WorldMapScene';
 import { AldeaScene } from './scenes/AldeaScene';
 import { FireWorkshopScene } from './scenes/FireWorkshopScene';
+import { FireSaveCabinScene } from './scenes/FireSaveCabinScene';
 import { FireLandsScene } from './scenes/FireLandsScene';
 import { FireVolcanoScene } from './scenes/FireVolcanoScene';
 import { FireJewelRevealScene } from './scenes/FireJewelRevealScene';
@@ -103,6 +104,7 @@ const config: Phaser.Types.Core.GameConfig = {
     AldeaScene,
     FireLandsScene,
     FireWorkshopScene,
+    FireSaveCabinScene,
     FireVolcanoScene,
     FireJewelRevealScene,
     JewelInventoryScene,

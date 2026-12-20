@@ -8,6 +8,7 @@ import {
   findFireTilePlacement, placeFireTile, damagingFireFissure, isFireLavaCrack,
   type FireAdventureProgress, type FireFrostTile, type FireCache
 } from '../fireLandsAdventure';
+import { FIRE_SAVE_CABIN_EXIT, isFireSaveCabinDoorApproach } from '../fireSaveCabin';
 import { WORKSHOP_DOOR, isWorkshopDoorApproach } from '../fireWorkshop';
 import { FIRE_LAVA_MASK } from '../fireLandsLavaMask';
 import { getVillageProgress, setVillageEnergy } from '../villageProgress';
@@ -21,6 +22,7 @@ import { createPlayableUi, preloadPlayableUiAssets, type PlayableUiController } 
 interface FireLandsSceneData {
   characterId?: CharacterId;
   returnFromVolcano?: boolean;
+  returnFromSaveCabin?: boolean;
 }
 
 type Facing = 'down' | 'up' | 'side';
@@ -67,6 +69,7 @@ type ActionTarget =
   | { kind: 'cache'; cache: FireCache }
   | { kind: 'forge' }
   | { kind: 'workshop' }
+  | { kind: 'save-cabin' }
   | { kind: 'volcano' }
   | { kind: 'portal' };
 
@@ -91,6 +94,7 @@ export class FireLandsScene extends Phaser.Scene {
   private aim = { x: 1, y: 0 };
   private transitioning = false;
   private returning = false;
+  private returningFromSaveCabin = false;
   private adventure!: FireAdventureProgress;
   private status = '';
   private hint!: Phaser.GameObjects.Text;
@@ -124,6 +128,7 @@ export class FireLandsScene extends Phaser.Scene {
     this.aim = { x: 1, y: 0 };
     this.transitioning = false;
     this.returning = data.returnFromVolcano ?? false;
+    this.returningFromSaveCabin = data.returnFromSaveCabin ?? false;
     this.status = '';
     this.notice = '';
     this.noticeUntil = 0;
@@ -420,6 +425,7 @@ export class FireLandsScene extends Phaser.Scene {
     if (Math.hypot(point.x - FIRE_PULSE_FORGE.x, point.y - FIRE_PULSE_FORGE.y) <= FIRE_PULSE_FORGE.reach) {
       return { kind: 'forge' };
     }
+    if (isFireSaveCabinDoorApproach(point.x, point.y)) return { kind: 'save-cabin' };
     if (isWorkshopDoorApproach(point.x, point.y)) return { kind: 'workshop' };
     // Pressing Action directly beside an exhausted chest must not spend a
     // frost tile on a crack just outside the chest's own safe rock.
@@ -590,6 +596,8 @@ export class FireLandsScene extends Phaser.Scene {
     } else if (target?.kind === 'forge') {
       hint = this.adventure.forgePulseOwned ? 'Fragua del poblado · Pulso de Fragua aprendido'
         : 'Fragua del poblado · Espacio / ✦: aprender Pulso de Fragua (20 monedas)';
+    } else if (target?.kind === 'save-cabin') {
+      hint = 'Cabaña de basalto  ·  Espacio / ✦: entrar';
     } else if (target?.kind === 'workshop') {
       hint = 'Herrería de la cantera  ·  Espacio / ✦: entrar';
     } else if (target?.kind === 'volcano') {
@@ -699,8 +707,12 @@ export class FireLandsScene extends Phaser.Scene {
       this.say('Paso protegido. Pisa la loseta; el resto de la lava todavía quema.', 1700);
       return;
     }
+    if (target?.kind === 'save-cabin') {
+      this.enterInterior('FireSaveCabinScene');
+      return;
+    }
     if (target?.kind === 'workshop') {
-      this.enterWorkshop();
+      this.enterInterior('FireWorkshopScene');
       return;
     }
     if (target?.kind === 'volcano') {
@@ -750,7 +762,7 @@ export class FireLandsScene extends Phaser.Scene {
     });
   }
 
-  private enterWorkshop(): void {
+  private enterInterior(key: 'FireWorkshopScene' | 'FireSaveCabinScene'): void {
     this.transitioning = true;
     this.player.stop();
     this.cameras.main.once('camerafadeoutcomplete', () => {
@@ -767,7 +779,7 @@ export class FireLandsScene extends Phaser.Scene {
         this.cameras.main.fadeIn(280, 24, 12, 9);
       });
       this.scene.sleep();
-      this.scene.launch('FireWorkshopScene', { characterId: this.characterId });
+      this.scene.launch(key, { characterId: this.characterId });
     });
     this.cameras.main.fadeOut(220, 24, 12, 9);
   }
@@ -836,8 +848,9 @@ export class FireLandsScene extends Phaser.Scene {
     ]);
     makeAnimation('up', ['up1', 'up', 'up2', 'up']);
 
-    const start = this.returning
-      ? { x: FIRE_VOLCANO_RETURN.x * WORLD_SCALE, y: FIRE_VOLCANO_RETURN.y * WORLD_SCALE - FOOT_OFFSET_Y }
+    const returnPoint = this.returningFromSaveCabin ? FIRE_SAVE_CABIN_EXIT : this.returning ? FIRE_VOLCANO_RETURN : undefined;
+    const start = returnPoint
+      ? { x: returnPoint.x * WORLD_SCALE, y: returnPoint.y * WORLD_SCALE - FOOT_OFFSET_Y }
       : PLAYER_START;
     this.player = this.physics.add.sprite(start.x, start.y, this.playerTexture('side'));
     const size = PLAYER_SIZE * getCharacterDisplayScale(this.characterId);
