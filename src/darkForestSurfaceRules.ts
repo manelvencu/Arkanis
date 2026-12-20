@@ -1,6 +1,6 @@
 /** Shared plain maths for the player's forest controls (no Phaser dependency). */
 export type ForestPosition = { x: number; y: number };
-export const FOREST_TORCH_DURATION_MS = 60_000;
+export const FOREST_TORCH_DURATION_MS = 20_000;
 export const FOREST_MAX_JUMP = 193;
 export const FOREST_BOAR_HEALTH = 3;
 export const forestDistance = (a: ForestPosition, b: ForestPosition): number => Math.hypot(a.x - b.x, a.y - b.y);

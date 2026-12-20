@@ -5,7 +5,7 @@ import {
 import {FOREST_QUICKSAND, FOREST_SWAMP_STONES, FOREST_SWAMP_BANKS, forestGroundAt} from '../src/darkForestCourse.ts';
 
 assert.equal(FOREST_BOAR_HEALTH,3);
-assert.equal(FOREST_TORCH_DURATION_MS,60_000);
+assert.equal(FOREST_TORCH_DURATION_MS,20_000);
 const heroic = {x: 0, y: 0};
 assert.equal(forestBladeReaches(heroic,{x:87,y:4},forestUnit(1,0)),true);
 assert.equal(forestBladeReaches(heroic,{x:-87,y:4},forestUnit(1,0)),false);
@@ -23,4 +23,4 @@ for (const list of [route,[...route].reverse()]) {
   }
 }
 for(const {tree} of FOREST_QUICKSAND)assert.equal(forestGroundAt(tree.x,tree.y),'land');
-console.log('Dark forest surface: bidirectional swamp jumps, reachable anchors, three-hit boars, one-minute torch.');
+console.log('Dark forest surface: bidirectional swamp jumps, reachable anchors, three-hit boars, twenty-second torch.');
