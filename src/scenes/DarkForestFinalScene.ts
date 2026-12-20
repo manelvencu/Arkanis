@@ -46,7 +46,7 @@ export class DarkForestFinalScene extends Phaser.Scene {
   private previewEnd = 0;
   private nextMove = 0;
   private holding?: Direction;
-  private buffered?: {direction:Direction; until:number};
+  private buffered?: {direction:Direction; at:number};
   private directionArmed = false;
   private actionRequested = false;
   private exitRequested = false;
@@ -147,7 +147,7 @@ export class DarkForestFinalScene extends Phaser.Scene {
       return;
     }
     const held = this.readDirection(), physicalInput=this.hasInput();
-    if(this.buffered && (this.buffered.until < this.time.now || (physicalInput&&!held)))
+    if(this.buffered && physicalInput&&!held)
       this.buffered=undefined;
     const direction=held ?? this.buffered?.direction;
     if (!held && !physicalInput) {
@@ -186,11 +186,11 @@ export class DarkForestFinalScene extends Phaser.Scene {
 
   private buffer(direction: Direction) {
     if(this.state.phase==='crossing' && this.directionArmed){
-      if(this.buffered && this.buffered.direction!==direction && this.buffered.until-this.time.now>204){
+      if(this.buffered && this.buffered.direction!==direction && this.time.now-this.buffered.at<20){
         this.buffered=undefined;
         return;
       }
-      this.buffered={direction,until:this.time.now+224};
+      this.buffered={direction,at:this.time.now};
     }
   }
   private readDirection(): Direction | undefined {
