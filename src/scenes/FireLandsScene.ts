@@ -4,7 +4,7 @@ import { characters, type CharacterId } from '../gameData';
 import { getCharacterAssets, getCharacterDisplayScale } from '../characterAssets';
 import {
   FIRE_CACHES, FIRE_VOLCANO_ENTRY, FIRE_VOLCANO_RETURN, FIRE_ONWARD_PORTAL,
-  FIRE_ADVENTURE_REGISTRY_PREFIX, newFireAdventure, collectFireCache,
+  FIRE_ADVENTURE_REGISTRY_PREFIX, newFireAdventure, collectFireCache, hasFireCacheRecovery, useFireCacheRecovery,
   findFireTilePlacement, placeFireTile, damagingFireFissure, isFireLavaCrack,
   type FireAdventureProgress, type FireFrostTile, type FireCache
 } from '../fireLandsAdventure';
@@ -125,6 +125,7 @@ export class FireLandsScene extends Phaser.Scene {
     const registryKey = FIRE_ADVENTURE_REGISTRY_PREFIX + this.characterId;
     const saved = this.registry.get(registryKey) as FireAdventureProgress | undefined;
     this.adventure = saved && Array.isArray(saved.placedTiles) ? saved : newFireAdventure();
+    this.adventure.usedCacheRecoveries ??= [];
     this.registry.set(registryKey, this.adventure);
   }
 
@@ -408,7 +409,7 @@ export class FireLandsScene extends Phaser.Scene {
     const tile = findFireTilePlacement(this.adventure, point.x, point.y, TILE_ACTION_DISTANCE);
     if (tile) consider({ kind: 'tile', tile }, tile, TILE_ACTION_DISTANCE);
     for (const cache of FIRE_CACHES) {
-      if (!this.adventure.opened.includes(cache.id) || cache.rest) {
+      if (!this.adventure.opened.includes(cache.id) || hasFireCacheRecovery(this.adventure, cache)) {
         consider({ kind: 'cache', cache }, cache, CACHE_ACTION_DISTANCE);
       }
     }
@@ -561,7 +562,7 @@ export class FireLandsScene extends Phaser.Scene {
         : 'No te quedan losetas. Busca un arcón en el mapa.';
     } else if (target?.kind === 'cache') {
       hint = this.adventure.opened.includes(target.cache.id)
-        ? 'Puesto seguro  ·  Espacio: descansar'
+        ? 'Puesto seguro  ·  Espacio / ✦: recuperar energía (1 vez)'
         : `${target.cache.name}  ·  Espacio: abrir`;
     } else if (target?.kind === 'workshop') {
       hint = 'Herrería de la cantera  ·  Espacio / ✦: entrar';
@@ -571,6 +572,9 @@ export class FireLandsScene extends Phaser.Scene {
       hint = getVillageProgress().fireFragmentObtained
         ? 'Portal al Desierto  ·  Espacio: cruzar'
         : 'El portal necesita el fragmento de las Tierras del Fuego.';
+    } else if (FIRE_CACHES.some(cache => this.adventure.usedCacheRecoveries.includes(cache.id) &&
+      Math.hypot(cache.x - this.playerFeet().x, cache.y - this.playerFeet().y) <= CACHE_ACTION_DISTANCE)) {
+      hint = 'Arcón agotado · Puesto seguro';
     } else if (getVillageProgress().fireFragmentObtained) {
       hint = 'Con el fragmento, busca el portal del noreste.';
     }
@@ -632,12 +636,14 @@ export class FireLandsScene extends Phaser.Scene {
         this.cacheSprites.get(target.cache.id)?.setTexture(CACHE_OPEN_ART)
           .setDisplaySize(CACHE_WIDTH * WORLD_SCALE, CACHE_OPEN_HEIGHT * WORLD_SCALE);
         this.animateCacheLoot(target.cache);
+        if (target.cache.rest) this.setEnergy(100);
         this.say(`+${target.cache.units} losetas de escarcha${target.cache.rest ? ' · Puesto seguro' : ''}`);
+      } else if (useFireCacheRecovery(this.adventure, target.cache, getVillageProgress().energy)) {
+        this.setEnergy(100);
+        this.say('Energía recuperada · Has usado la última recarga del arcón');
       } else {
-        this.adventure.checkpoint = target.cache.id;
-        this.say('Energía recuperada · Puesto seguro');
+        this.say('Ya tienes toda la energía. La recarga sigue disponible.');
       }
-      if (target.cache.rest) this.setEnergy(100);
       return;
     }
     if (target?.kind === 'tile') {

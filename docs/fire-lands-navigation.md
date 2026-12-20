@@ -41,7 +41,10 @@ el volcán y el portal.
   fraguas, vasijas, barriles, árboles y rocas tienen huella de paso separada.
 - Cinco arcones: poblado (3), cantera (3), atalaya (3), encrucijada (2)
   y portal (2). Los cuatro primeros restablecen energía y registran el
-  punto de recuperación; el del portal solo aporta dos unidades de reserva.
+  punto de recuperación al abrirlos. Después de la apertura, cada uno concede
+  una sola recarga adicional, sin gastar ese uso si ya se tiene toda la
+  energía. El puesto sigue siendo seguro aun con la recarga agotada.
+  El arcón del portal solo aporta dos unidades de reserva.
   Los 13 recursos exteriores se conceden una sola vez y cada loseta se anima hacia
   el contador del HUD al recogerla. El taller añade dos losetas opcionales
   al resolver su reto de tres placas (15 unidades máximas en total).
