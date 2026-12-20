@@ -8,6 +8,13 @@ export const DESERT_GRID_COLUMNS = 90;
 export const DESERT_GRID_ROWS = 22;
 export const DESERT_FOOT_OFFSET_Y = 20;
 
+// Extra visible scorpions on the approach to the labyrinth. Keep their legs
+// in the wide route and leave a second lane wherever terrain allows.
+export const DESERT_ROUTE_SCORPION_PATROLS = [
+  { points: [{ column: 34, row: 13 }, { column: 37, row: 13 }], route: true },
+  { points: [{ column: 62, row: 15 }, { column: 66, row: 15 }], route: true }
+] as const;
+
 function buildHorizontalRanges(ranges: Array<{ c1: number; c2: number; f: number }>): ReadonlySet<string> {
   const cells = new Set<string>();
 

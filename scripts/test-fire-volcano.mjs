@@ -45,9 +45,9 @@ assert(pushed.gateOpen, 'pressing the plate unlocks the gate');
 
 const fall = { ...createVolcanoState(), x: 550, feet: 432, grounded: false, coyote: 0 };
 tick(fall, 30);
-assert.equal(fall.respawnCount, 1);
-assert.equal(fall.x, VOLCANO_CHECKPOINTS[0].x);
-assert.equal(fall.hearts, 3);
+assert(fall.defeated);
+assert.equal(fall.x, 550);
+assert.equal(fall.hearts, 0);
 
 const hitVent = VOLCANO_VENTS[0];
 const hit = {
@@ -56,9 +56,9 @@ const hit = {
 };
 tick(hit, 1);
 assert.equal(hit.hitCount, 1);
-assert.equal(hit.respawnCount, 1);
-assert.equal(hit.x, VOLCANO_CHECKPOINTS[1].x);
-assert.equal(hit.hearts, 3);
+assert(hit.defeated);
+assert.equal(hit.x, hitVent.x);
+assert.equal(hit.hearts, 0);
 
 const lift=VOLCANO_LIFTS[0];
 assert(VOLCANO_WIDTH>=7400&&VOLCANO_SECTIONS.length===6);
@@ -78,14 +78,14 @@ tick(barrier,150,1);
 assert(barrier.coverXs[0]>shield.x+145&&barrier.hitCount===0,'player can advance behind the movable shield');
 const returned={...createVolcanoState(),x:6524,feet:480,vx:0,vy:130,checkpoint:5,gateOpen:true,coverXs:[shield.max]};
 tick(returned,12);
-assert(returned.respawnCount===1&&returned.gateOpen&&returned.x===VOLCANO_CHECKPOINTS[5].x);
-assert.equal(returned.coverXs[0],shield.x,'shield is restored on retry without relocking the forge');
+assert(returned.defeated && returned.gateOpen && returned.x===6524);
+assert.equal(returned.coverXs[0],shield.max,'fatal lava does not reset or resume the course');
 
 const course = createVolcanoState();
 const jumpStarts = [246, 475, 692, 994, 1254, 1472, 1935, 2172, 2422, 2636, 2900, 3167, 3377];
 function until(s, condition, advance, max = 800){
   for(let i=0;i<max&&!condition(s);i++)advance(s);
-  assert(condition(s),`missed target x=${s.x.toFixed(1)} y=${s.feet.toFixed(1)} ground=${s.grounded} t=${s.clock.toFixed(2)} cp=${s.checkpoint} hits=${s.hitCount} falls=${s.respawnCount}`);
+  assert(condition(s),`missed target x=${s.x.toFixed(1)} y=${s.feet.toFixed(1)} ground=${s.grounded} t=${s.clock.toFixed(2)} cp=${s.checkpoint} hits=${s.hitCount} falls=${s.defeated}`);
 }
 const go=(s,x)=>until(s,state=>state.x>=x,state=>tick(state,1,1));
 const waitFor=(s,condition)=>until(s,condition,state=>tick(state,1));
@@ -119,6 +119,6 @@ for(const takeoff of [6703,7019]){go(course,takeoff);leap(course);}
 until(course,s=>s.completed,s=>tick(s,1,1));
 assert(course.completed, 'legitimate route must reach the fragment');
 assert.equal(course.checkpoint,VOLCANO_CHECKPOINTS.length-1);
-assert.equal(course.respawnCount,0);
+assert.equal(course.defeated,false);
 assert(course.gateOpen&&course.hearts>0);
-console.log(`Volcano: original challenge, new islands, unannounced vents, rising lift, fire lanes and movable basalt shield traversed (${course.clock.toFixed(1)} s; ${course.hitCount} hits, ${course.respawnCount} falls).`);
+console.log(`Volcano: original challenge, new islands, unannounced vents, rising lift, fire lanes and movable basalt shield traversed (${course.clock.toFixed(1)} s; ${course.hitCount} hits, defeated: ${course.defeated}).`);

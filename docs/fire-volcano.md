@@ -12,7 +12,7 @@ salida de vuelta vuelve al punto de entrada, sin borrar el progreso exterior.
 1. **El puente quebrado.** Un tótem ya encendido marca el punto de partida. Un
    obstáculo bajo precede al primer foso. Aparecen bolas de lava ascendentes
    y descendentes, sin indicadores ni avisos previos.
-2. **La forja dormida.** El siguiente tótem de lava guarda el avance y restaura la
+2. **La forja dormida.** El siguiente tótem de lava marca el avance y restaura la
    protección. Empuja el bloque de basalto hasta la placa para abrir la reja;
    después, salta por encima del bloque y sigue. La reja permanece abierta
    aunque recibas un golpe.
@@ -39,8 +39,8 @@ el fragmento.
 - Los surtidores no tienen marcas y no hay carteles que desvelen el reto.
   Al pasar junto a un nuevo tótem, el símbolo de lava se enciende y se restaura
   la protección. Cada impacto gasta un corazón; si se agotan, o si caes a la
-  lava, vuelves al último tótem encendido. Los corazones no modifican las
-  monedas ni la energía de las Tierras del Fuego.
+  lava, aparece Game Over. Los tótems restauran la protección estando vivo
+  pero no son puntos de reaparición. Los golpes no gastan monedas.
 - **Esc** o «Volver al exterior» deja el volcán. Si vuelves a entrar, se
   reinicia su recorrido, pero el fragmento se conserva si ya lo recogiste.
 

@@ -3,7 +3,7 @@ import * as Phaser from 'phaser';
 import { getCharacterAssets, getCharacterDisplayScale } from '../characterAssets';
 import { characters, type CharacterId } from '../gameData';
 import { createPlayableUi, preloadPlayableUiAssets } from '../playableSceneUi';
-import { createFishingState, fishIsPulling, FROZEN_FISH_TARGET, updateFishing, type FishingState } from '../frozenFishing';
+import { createFishingState, fishIsPulling, fishingDifficulty, FROZEN_FISH_TARGET, updateFishing, type FishingState } from '../frozenFishing';
 import { getVillageProgress } from '../villageProgress';
 
 const FONT = 'IM Fell English, Georgia, serif';
@@ -12,6 +12,28 @@ const PAINTED_ICE_ROOM = 'frozen-fishing-painted-igloo';
 const savedCatch = new WeakMap<object, number>();
 const CX = 1120, CY = 649;
 const TAU = Math.PI * 2;
+const GOLD = 0xc8923a;
+const GOLD_HIGHLIGHT = 0xffe6a8;
+const INK = 0x10192a;
+const PARCHMENT = '#ffebc1';
+const SILVER_BLUE = '#d7e9f4';
+
+function filigree(g:Phaser.GameObjects.Graphics,x:number,y:number,w:number,h:number):void{
+  g.fillStyle(0x04070e,.70).fillRoundedRect(x+5,y+7,w,h,17);
+  g.fillStyle(INK,.96).fillRoundedRect(x,y,w,h,17);
+  g.lineStyle(3,GOLD,.95).strokeRoundedRect(x,y,w,h,17);
+  g.lineStyle(1,GOLD_HIGHLIGHT,.55).strokeRoundedRect(x+5,y+5,w-10,h-10,13);
+  for(const xx of [x+17,x+w-17]){
+    for(const yy of [y+13,y+h-13]){
+      const diamond=(a:number,b:number,c:number)=>{
+        g.fillStyle(c).fillTriangle(xx-a,yy,xx,yy-b,xx+a,yy);
+        g.fillTriangle(xx-a,yy,xx,yy+b,xx+a,yy);
+      };
+      diamond(11,8,GOLD);diamond(7,5,0x1d507d);diamond(3,2,0x9fe5ff);
+    }
+  }
+}
+
 
 function drawIceRoom(scene: Phaser.Scene): void {
   if (scene.textures.exists(ICE_ROOM)) return;
@@ -121,6 +143,9 @@ export class FrozenFishingScene extends Phaser.Scene {
   private fish!:FishingState;
   private art!:Phaser.GameObjects.Graphics;
   private tray!:Phaser.GameObjects.Graphics;
+  private gauges!:Phaser.GameObjects.Graphics;
+  private gaugeLabels:Phaser.GameObjects.Text[]=[];
+  private gaugeValues:Phaser.GameObjects.Text[]=[];
   private tally!:Phaser.GameObjects.Text;
   private banner!:Phaser.GameObjects.Text;
   private hint!:Phaser.GameObjects.Text;
@@ -164,19 +189,29 @@ export class FrozenFishingScene extends Phaser.Scene {
     const size = 178 * getCharacterDisplayScale(this.characterId);
     this.player=this.add.sprite(417,704,'fishing-skin-'+this.characterId)
       .setOrigin(.5,.94).setDisplaySize(size,size);
-    this.add.rectangle(960,131,735,52,0x102943,.92).setStrokeStyle(2,0x8bcbd9,.65);
-    this.label(960,131,'Pesca los cinco peces del hielo para abrir el relicario',26,'#d3eff5');
-    this.add.rectangle(960,243,700,109,0x102b43,.94).setStrokeStyle(2,0xa0e3e1,.66);
-    this.tally=this.label(960,212,'',24,'#c6fbef');
+    const panels=this.add.graphics();
+    filigree(panels,632,120,656,50);
+    this.label(960,145,'El relicario se abre con cinco peces',27,PARCHMENT);
+    filigree(panels,655,185,610,108);
+    this.tally=this.label(960,211,'',26,PARCHMENT);
     this.tray=this.add.graphics();
-    this.add.rectangle(815,940,1200,135,0x0b253b,.94).setStrokeStyle(2,0x81b2c4,.85);
-    this.banner=this.label(815,916,'',38,'#fff3c6');
-    this.hint=this.label(815,968,'',25,'#d6f1f3');
-    const exit=this.add.rectangle(1651,270,263,66,0x112941,.94).setStrokeStyle(2,0xadcfda,.7).setInteractive({useHandCursor:true});
-    this.label(1651,270,'← Volver a la montaña',27,'#deeff5');
+    filigree(panels,235,882,1170,135);
+    this.banner=this.label(820,925,'',38,PARCHMENT);
+    this.hint=this.label(820,976,'',27,SILVER_BLUE);
+    const exit=this.add.zone(1651,234,290,70).setInteractive({useHandCursor:true});
+    filigree(panels,1506,199,290,70);
+    this.label(1651,234,'‹ Volver a la montaña',27,PARCHMENT);
     exit.on('pointerdown',()=>this.exit());
-    this.actionBg=this.add.rectangle(1608,830,320,109,0x14485d,.98).setStrokeStyle(3,0xb5e7db,.9).setInteractive({useHandCursor:true});
-    this.actionLabel=this.label(1608,830,'',34,'#f2ffff');
+
+    this.gauges=this.add.graphics();
+    this.gaugeLabels=['Sedal recogido','Tensión del sedal','Fuerza del pez'].map((name,i)=>
+      this.label(682+i*245,798,name,24,PARCHMENT));
+    this.gaugeValues=this.gaugeLabels.map((_,i)=>this.label(682+i*245,851,'',22,SILVER_BLUE));
+    this.actionBg=this.add.rectangle(1608,830,320,109,0x243b59,.98).setStrokeStyle(3,GOLD,.95).setInteractive({useHandCursor:true});
+    const actionTrim=this.add.graphics();
+    actionTrim.lineStyle(1,GOLD_HIGHLIGHT,.78).strokeRect(1455,783,306,95);
+    actionTrim.lineBetween(1482,795,1734,795).lineBetween(1482,865,1734,865);
+    this.actionLabel=this.label(1608,830,'',34,PARCHMENT);
     this.reward=addJewelShard(this, 'frozen', 1388,328,166).setVisible(false);
     this.tweens.add({targets:this.reward,y:344,duration:850,ease:'Sine.easeInOut',yoyo:true,repeat:-1});
     this.actionBg.on('pointerdown',(pointer:Phaser.Input.Pointer)=>{
@@ -203,6 +238,7 @@ export class FrozenFishingScene extends Phaser.Scene {
     ui.updateStatus('EL IGLÚ DE LOS CINCO PECES');
     this.cameras.main.fadeIn(410,13,35,52);
     this.refreshCopy();
+    this.drawGauges();
   }
 
   update(time:number,delta:number):void{
@@ -224,6 +260,7 @@ export class FrozenFishingScene extends Phaser.Scene {
       this.tweens.add({targets:this.tally,scale:1.13,duration:170,ease:'Sine.easeOut',yoyo:true});
     }
     this.drawWater(time/1000,held);
+    this.drawGauges();
     this.refreshCopy();
   }
 
@@ -257,17 +294,40 @@ export class FrozenFishingScene extends Phaser.Scene {
       g.fillStyle(0xe8875b).fillEllipse(hookX,hookY-2,16,9);
       if(s.phase==='reeling'){
         drawFish(g,hookX+28,hookY+15+(pulling?Math.sin(t*14)*6:3),1.25,1);
-        this.bar(g,760,774,470,1-s.distance,0x55e6c6);
-        this.bar(g,1254,774,285,s.tension,0xf0aa80);
+
       }
     }
     this.player.setAngle(s.phase==='reeling'&&held?Math.sin(t*9)*1.5:0);
   }
 
-  private bar(g:Phaser.GameObjects.Graphics,x:number,y:number,w:number,fill:number,color:number):void{
-    g.fillStyle(0x10283d,.9).fillRoundedRect(x,y,w,16,7);
-    if(fill>0)g.fillStyle(color,.98).fillRoundedRect(x,y,w*fill,16,7);
-    g.lineStyle(1,0x91bcd0,.65).strokeRoundedRect(x,y,w,16,7);
+  private drawGauges():void{
+    const s=this.fish,show=s.phase==='reeling',g=this.gauges.clear();
+    for(const label of [...this.gaugeLabels,...this.gaugeValues])label.setVisible(show);
+    if(!show)return;
+    const pulling=fishIsPulling(s);
+    // Actual line state and current opposing fish pull are separate signals.
+    const force=pulling?fishingDifficulty(s.catches).tensionRate/fishingDifficulty(FROZEN_FISH_TARGET-1).tensionRate:0;
+    filigree(g,558,775,738,98);
+    const meters=[
+      {value:1-s.distance,color:0x50c5d6,text:Math.round((1-s.distance)*100)+' %'},
+      {value:s.tension,color:s.tension>=.72?0xeb6058:s.tension>=.48?0xeeb35b:0x54b8db,text:s.tension>=.72?'¡Alta!':Math.round(s.tension*100)+' %'},
+      {value:force,color:0xf5a349,text:pulling?'¡Tira! Suelta la caña':'En calma'},
+    ];
+    meters.forEach(({value,color,text},i)=>{
+      const x=578+i*245,w=208,y=818,h=16;
+      g.fillStyle(0x060b14).fillRoundedRect(x,y,w,h,6);
+      if(value>0){
+        const width=w*Phaser.Math.Clamp(value,0,1);
+        g.fillStyle(color).fillRoundedRect(x,y,width,h,Math.min(6,width/2));
+        if(width>8)g.lineStyle(2,0xfffcde,.63).lineBetween(x+4,y+3,x+width-4,y+3);
+      }
+      g.lineStyle(1,GOLD,.9).strokeRoundedRect(x,y,w,h,6);
+      for(const division of [.25,.5,.75])g.lineStyle(1,0x10192a,.55).lineBetween(x+w*division,y+1,x+w*division,y+h-1);
+      const label=this.gaugeValues[i];
+      if(label.text!==text)label.setText(text);
+      const labelColor=(i===2&&pulling)||(i===1&&s.tension>=.72)?'#ffcd79':SILVER_BLUE;
+      if(label.style.color!==labelColor)label.setColor(labelColor);
+    });
   }
 
   private refreshCopy():void{
@@ -277,21 +337,22 @@ export class FrozenFishingScene extends Phaser.Scene {
       this.tally.setText('PECES DEL HIELO  ·  '+s.catches+' / '+FROZEN_FISH_TARGET);
       this.tray.clear();
       for(let i=0;i<FROZEN_FISH_TARGET;i++){
-        const x=760+i*100;
-        this.tray.fillStyle(0x234960).fillCircle(x,263,23);
-        this.tray.lineStyle(1,i<s.catches?0xa9f1dc:0x7294a5,.9).strokeCircle(x,263,23);
-        drawFish(this.tray,x+3,263,.48,1,i<s.catches?1:.26);
+        const x=760+i*100, filled=i<s.catches;
+        this.tray.fillStyle(filled?0x19495f:0x202739).fillCircle(x,255,24);
+        this.tray.lineStyle(filled?2:1,filled?GOLD_HIGHLIGHT:GOLD,filled?.96:.63).strokeCircle(x,255,24);
+        if(filled)this.tray.lineStyle(1,0x30adc4,.85).strokeCircle(x,255,20);
+        drawFish(this.tray,x+3,255,.44,1,filled?1:.23);
       }
     }
     const key=[s.phase,s.notice,pulling,this.isClaimed].join('/');
     if(this.lastPrompt===key)return;
     this.lastPrompt=key;
-    let title='',hint='',action='',color=0x14485d;
+    let title='',hint='',action='',color=0x243b59;
     if(s.phase==='complete'){
       title=this.isClaimed?'¡Fragmento de las Montañas Heladas!':'Los cinco peces han abierto el relicario';
       hint=this.isClaimed?'El portajoyas ya guarda el fragmento. Continúa por el descenso.':'Recoge el fragmento de las Montañas Heladas antes de salir.';
       action=this.isClaimed?'Volver':'Recoger fragmento';
-      color=0x226159;
+      color=0x245647;
     }else if(s.phase==='ready'){
       title=({
         ready:'El lago helado espera',early:'Todavía no había picado',missed:'El pez se ha comido el cebo',
@@ -302,12 +363,12 @@ export class FrozenFishingScene extends Phaser.Scene {
     }else if(s.phase==='waiting'){
       title='Espera a que se hunda el flotador';hint='Suelta el botón y vuelve a pulsar cuando el pez pique.';action='Esperar…';
     }else if(s.phase==='bite'){
-      title='¡Ha picado!';hint='Pulsa ahora para engancharlo.';action='¡Enganchar!';color=0x8a5831;
+      title='¡Ha picado!';hint='Pulsa ahora para engancharlo.';action='¡Enganchar!';color=0x7d3b2b;
     }else{
       title=pulling?'¡Tira el pez! Suelta el botón':'Mantén pulsado para recoger sedal';
       hint=pulling?'Recoger mientras tira aumenta la tensión y puede romper el sedal.':'No lo dejes quieto demasiado tiempo cuando el sedal esté flojo.';
       action=pulling?'Soltar':'Recoger sedal';
-      color=pulling?0x8a5831:0x226159;
+      color=pulling?0x7d3b2b:0x245647;
     }
     this.banner.setText(title);
     this.hint.setText(hint);

@@ -54,7 +54,8 @@ function updateFireGuardian(
   guardian.shadow.setPosition(x * SCALE, y * SCALE).setDepth(y * SCALE - 1);
   guardian.sprite.setPosition(x * SCALE, y * SCALE).setDepth(y * SCALE)
     .setFrame(frame).setFlipX(flipX);
-  if (mode === 'chase') guardian.sprite.setTint(0xffdfcd);
+  if (guardian.state.repelRemaining > 0) guardian.sprite.setTint(0xffaf63);
+  else if (mode === 'chase') guardian.sprite.setTint(0xffdfcd);
   else guardian.sprite.clearTint();
   if (hit) onHit();
 }

@@ -1,5 +1,7 @@
 import * as Phaser from 'phaser';
-import type { CharacterId } from '../gameData';
+import { characters, type CharacterId } from '../gameData';
+import { FIRE_ADVENTURE_REGISTRY_PREFIX } from '../fireLandsAdventure';
+import { getActiveSaveTotem, restartAdventureAtSaveTotem, SAVE_TOTEM_NAMES } from '../adventureSaveTotem';
 
 interface GameOverData {
   characterId: CharacterId;
@@ -80,18 +82,46 @@ export class GameOverScene extends Phaser.Scene {
       ease: 'Sine.easeInOut'
     });
 
-    this.input.keyboard?.once('keydown-SPACE', () => this.restartTraining());
-    this.input.once('pointerdown', () => this.restartTraining());
-    this.time.delayedCall(60_000, () => this.restartTraining());
+    if (this.sourceSceneKey !== 'TrainingScene') {
+      const anchor = getActiveSaveTotem();
+      const caption = anchor
+        ? `Último tótem: ${SAVE_TOTEM_NAMES[anchor]} · Pierdes el botín y los fragmentos posteriores al guardado`
+        : 'No has activado ningún tótem · Volverás al entrenamiento';
+      this.add.text(centerX, height * .88, caption, {
+        fontFamily: 'IM Fell English, Georgia, serif', fontSize: '32px',
+        color: '#ffe6ad', stroke: '#17101b', strokeThickness: 6, align: 'center',
+        wordWrap: { width: width * .8 }
+      }).setOrigin(.5).setScrollFactor(0).setDepth(3003);
+    }
+
+    this.input.keyboard?.once('keydown-SPACE', () => this.restartAdventure());
+    this.input.once('pointerdown', () => this.restartAdventure());
+    this.time.delayedCall(60_000, () => this.restartAdventure());
   }
 
-  private restartTraining(): void {
+  private restartAdventure(): void {
     if (this.restarting) return;
     this.restarting = true;
 
     this.scene.stop(this.sourceSceneKey);
     if (this.sourceSceneKey !== 'TrainingScene') {
       this.scene.stop('TrainingScene');
+      const anchor = restartAdventureAtSaveTotem();
+      for (const { id } of characters) this.registry.remove(FIRE_ADVENTURE_REGISTRY_PREFIX + id);
+      this.registry.set('arkanis.player.energy', 100);
+      this.registry.remove('arkanis.player.desertCarpetPurchased');
+
+      if (anchor === 'fire') {
+        // The cabin loads independently; never wake a pre-defeat exterior.
+        if (this.sourceSceneKey !== 'FireLandsScene') this.scene.stop('FireLandsScene');
+        this.scene.start('FireSaveCabinScene', { characterId: this.characterId, resumed: true });
+        return;
+      }
+      if (anchor === 'island') {
+        this.scene.start('LostIslandScene', { characterId: this.characterId, resumeAtSaveTotem: true });
+        return;
+      }
+      // The Bosque Oscuro destination is reserved until the scene exists.
     }
     this.scene.start('TrainingScene', { characterId: this.characterId });
   }

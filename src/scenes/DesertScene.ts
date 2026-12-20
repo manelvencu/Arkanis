@@ -8,6 +8,7 @@ import {
 } from '../playableSceneUi';
 import { getVillageProgress, setVillageEnergy } from '../villageProgress';
 import {
+  DESERT_ROUTE_SCORPION_PATROLS,
   DESERT_WALKABLE_CELLS,
   isDesertWalkableFootPoint
 } from '../desertWalkableGrid';
@@ -301,7 +302,8 @@ const DESERT_SCORPION_PATROLS = [
     points: [
       { column: 16, row: 17 }
     ]
-  }
+  },
+  ...DESERT_ROUTE_SCORPION_PATROLS
 ] as const;
 
 const SNAKE_SPEED = 72;
@@ -311,6 +313,8 @@ const SNAKE_DAMAGE = 20;
 
 const SCORPION_SPEED = 58;
 const SCORPION_SIZE = 20;
+const SCORPION_ROUTE_SIZE = 26;
+const SCORPION_ROUTE_SPEED = 64;
 const SCORPION_DAMAGE = 20;
 
 const REGISTRY_ENERGY_KEY = 'arkanis.player.energy';
@@ -488,7 +492,9 @@ export class DesertScene extends Phaser.Scene {
     if (this.checkInteriorEntrance()) return;
     this.updateWorldDepths();
     this.updateSnakes();
+    if (this.isGameOver) return;
     this.updateScorpions(time);
+    if (this.isGameOver) return;
 
     const keyboardShot = Phaser.Input.Keyboard.JustDown(this.spaceKey);
     const touchShot = this.ui.consumeShootRequest();
@@ -788,6 +794,7 @@ export class DesertScene extends Phaser.Scene {
 
       if (sameCell && !wasTouching) {
         this.damagePlayer(SNAKE_DAMAGE);
+        if (this.isGameOver) return;
       }
       snake.setData('touchingPlayerCell', sameCell);
 
@@ -820,6 +827,8 @@ export class DesertScene extends Phaser.Scene {
       }));
 
       const moving = points.length > 1;
+      const route = 'route' in patrol;
+      const size = route ? SCORPION_ROUTE_SIZE : SCORPION_SIZE;
       const initialTexture = moving && points[1].y < points[0].y
         ? 'desert-scorpion-up-01'
         : 'desert-scorpion-down-01';
@@ -827,8 +836,9 @@ export class DesertScene extends Phaser.Scene {
       const scorpion = this.physics.add.sprite(startX, startY, initialTexture);
 
       scorpion
-        .setDisplaySize(SCORPION_SIZE, SCORPION_SIZE)
+        .setDisplaySize(size, size)
         .setDepth(startY)
+        .setData('route', route)
         .setData('patrolPoints', points)
         .setData('patrolIndex', moving ? 1 : 0)
         .setData('patrolDirection', 1)
@@ -860,7 +870,9 @@ export class DesertScene extends Phaser.Scene {
     }
 
     direction.normalize();
-    body.setVelocity(direction.x * SCORPION_SPEED, direction.y * SCORPION_SPEED);
+    const route = scorpion.getData('route') === true;
+    const speed = route ? SCORPION_ROUTE_SPEED : SCORPION_SPEED;
+    body.setVelocity(direction.x * speed, direction.y * speed);
 
     if (direction.y < -0.1) {
       scorpion.setTexture('desert-scorpion-up-01');
@@ -869,6 +881,8 @@ export class DesertScene extends Phaser.Scene {
     } else {
       scorpion.setTexture(direction.x < 0 ? 'desert-scorpion-up-01' : 'desert-scorpion-down-01');
     }
+    const size = route ? SCORPION_ROUTE_SIZE : SCORPION_SIZE;
+    scorpion.setDisplaySize(size, size);
   }
 
   private updateScorpions(time: number): void {
@@ -921,11 +935,14 @@ export class DesertScene extends Phaser.Scene {
       const scorpionColumn = Math.floor(scorpion.x / GRID_SIZE) + 1;
       const scorpionGroundY = scorpion.y + SCORPION_SIZE / 2;
       const scorpionRow = Math.floor(scorpionGroundY / GRID_SIZE) + 1;
-      const sameCell = scorpionColumn === playerColumn && scorpionRow === playerRow;
+      const sameCell = scorpion.getData('route') === true
+        ? Phaser.Math.Distance.Between(scorpion.x, scorpionGroundY, playerFootX, playerFootY) <= 16
+        : scorpionColumn === playerColumn && scorpionRow === playerRow;
       const wasTouching = scorpion.getData('touchingPlayerCell') === true;
 
       if (sameCell && !wasTouching) {
         this.damagePlayer(SCORPION_DAMAGE);
+        if (this.isGameOver) return;
       }
       scorpion.setData('touchingPlayerCell', sameCell);
 

@@ -164,7 +164,7 @@ export interface VolcanoState {
   hearts: number;
   invulnerable: number;
   hitCount: number;
-  respawnCount: number;
+  defeated: boolean;
   clock: number;
   completed: boolean;
 }
@@ -173,7 +173,7 @@ export function createVolcanoState(): VolcanoState {
   const start = VOLCANO_CHECKPOINTS[0];
   return { x: start.x, feet: start.y, vx: 0, vy: 0, face: 1, grounded: true,
     coyote: COYOTE, jumpBuffer: 0, crateX: VOLCANO_CRATE.x, coverXs: VOLCANO_COVERS.map(c=>c.x), pushing: false, gateOpen: false,
-    checkpoint: 0, hearts: 3, invulnerable: 0, hitCount: 0, respawnCount: 0,
+    checkpoint: 0, hearts: 3, invulnerable: 0, hitCount: 0, defeated: false,
     clock: 0, completed: false };
 }
 
@@ -183,22 +183,12 @@ const moveToward = (x: number, goal: number, maxDelta: number): number =>
 const overlaps = (a: number, b: number, c: number, d: number): boolean =>
   a < d - 0.001 && b > c + 0.001;
 
-function respawn(state: VolcanoState): void {
-  const point = VOLCANO_CHECKPOINTS[state.checkpoint];
-  state.x = point.x;
-  state.feet = point.y;
+function loseVolcanoRun(state: VolcanoState): void {
+  state.hearts = 0;
+  state.defeated = true;
   state.vx = 0;
   state.vy = 0;
-  state.face = 1;
-  state.grounded = true;
-  state.coyote = COYOTE;
-  state.jumpBuffer = 0;
   state.pushing = false;
-  state.hearts = 3;
-  state.invulnerable = 1.2;
-  state.respawnCount++;
-  if (!state.gateOpen) state.crateX = VOLCANO_CRATE.x;
-  state.coverXs = VOLCANO_COVERS.map(c=>c.x);
 }
 
 function crateSolid(state: VolcanoState): VolcanoSolid {
@@ -294,7 +284,7 @@ function stepVolcano(state: VolcanoState, dt: number, axis: -1 | 0 | 1): void {
   if (state.grounded) state.vy = 0;
 
   if (state.feet > VOLCANO_LAVA_Y + 2) {
-    respawn(state);
+    loseVolcanoRun(state);
     return;
   }
   for (let i = state.checkpoint + 1; i < VOLCANO_CHECKPOINTS.length; i++) {
@@ -324,7 +314,7 @@ function stepVolcano(state: VolcanoState, dt: number, axis: -1 | 0 | 1): void {
       if((nearestX-projectile.x)**2+(nearestY-projectile.y)**2>RADIUS**2)continue;
       state.hitCount++;
       state.hearts--;
-      if(state.hearts<=0)respawn(state);
+      if(state.hearts<=0)loseVolcanoRun(state);
       else {
         state.invulnerable=1.18;
         state.vx=state.x<=projectile.x?-124:124;
@@ -333,7 +323,7 @@ function stepVolcano(state: VolcanoState, dt: number, axis: -1 | 0 | 1): void {
       break;
     }
   }
-  if (state.gateOpen && Math.abs(state.x - VOLCANO_JEWEL.x) <= 27 &&
+  if (!state.defeated && state.gateOpen && Math.abs(state.x - VOLCANO_JEWEL.x) <= 27 &&
       Math.abs(state.feet - VOLCANO_JEWEL.floorY) < 48) state.completed = true;
 }
 
@@ -341,10 +331,10 @@ function stepVolcano(state: VolcanoState, dt: number, axis: -1 | 0 | 1): void {
 export function advanceVolcano(
   state: VolcanoState, seconds: number, axis: -1 | 0 | 1, jumpPressed = false
 ): void {
-  if (state.completed) return;
+  if (state.completed || state.defeated) return;
   if (jumpPressed) state.jumpBuffer = JUMP_BUFFER;
   let remaining = clamp(seconds, 0, 0.08);
-  while (remaining > 0.00001 && !state.completed) {
+  while (remaining > 0.00001 && !state.completed && !state.defeated) {
     const dt = Math.min(remaining, MAX_STEP);
     stepVolcano(state, dt, axis);
     remaining -= dt;

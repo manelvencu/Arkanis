@@ -4,7 +4,7 @@ import { createPlayableUi, preloadPlayableUiAssets, type PlayableUiController } 
 import { createEmeraldRaft, preloadEmeraldRaft } from '../emeraldRaftVisual';
 import { createMagicTouchButton, setMagicTouchState } from '../magicTouchControls';
 import { raisedTouchY } from '../touchControlLayout';
-import { paintVisitedBuoy } from '../voyageMarkers';
+import { paintLitBuoy } from '../voyageMarkers';
 import { getVillageProgress, setVillageEnergy } from '../villageProgress';
 import type { BoatState, SeaEnemy, SeaPoint } from '../emeraldVoyage';
 import { RETURN_WIDTH as W, RETURN_HEIGHT as H, RETURN_START, RETURN_REFUGE, RETURN_LANDING,
@@ -45,7 +45,7 @@ export class IslandReturnVoyageScene extends Phaser.Scene {
   private vortices:Image[]=[];
   private wisps:Image[]=[];
   private buoys:Image[]=[];
-  private buoyFlags:Phaser.GameObjects.Graphics[]=[];
+  private buoyLanterns:Phaser.GameObjects.Graphics[]=[];
   private visitedBuoys=new Set<number>();
   private water!:Phaser.GameObjects.TileSprite;
   private ripples!:Phaser.GameObjects.TileSprite;
@@ -66,7 +66,7 @@ export class IslandReturnVoyageScene extends Phaser.Scene {
   constructor(){super('IslandReturnVoyageScene');}
   init({characterId='tiana'}:{characterId?:CharacterId}={}):void{
     this.characterId=characterId;this.boat=createReturnBoat();this.enemies=createReturnEnemies();
-    this.serpentArt=[];this.iceArt=[];this.vortices=[];this.wisps=[];this.buoys=[];this.buoyFlags=[];
+    this.serpentArt=[];this.iceArt=[];this.vortices=[];this.wisps=[];this.buoys=[];this.buoyLanterns=[];
     this.visitedBuoys.clear();
     this.busy=this.sailPressed=this.enteredRefuge=false;this.elapsed=this.nextPaint=this.hintUntil=0;
     this.timeAtLastHit=-10000;this.map=undefined;
@@ -157,9 +157,9 @@ export class IslandReturnVoyageScene extends Phaser.Scene {
     this.buoys=RETURN_ROUTE.filter((_,i)=>[0,2,4,5,7,9,11].includes(i)).map((p,i)=>{
       const major=i===0||i===3||i===6;
       this.add.ellipse(p.x,p.y+5,major?98:47,major?36:20,major?0xeed398:0xc2ece9,.16).setDepth(8);
-      const flag=this.add.graphics().setDepth(24).setVisible(false);
-      paintVisitedBuoy(flag,0,major?-66:-45,.94);
-      this.buoyFlags.push(flag);
+      const lantern=this.add.graphics().setDepth(24).setVisible(false);
+      paintLitBuoy(lantern,0,major?-42:-27,major?.94:.60);
+      this.buoyLanterns.push(lantern);
       return this.add.image(p.x,p.y,a('buoy')).setOrigin(.5,.81)
         .setDisplaySize(major?57:37,major?78:50).setAlpha(major?1:.85).setDepth(23).setData('baseY',p.y);
     });
@@ -210,7 +210,7 @@ export class IslandReturnVoyageScene extends Phaser.Scene {
       v.y=(v.getData('baseY')??v.y)+Math.sin(t*2.2+i*.9)*3;
       if(v.getData('baseY')===undefined)v.setData('baseY',v.y-Math.sin(t*2.2+i*.9)*3);
       if(returnDistance(this.boat,{x:v.x,y:v.getData('baseY')})<114)this.visitedBuoys.add(i);
-      this.buoyFlags[i].setPosition(v.x+19,v.y).setVisible(this.visitedBuoys.has(i));
+      this.buoyLanterns[i].setPosition(v.x,v.y).setVisible(this.visitedBuoys.has(i));
     });
     if(this.nextPaint>this.elapsed)return;
     this.nextPaint=this.elapsed+77;
@@ -372,12 +372,12 @@ export class IslandReturnVoyageScene extends Phaser.Scene {
     }
     this.buoys.forEach((v,i)=>{
       const p=mp({x:v.x,y:v.getData('baseY')});
-      if(this.visitedBuoys.has(i))paintVisitedBuoy(g,p.x+7,p.y-4,.59);
+      if(this.visitedBuoys.has(i))paintLitBuoy(g,p.x,p.y,.54);
       else g.fillStyle(0xd2c7a6,.85).fillCircle(p.x,p.y,3);
     });
     const player=mp(this.boat);g.fillStyle(0xe4fdff,1).fillCircle(player.x,player.y,6);
     label(player.x,player.y+20,'Tu balsa',19,'#e4fdff');
-    label(960,885,'Bandera turquesa: boya visitada   ·   Círculos: remolinos   ·   Bancos grises: arrecifes',22,'#d7e9e9');
+    label(960,885,'Luz esmeralda: boya alcanzada   ·   Círculos: remolinos   ·   Bancos grises: arrecifes',22,'#d7e9e9');
     label(960,927,'Flechas: navegar   ·   V: vela / remo   ·   Espacio: acción   ·   M: cerrar',21,'#c3d9db');
   }
 }

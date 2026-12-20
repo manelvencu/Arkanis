@@ -65,3 +65,20 @@ for (const station of OBSIDIAN_GUARDIAN_STATIONS) {
   assert.equal(reset.mode, 'patrol');
 }
 console.log('Fire Lands guardians: four independent safe animated patrols, chase and escape verified, no village/volcano sentries.');
+
+// Forge wave: facing matters, rock stops it, and stagger never removes a guard.
+const { repelGuardian } = await import('../src/fireLandsGuardianBehavior.ts');
+const sentry = createGuardianState(OBSIDIAN_GUARDIAN_STATIONS[0]);
+const caster = { x: sentry.x - 7, y: sentry.y };
+assert(!repelGuardian(sentry,caster,{x:-1,y:0},()=>true));
+assert(!repelGuardian(sentry,caster,{x:1,y:0},point=>point.x>caster.x+5));
+assert(repelGuardian(sentry,caster,{x:1,y:0},()=>true));
+for(let i=0;i<20;i++) assert(!stepGuardian(sentry,caster,50,()=>true),'stagger suppresses contact');
+assert(sentry.x > caster.x + 30);
+assert.equal(sentry.station,OBSIDIAN_GUARDIAN_STATIONS[0]);
+const stop = sentry.x + 2;
+assert(repelGuardian(sentry,{x:sentry.x-8,y:sentry.y},{x:1,y:0},point=>point.x<=stop));
+for(let i=0;i<6;i++) stepGuardian(sentry,caster,50,point=>point.x<=stop);
+assert(sentry.x <= stop,'cannot be pushed into the edge or lava');
+for(let i=0;i<120;i++) stepGuardian(sentry,{x:-500,y:-500},50,()=>true);
+assert.equal(sentry.mode,'patrol','sentry resumes its original patrol');

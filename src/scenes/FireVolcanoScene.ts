@@ -5,7 +5,7 @@ import * as Phaser from 'phaser';
 import { createCoinBadge, preloadCoinIcon } from '../coinWalletHud';
 import { getCharacterPlatformAssets, getCharacterDisplayScale } from '../characterAssets';
 import { type CharacterId } from '../gameData';
-import { getVillageProgress } from '../villageProgress';
+import { getVillageProgress, setVillageEnergy } from '../villageProgress';
 import {
   createVolcanoState, advanceVolcano, volcanoVentState, volcanoSection, volcanoLiftSolid, volcanoFireLaneX, VOLCANO_WIDTH, VOLCANO_HEIGHT, VOLCANO_LAVA_Y,
   VOLCANO_FLOORS, VOLCANO_STONES, VOLCANO_CRATE, VOLCANO_GATE, VOLCANO_CHECKPOINTS,
@@ -65,7 +65,6 @@ export class FireVolcanoScene extends Phaser.Scene {
   private heartIcons: Phaser.GameObjects.Text[] = [];
   private trailIcons: Phaser.GameObjects.Arc[] = [];
   private lastHit = 0;
-  private lastRespawn = 0;
   private lastCheckpoint = 0;
   private lastGateOpen = false;
   private pose?: Pose;
@@ -84,7 +83,7 @@ export class FireVolcanoScene extends Phaser.Scene {
     this.touchJump = false;
     this.heartIcons = [];
     this.trailIcons = [];
-    this.lastHit = this.lastRespawn = this.lastCheckpoint = 0;
+    this.lastHit = this.lastCheckpoint = 0;
     this.lastGateOpen = false;
     this.totems = [];
     this.lifts = [];
@@ -221,10 +220,20 @@ export class FireVolcanoScene extends Phaser.Scene {
     advanceVolcano(this.state, delta / 1000, move, jump);
     if (this.owned) this.state.completed = false;
 
-    if (this.state.respawnCount !== this.lastRespawn) {
-      this.lastRespawn = this.state.respawnCount;
-      this.mainCamera.flash(230, 238, 120, 71);
-    } else if (this.state.checkpoint !== this.lastCheckpoint) {
+    if (this.state.defeated) {
+      this.left = true;
+      setVillageEnergy(0);
+      this.registry.set('arkanis.player.energy', 0);
+      this.renderWorld();
+      this.renderHud();
+      this.mainCamera.shake(170, 0.006);
+      this.time.delayedCall(220, () => {
+        this.scene.launch('GameOverScene', { characterId: this.characterId, sourceSceneKey: 'FireVolcanoScene' });
+        this.scene.pause();
+      });
+      return;
+    }
+    if (this.state.checkpoint !== this.lastCheckpoint) {
       this.lastCheckpoint = this.state.checkpoint;
       this.mainCamera.flash(260, 238, 140, 62);
     } else if (this.state.hitCount !== this.lastHit) {
@@ -237,8 +246,7 @@ export class FireVolcanoScene extends Phaser.Scene {
     }
 
     const nextCenter = Phaser.Math.Clamp(this.state.x + 140, 480, VOLCANO_WIDTH - 480);
-    this.cameraX = this.state.respawnCount !== 0 && Math.abs(nextCenter - this.cameraX) > 550
-      ? nextCenter : Phaser.Math.Linear(this.cameraX, nextCenter, Math.min(1, delta * 0.007));
+    this.cameraX = Phaser.Math.Linear(this.cameraX, nextCenter, Math.min(1, delta * 0.007));
     this.mainCamera.centerOn(this.cameraX, VOLCANO_HEIGHT / 2);
     this.background.setX(this.cameraX).setTilePosition(this.cameraX * 0.38, 0);
     this.renderWorld();

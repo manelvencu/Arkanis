@@ -490,7 +490,8 @@ export class FrozenMountainsScene extends Phaser.Scene {
           g.lineStyle(2,0xffdfaa,.83).strokeEllipse(cx,y,w+14,9);
           g.fillStyle(0xf5fbfe,.78).fillCircle(cx,y-r-1,r*.60+progress*4);
         }else{
-          g.fillStyle(0x51758b,.46).fillEllipse(cx,y,w+12,9);
+          const floor=MOUNTAIN_TERRAIN.find(p=>cx>=p.x&&cx<p.x+p.w&&p.y>=y-1&&p.y-y<34);
+          if(floor)g.fillStyle(0x51758b,.46).fillEllipse(cx,floor.y,w+12,9);
           g.fillStyle(0xd0eef4).fillCircle(cx,y-r,r);
           g.fillStyle(0xf4fbfe).fillCircle(cx-r*.22,y-r-r*.18,r*.72);
           for(let j=0;j<4;j++){

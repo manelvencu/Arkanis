@@ -61,9 +61,9 @@ tras recoger el machete junto al naufragio y cortar las lianas. La
 acción contextual indica qué hacer, sin cambiar el significado de
 los controles comunes. La selva tiene plantas que avisan con una
 breve apertura antes de morder y un jaguar que persigue solo en su
-territorio, sin cruzar la laguna ni bloquear la aldea. Los refugios
-permiten recuperarse sin perder herramientas, el progreso del reto,
-monedas ni fragmentos. Los cofres opcionales tienen identificadores únicos en el monedero;
+territorio, sin cruzar la laguna ni bloquear la aldea. Si la energía
+llega a cero se muestra Game Over, no hay resurrección en un refugio.
+Los cofres opcionales tienen identificadores únicos en el monedero;
 al cobrar muestran monedas y la cantidad en el lugar y resaltan el saldo
 en el HUD. No se repiten ni el premio ni su efecto al reabrir el cofre.
 
@@ -96,21 +96,28 @@ El estado de los peligros es local a la travesía.
 
 ## Gran Cascada y prisma solar
 
-Desde el Poblado Olvidado, el sendero del este continúa por un mirador, un
-camino de ribera y dos pasos barridos por el agua. La espuma avisa del
-siguiente golpe de la corriente; si alcanza al héroe, lo devuelve a suelo
-firme. En tres puntos se desprenden rocas; la marca en el suelo avisa
-del impacto. Después del refugio hay una galería detrás de la gran cascada.
+Desde el Poblado Olvidado, el sendero del este continúa por un mirador y un
+camino de ribera. Hay seis puntos de desprendimientos en fases alternas:
+las rocas entran desde encima de la vista, caen y levantan polvo al
+impactar. Solo dañan al aterrizar. No hay círculos ni avisos de impacto
+y se retiraron los tramos de corrientes dañinas. Después del refugio hay
+una galería detrás de la gran cascada.
 El prisma de la galería abre el templo y habilita un atajo al poblado.
 El fragmento sigue en el altar: hay que guiar los dos rayos a sus sellos
 simultáneamente y llevar el dorado al altar. No hay temporizador.
 
 Una ceiba caída explica el límite junto a la plaza, sin cambiar la ruta
 obligatoria de la laguna. El machete también permite defenderse de la
-pantera con Acción, mirando hacia ella. La derrota es opcional, de tres
-golpes y persiste durante la partida.
+pantera con Acción, mirando hacia ella. Cada personaje tiene tres poses
+de ataque para frente, espalda y perfil, y el golpe se resuelve en el
+fotograma central. La derrota opcional requiere tres golpes, tiene cuatro
+poses y persiste durante la partida. Las plantas nuevas bloquean el paso
+hasta que se cortan; su brote aparece a los diez segundos de juego
+insular activo y vuelve a formar una barrera unos instantes después.
+Si el personaje está en la planta al madurar, puede alejarse sin quedar
+atrapado. El mapa pausa la animación y el tiempo de rebrote.
 
-En cada travesía, las boyas visitadas muestran una bandera turquesa y
+En cada travesía, las boyas visitadas encienden un aro de bronce con luz esmeralda y
 se remarcan en su propia carta. No son puntos de control. Serpientes y
 témpanos respetan los obstáculos de roca. Al llegar al sendero de las
 montañas, una escena automática sigue sus curvas hasta el arco, que
@@ -120,10 +127,15 @@ desemboca en el ascenso lateral.
 
 `npm test` incorpora:
 - `test-island-adventure.mjs`: conexiones de las superficies, bloqueo sin
-  empuje, paso de marea continua a velocidad del juego y nuevos intentos.
+  empuje, marea a velocidad del juego, arco del machete, rebrote,
+  accesibilidad de las plantas y seis desprendimientos.
 - `test-island-light-puzzle.mjs`: las 19.683 configuraciones, una única
   solución, trazado acotado y selección de espejos con cruceta.
 - `test-island-jewel-progress.mjs`: 32 estados del portador, cobro único,
   conservación de saldo y energía, reinicio y límites de playa nevada.
 - `test-island-return-voyage.mjs`: recorrido pilotable con vela/remo,
   corrientes, arrecifes, remolinos, monstruos, hielo y refugio.
+
+## Tótem de la Memoria
+
+El tótem oculto de la playa es un punto de retorno global: se activa con Acción/Espacio y se ilumina. Al despertar junto a él se puede volver al naufragio y recoger el machete durante la nueva tentativa, o volver a la balsa si ya se obtuvo el fragmento insular. Los refugios y pequeñas referencias de la laguna y la cascada no sustituyen a este tótem.

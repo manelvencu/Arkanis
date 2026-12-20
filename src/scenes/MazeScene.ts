@@ -788,6 +788,11 @@ export class MazeScene extends Phaser.Scene {
       './assets/world/desert/enemies/scorpions/escorpion_up_01.png'
     );
 
+    this.load.svg(
+      'maze-solar-renewal-totem',
+      './assets/world/desert/desert-temple/objects/solar-renewal-totem.svg'
+    );
+
     this.load.image(
       'maze-black-sun',
       './assets/world/desert/desert-temple/objects/black-sun.png'
@@ -856,6 +861,35 @@ export class MazeScene extends Phaser.Scene {
       progress.energy,
       { carpetOwned: hasUsableDesertCarpet() }
     );
+    this.createEntryRenewalTotem();
+  }
+
+  private createEntryRenewalTotem(): void {
+    // Next to the spawn (east edge of the wide entrance); never blocks either lane.
+    const x = PLAYER_START.x + 61;
+    const y = PLAYER_START.y + PLAYER_FOOT_OFFSET_Y + 4;
+    this.add.image(x, y, 'maze-solar-renewal-totem')
+      .setOrigin(0.5, 0.96).setDisplaySize(39, 54).setDepth(y);
+
+    const hadDamage = getVillageProgress().energy < 100;
+    setVillageEnergy(100);
+    this.registry.set('arkanis.player.energy', 100);
+    this.ui.updateEnergy(100);
+    if (!hadDamage) return;
+
+    const light = this.add.circle(x - 2, y - 28, 12, 0xffe6a3, 0.48)
+      .setBlendMode(Phaser.BlendModes.ADD).setDepth(y + 1);
+    const pulse = this.add.ellipse(this.player.x, this.player.y + PLAYER_FOOT_OFFSET_Y, 27, 11)
+      .setStrokeStyle(2, 0xffdf83, 0.9).setDepth(y + 2);
+    this.tweens.add({ targets: [light, pulse], alpha: 0, scale: 2.4, duration: 720,
+      ease: 'Cubic.easeOut', onComplete: () => { light.destroy(); pulse.destroy(); } });
+    const label = this.add.text(this.player.x, this.player.y - 22,
+      'TÓTEM DEL SOL  ·  100 %', {
+        fontFamily: 'Arkanis, Georgia, serif', fontSize: '13px', color: '#ffe9ac',
+        stroke: '#3a2415', strokeThickness: 3
+      }).setOrigin(0.5).setDepth(y + 3);
+    this.tweens.add({ targets: label, y: label.y - 18, alpha: 0, delay: 650,
+      duration: 720, ease: 'Quad.easeIn', onComplete: () => { label.destroy(); } });
   }
 
   update(time: number, delta: number): void {
@@ -920,7 +954,9 @@ export class MazeScene extends Phaser.Scene {
     this.checkMovingWallReleaseOutOfView();
     this.checkSacredBrazier();
     this.updateScorpionCracks(time, delta);
+    if (this.isGameOver) return;
     this.updateStatueCorridor(time, delta);
+    if (this.isGameOver) return;
     this.checkFinalGateUnlock();
     if (this.checkDesertFragmentInteraction(actionRequested)) return;
     this.checkSecondBlackSunActivation();
@@ -1639,10 +1675,12 @@ export class MazeScene extends Phaser.Scene {
   }
 
   private damagePlayer(amount: number): void {
+    if (this.isGameOver || this.exiting) return;
     const progress = getVillageProgress();
     const nextEnergy = Math.max(0, progress.energy - amount);
 
     setVillageEnergy(nextEnergy);
+    this.registry.set('arkanis.player.energy', nextEnergy);
     this.ui.updateEnergy(nextEnergy);
 
     this.cameras.main.shake(170, 0.006);
@@ -1659,6 +1697,9 @@ export class MazeScene extends Phaser.Scene {
     this.player.anims.stop();
 
     this.time.delayedCall(220, () => {
+      // The exterior was put to sleep while entering the maze; abandon its
+      // state too instead of keeping a dead run allocated in the background.
+      if (this.scene.isSleeping('DesertScene')) this.scene.stop('DesertScene');
       this.scene.launch('GameOverScene', {
         characterId: this.characterId,
         sourceSceneKey: 'MazeScene'

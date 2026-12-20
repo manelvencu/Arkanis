@@ -2,6 +2,12 @@
 export const LOST_ISLAND_WIDTH = 2304;
 export const LOST_ISLAND_HEIGHT = 1536;
 export const LOST_ISLAND_LANDING = { x: 1190, y: 930 } as const;
+/** The save stone is tucked under the eastern treeline, away from the main trail. */
+export const ISLAND_SAVE_TOTEM = { x: 1780, y: 725 } as const;
+export const ISLAND_SAVE_RESTART = { x: 1762, y: 764 } as const;
+export const ISLAND_SAVE_REACH = 68;
+export const isIslandSaveTotemFootprint = (x:number,y:number):boolean =>
+  Math.hypot((x-ISLAND_SAVE_TOTEM.x)/22,(y-ISLAND_SAVE_TOTEM.y)/12)<1;
 
 type Point = readonly [number, number];
 const ART_SCALE = LOST_ISLAND_WIDTH / 1536;
