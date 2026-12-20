@@ -24,6 +24,7 @@ const FONT = 'IM Fell English, Georgia, serif';
 const ASSETS = ['gorilla', 'monkey', 'boar', 'bird', 'lamp', 'banana'] as const;
 const PROPS = {
   stone: './assets/world/frozen-mountains/rock.webp',
+  tree: './assets/environment/tree-large-01.png',
   totem: './assets/world/lost-island/save-totem.svg'
 };
 const CAVES: Record<string, ForestFood> = {
@@ -144,6 +145,7 @@ export class DarkForestScene extends Phaser.Scene {
       if (!this.textures.exists(variant(a))) this.load.image(variant(a), './assets/world/dark-forest/' + a + '.webp');
     }
     if (!this.textures.exists(variant('stone'))) this.load.image(variant('stone'), PROPS.stone);
+    if (!this.textures.exists(variant('tree'))) this.load.image(variant('tree'), PROPS.tree);
     if (!this.textures.exists(variant('totem'))) this.load.svg(variant('totem'), PROPS.totem);
     const id = this.characterId;
     for (const [pose, path] of Object.entries({ ...getCharacterAssets(id), ...getCharacterTrainingActionAssets(id) })) {
@@ -193,7 +195,7 @@ export class DarkForestScene extends Phaser.Scene {
     this.extra = this.input.keyboard?.addKeys('W,A,S,D,ENTER,ESC') as Record<string, Phaser.Input.Keyboard.Key> | undefined;
     this.paintFog(true);
     this.refreshObjective();
-    if (this.returning) this.say('El Tótem de la Memoria te devuelve al bosque.', 4000);
+    if (this.returning) this.say('El tótem te devuelve al bosque. Puedes recuperar el látigo y las ofrendas donde los encontraste.', 5700);
     else if (this.fromTrial && this.progress.foods.has(this.fromTrial)) this.say('Ofrenda a salvo. Lleva las cuatro ante el gran guardián.', 3900);
     else if (this.fromFinal) this.say(getVillageProgress().darkForestFragmentObtained
       ? 'El guardián te deja seguir hasta la salida.' : 'El gran guardián espera junto a la cueva.', 3500);
@@ -299,18 +301,12 @@ export class DarkForestScene extends Phaser.Scene {
   }
 
   private drawAnchorTree(p:Point,side:number) {
-    const g=this.add.graphics().setPosition(p.x,p.y).setDepth(p.y-1);
-    g.fillStyle(0x121e17,.54).fillEllipse(0,2,58,27)
-      .lineStyle(13,0x302a1c,.94).lineBetween(0,0,side*6,-86)
-      .lineStyle(8,0x403625,1).lineBetween(0,-48,-side*31,-80)
-      .lineBetween(side*4,-68,side*37,-92)
-      .lineStyle(4,0x8d7951,.85).lineBetween(-side*4,0,side*3,-73)
-      .lineBetween(side*8,-66,side*32,-87);
-    for (const [x,y,r] of [[-21,-94,22],[8,-103,26],[28,-94,18],[0,-82,20]]) {
-      g.fillStyle(0x243b28,.96).fillCircle(x,y,r)
-        .fillStyle(0x3f5931,.64).fillEllipse(x-4,y-8,r*1.55,r);
-    }
-    g.lineStyle(2,0xddc28a,.9).strokeCircle(side*10,-55,8);
+    this.add.ellipse(p.x,p.y+5,73,28,0x141e17,.54).setDepth(p.y-2);
+    this.prop('tree',p,140,.94).setTint(0x9eae89).setFlipX(side<0).setDepth(p.y-1);
+    // A brass loop tells the player which of the real branches can hold the whip.
+    this.add.graphics().setPosition(p.x,p.y).setDepth(p.y+.2)
+      .fillStyle(0x382e20,.88).fillCircle(0,-55,9)
+      .lineStyle(2,0xe4c783,.93).strokeCircle(0,-55,7);
   }
 
   private drawPickup(p:Point & {id:string}, kind:'fruit'|'torch') {
@@ -577,7 +573,10 @@ export class DarkForestScene extends Phaser.Scene {
 
   private updateSand(){
     const t=this.progress.activeMs;
-    if(this.rescued&&t>this.rescued.until){this.rescued=undefined;this.ropeEffect.clear();}
+    if(this.rescued){
+      if(t>this.rescued.until){this.rescued=undefined;this.ropeEffect.clear();}
+      else this.paintRope();
+    }
     if(this.jump||t<this.sandImmuneUntil)return;
     if(!this.sand){
       const source=FOREST_QUICKSAND.find(q=>distance(q,this.pos)<q.radius*.81);
@@ -604,10 +603,17 @@ export class DarkForestScene extends Phaser.Scene {
     this.rescued={source,until:t+540};
     this.sand=undefined;this.sandImmuneUntil=t+2500;
     this.jump={from:start,target,start:t,duration:410,fromSwamp:false};
-    this.ropeEffect.clear().lineStyle(5,0x463624,.86).lineBetween(start.x,start.y-23,source.tree.x,source.tree.y-55)
-      .lineStyle(2,0xe3aa68,.98).lineBetween(start.x,start.y-25,source.tree.x,source.tree.y-55);
-    this.ropeEffect.setDepth(Math.max(start.y,source.tree.y)+15);
+    this.paintRope();
     this.say('La rama aguanta. ¡Fuera de la arena!');
+  }
+
+  private paintRope() {
+    const tree=this.rescued?.source.tree;
+    if(!tree)return;
+    const handY=this.pos.y-this.airborne-25;
+    this.ropeEffect.clear().lineStyle(5,0x463624,.86).lineBetween(this.pos.x,handY+2,tree.x,tree.y-55)
+      .lineStyle(2,0xe3aa68,.98).lineBetween(this.pos.x,handY,tree.x,tree.y-55);
+    this.ropeEffect.setDepth(Math.max(this.pos.y,tree.y)+15);
   }
 
   private updateMonkeys() {
