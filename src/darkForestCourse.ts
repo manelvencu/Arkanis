@@ -43,7 +43,8 @@ export const FOREST_SWAMP_POND={x:2200,y:2322,rx:416,ry:311} as const;
 
 export const FOREST_QUICKSAND=[
   {id:'practice',x:1450,y:2495,radius:53,tree:p(1552,2470),tutorial:true},
-  {id:'deep',x:2860,y:870,radius:75,tree:p(2931,957),tutorial:false},
+  // Anchor beyond the trap on the path toward the guardian.
+  {id:'deep',x:2860,y:870,radius:75,tree:p(2789,783),tutorial:false},
 ] as const;
 
 export const FOREST_FRUIT=[

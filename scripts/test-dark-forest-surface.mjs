@@ -28,4 +28,13 @@ for (const list of [route,[...route].reverse()]) {
   }
 }
 for(const {tree} of FOREST_QUICKSAND)assert.equal(forestGroundAt(tree.x,tree.y),'land');
+const deepSand = FOREST_QUICKSAND.find(q => q.id === 'deep');
+const entry = {x:2931,y:957};
+const direction = forestUnit(deepSand.tree.x - deepSand.x,deepSand.tree.y - deepSand.y);
+const landing = {x:deepSand.tree.x + direction.x * 27,y:deepSand.tree.y + direction.y * 27};
+assert((entry.x-deepSand.x)*(landing.x-deepSand.x)+(entry.y-deepSand.y)*(landing.y-deepSand.y)<0,
+  'the deep-sand whip lands across the trap from the entrance');
+assert.equal(forestGroundAt(landing.x,landing.y),'land');
+assert(Math.hypot(landing.x-deepSand.x,landing.y-deepSand.y)>deepSand.radius+14,
+  'the landing is outside the quicksand even when temporary immunity expires');
 console.log('Dark forest surface: bidirectional swamp jumps, reachable anchors, three-hit boars, twenty-second torch.');
