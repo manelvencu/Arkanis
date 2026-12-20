@@ -149,6 +149,15 @@ export function obtainFrozenFragment(): boolean {
   return true;
 }
 
+/** Complete only the earlier chapters for a direct developer jump. Do not replay rewards. */
+export function seedPriorFragmentsForDevJump(priorCount: 0 | 1 | 2 | 3 | 4): void {
+  progress.fragmentHolderReceived = true;
+  if (priorCount >= 1) progress.fireFragmentObtained = true;
+  if (priorCount >= 2) progress.desertFragmentObtained = true;
+  if (priorCount >= 3) progress.seaFragmentObtained = true;
+  if (priorCount >= 4) progress.islandFragmentObtained = true;
+}
+
 export function getCollectedFragmentCount(): number {
   return Number(progress.fireFragmentObtained) + Number(progress.desertFragmentObtained) + Number(progress.seaFragmentObtained) +
     Number(progress.islandFragmentObtained) + Number(progress.frozenFragmentObtained);

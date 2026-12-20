@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import {
   createIslandProgress, islandPoint, isDryIslandLand, isIslandWalkable, tideStepState,
   ISLAND_TRAIL, SECRET_VINES, SECRET_CACHE, LAGOON_BANK, VILLAGE_BANK, ISLAND_TEMPLE,
-  LAGOON_STEPS, STONE_START, STONE_END, JAGUAR_HOME, JAGUAR_PATROL, VILLAGE_NPCS,
+  LAGOON_STEPS, STONE_START, STONE_END, JAGUAR_HOME, JAGUAR_PATROL, VILLAGE_NPCS, ISLAND_PLANTS, steadyStepCenter,
   SHORE_TOOL, SHORE_ARCH, SHORE_BOARD, EAST_ISLAND_GATE, FALLEN_CEIBA, inMacheteArc
 } from '../src/islandAdventure.ts';
 import { FALLS_START,FALLS_LOOKOUT,FALLS_REFUGE,FALLS_PRISM,FALLS_SHORTCUT,FALLS_CACHE,
-  FALLS_CURTAINS,isFallsWalkable,fallsCurtainState,touchingFallsCurtain } from '../src/islandWaterfall.ts';
+  FALLS_CURTAINS,isFallsWalkable,fallsCurtainState,touchingFallsCurtain,FALLS_ROCKS,FALLS_ROCK_RADIUS,fallsRockState } from '../src/islandWaterfall.ts';
 import { isLostIslandShore, LOST_ISLAND_LANDING } from '../src/lostIslandShore.ts';
 function reaches(start,end,ok){
   const grid=3, point=(x,y)=>islandPoint(x*grid,y*grid),
@@ -29,23 +29,40 @@ for(const p of VILLAGE_NPCS)assert(reaches(VILLAGE_BANK,p,isDryIslandLand));
 assert(reaches(VILLAGE_BANK,ISLAND_TEMPLE,isDryIslandLand));
 assert(!reaches(ISLAND_TRAIL,VILLAGE_BANK,isDryIslandLand),'must cross water; no invisible dry shortcut');
 assert(!reaches(ISLAND_TRAIL,VILLAGE_BANK,p=>isIslandWalkable(p,500,false)),'block puzzle gates crossing');
-assert(reaches(ISLAND_TRAIL,VILLAGE_BANK,p=>isIslandWalkable(p,500,true)),'low tide crossing continuously connected');
-assert(!reaches(ISLAND_TRAIL,VILLAGE_BANK,p=>isIslandWalkable(p,4400,true)),'high tide interrupts full crossing');
-assert.equal(tideStepState(1,3400),'warning');
-assert.equal(tideStepState(1,4400),'underwater');
-assert.equal(tideStepState(2,4400),'stable');
-assert.equal(tideStepState(1,5900),'stable');
-let elapsed=60;
-const travel=[islandPoint(525*4/3,416*4/3),...LAGOON_STEPS,VILLAGE_BANK];
-for(let i=1;i<travel.length;i++){
-  const a=travel[i-1],b=travel[i],distance=Math.hypot(b.x-a.x,b.y-a.y);
-  for(let h=0;h<=distance;h+=1){
-    const t=h/distance;
-    assert(isIslandWalkable(islandPoint(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t),elapsed+h/123*1000),
-      'walk a complete crossing at normal game speed');
-  }
-  elapsed+=distance/123*1000;
+for(let t=0;t<6200;t+=80){
+  const first=tideStepState(1,t), second=tideStepState(3,t);
+  assert(first==='underwater'||second==='underwater','never both sides open simultaneously');
+  assert.equal(tideStepState(2,t),'stable');
 }
+assert(!reaches(ISLAND_TRAIL,VILLAGE_BANK,p=>isIslandWalkable(p,500,true)),'must pause on the centre boulder');
+assert(!reaches(ISLAND_TRAIL,VILLAGE_BANK,p=>isIslandWalkable(p,4000,true)),'second tide does not permit the first section');
+assert.equal(tideStepState(1,2300),'warning');
+assert.equal(tideStepState(3,5400),'warning');
+assert.equal(tideStepState(1,4000),'underwater');
+assert.equal(tideStepState(3,4000),'stable');
+assert.equal(steadyStepCenter(LAGOON_STEPS[2]),LAGOON_STEPS[2]);
+const travel=[islandPoint(525*4/3,416*4/3),...LAGOON_STEPS,VILLAGE_BANK];
+function walkSegment(a,b,t){
+  const distance=Math.hypot(b.x-a.x,b.y-a.y);
+  for(let h=0;h<=distance;h+=1){
+    const u=h/distance;
+    assert(isIslandWalkable(islandPoint(a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u),t+h/123*1000),
+      'walk a timed crossing at normal game speed');
+  }
+  return t+distance/123*1000;
+}
+for(const [start,split,finish,direction] of [[250,3,3250,1],[3250,4,6450,-1]]){
+  const points=direction===1?travel:[...travel].reverse();
+  let elapsed=start;
+  for(let i=1;i<=split;i++)elapsed=walkSegment(points[i-1],points[i],elapsed);
+  assert(elapsed<finish);
+  assert.equal(steadyStepCenter(points[split]),LAGOON_STEPS[2]);
+  for(let t=elapsed;t<=finish;t+=20)assert(isIslandWalkable(points[split],t));
+  elapsed=finish;
+  for(let i=split+1;i<points.length;i++)elapsed=walkSegment(points[i-1],points[i],elapsed);
+}
+assert(ISLAND_PLANTS.length>=6);
+assert(ISLAND_PLANTS.every(isDryIslandLand),'plants sit on painted land');
 const old=createIslandProgress();old.tool=true;old.stoneMoved=true;
 assert.equal(createIslandProgress().tool,false);
 assert.equal(createIslandProgress().stoneMoved,false);
@@ -65,4 +82,13 @@ assert.equal(fallsCurtainState(0,0),'open');
 assert.equal(fallsCurtainState(0,1900),'warning');
 assert.equal(fallsCurtainState(0,2300),'closed');
 assert.equal(fallsCurtainState(0,3600),'open');
+assert.equal(FALLS_ROCKS.length,3);
+assert(FALLS_ROCKS.every(isFallsWalkable),'falling rocks are marked on the trail');
+for(const [i,at] of FALLS_ROCKS.entries()){
+  assert.equal(fallsRockState(i,3570-i*1020).phase,'warning');
+  assert.equal(fallsRockState(i,3570-i*1020+850).phase,'impact');
+  assert.equal(fallsRockState(i,3570-i*1020+1190).phase,'quiet');
+  assert([...FALLS_CURTAINS,FALLS_REFUGE,FALLS_START,FALLS_PRISM].every(p=>
+    Math.hypot(at.x-p.x,at.y-p.y)>FALLS_ROCK_RADIUS+59),'do not layer rocks over another hazard or a refuge');
+}
 console.log('Lost Island: lagoon routes, combat range, log access, waterfall route and mandatory timed crossings.');

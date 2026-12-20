@@ -43,7 +43,9 @@ recoge aparte. No se publica la solución en los textos visibles.
 
 `villageProgress.ts` posee un cuarto indicador independiente
 `islandFragmentObtained` y la función idempotente `obtainIslandFragment`.
-No inventa mundos anteriores ni reinicia el saldo o la energía.
+La ruta normal no concede fragmentos de mundos anteriores ni reinicia el saldo o
+la energía. Solo los saltos de prueba preparan los fragmentos de los capítulos
+previos, sin activar sus recompensas ni sobrescribir lo ya conseguido.
 `jewelHolder.ts` elige entre las 16 combinaciones de los cuatro
 fragmentos disponibles. La textura de progreso normal utiliza el
 arte original `Joya-trozos-1-3-4-7.png`; las otras combinaciones de
@@ -61,14 +63,16 @@ los controles comunes. La selva tiene plantas que avisan con una
 breve apertura antes de morder y un jaguar que persigue solo en su
 territorio, sin cruzar la laguna ni bloquear la aldea. Los refugios
 permiten recuperarse sin perder herramientas, el progreso del reto,
-monedas ni fragmentos. Una recompensa opcional está registrada por
-identificador único en el monedero.
+monedas ni fragmentos. Los cofres opcionales tienen identificadores únicos en el monedero;
+al cobrar muestran monedas y la cantidad en el lugar y resaltan el saldo
+en el HUD. No se repiten ni el premio ni su efecto al reabrir el cofre.
 
 La piedra móvil de la laguna activa un disco solar al empujarla.
 El disco levanta los pasos de la laguna hacia el poblado. Las piedras
-intermedias aparecen durante la marea baja (3,15 s), avisan durante
-0,7 s y se hunden; los apoyos estables y las dos orillas permiten
-descansar. Si la marea alcanza al jugador, este pierde energía y
+intermedias están divididas en dos grupos que alternan su ciclo de
+6,2 s. Cada grupo da 2,19 s de paso y avisa durante 0,69 s antes
+de hundirse. El apoyo central firme y las dos orillas permiten esperar
+y preparar el siguiente cruce. Si la marea alcanza al jugador, este pierde energía y
 regresa al último suelo firme. Al obtener el fragmento, Nara ofrece
 un acceso rápido a la playa. No se puede zarpar antes de tenerlo.
 `islandAdventure.ts` y `lostIslandShore.ts` definen mapas, huellas,
@@ -95,7 +99,8 @@ El estado de los peligros es local a la travesía.
 Desde el Poblado Olvidado, el sendero del este continúa por un mirador, un
 camino de ribera y dos pasos barridos por el agua. La espuma avisa del
 siguiente golpe de la corriente; si alcanza al héroe, lo devuelve a suelo
-firme. Después del refugio hay una galería detrás de la gran cascada.
+firme. En tres puntos se desprenden rocas; la marca en el suelo avisa
+del impacto. Después del refugio hay una galería detrás de la gran cascada.
 El prisma de la galería abre el templo y habilita un atajo al poblado.
 El fragmento sigue en el altar: hay que guiar los dos rayos a sus sellos
 simultáneamente y llevar el dorado al altar. No hay temporizador.
