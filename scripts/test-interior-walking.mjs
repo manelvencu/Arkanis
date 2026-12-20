@@ -4,7 +4,8 @@ import { useGridControlledBody, INTERIOR_WALK_SPEED, workshopStepDuration } from
 import { buildWalkableCellSet, moveOnInteriorGrid, isFootprintWalkable } from '../src/interiorGridCollision.ts';
 import { TRAINING_CABIN_COLLISION_MAPS } from '../src/interiorCollisionMaps.ts';
 import { VILLAGE_CABIN_COLLISION_MAPS } from '../src/villageInteriorCollisionMaps.ts';
-import { shouldOpenTrainingCabinDoor } from '../src/trainingCabinDoor.ts';
+import { getTrainingProgress, markTrainingChestRead } from '../src/trainingProgress.ts';
+import { resetVillageProgress } from '../src/villageProgress.ts';
 import { CHURCH_INTERIOR_COLLISION_MAP } from '../src/churchInteriorCollisionMap.ts';
 
 const require=createRequire(import.meta.url);
@@ -37,15 +38,19 @@ for(const [name,map] of Object.entries(rooms)){
   }
   assert(y<454,name+' walking works');
 }
-// The entry position and exit threshold look open. Other spots close the
-// door; a slightly different close threshold avoids flicker on the boundary.
-assert(shouldOpenTrainingCabinDoor(480,454,false));
-assert(shouldOpenTrainingCabinDoor(480,500,false));
-assert(!shouldOpenTrainingCabinDoor(690,455,false));
-assert(!shouldOpenTrainingCabinDoor(480,295,true));
-assert(!shouldOpenTrainingCabinDoor(480,344,false));
-assert(shouldOpenTrainingCabinDoor(480,344,true));
-assert(!shouldOpenTrainingCabinDoor(585,454,true));
+// Older versions left the three chests in browser-level storage. That
+// fixture may still be present, but a fresh adventure must always ignore it.
+globalThis.window={localStorage:{getItem:()=>JSON.stringify({readChestIds:['training-cabin-1','training-cabin-2','training-cabin-3']})}};
+resetVillageProgress();
+assert.deepEqual(getTrainingProgress().readChestIds,[]);
+markTrainingChestRead('training-cabin-2');
+markTrainingChestRead('training-cabin-2');
+assert.deepEqual(getTrainingProgress().readChestIds,['training-cabin-2']);
+markTrainingChestRead('training-cabin-1');
+assert.deepEqual(getTrainingProgress().readChestIds,['training-cabin-2','training-cabin-1']);
+resetVillageProgress();
+assert.deepEqual(getTrainingProgress().readChestIds,[]);
+delete globalThis.window;
 for(const [x,y] of [[56,0],[0,52]]){
   const walk=workshopStepDuration(x,y,false),push=workshopStepDuration(x,y,true);
   assert(Math.abs(Math.hypot(x,y)/(walk/1000)-150)<1);

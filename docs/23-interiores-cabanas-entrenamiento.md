@@ -72,7 +72,7 @@ Cada cofre se abre automáticamente al aproximarse suficientemente el personaje.
 3. aparece el cuadro de texto correspondiente;
 4. el movimiento queda detenido mientras el cuadro está abierto.
 
-Si el identificador ya existe en `localStorage`, el cofre aparece abierto desde el inicio de la escena y no vuelve a incrementar el progreso.
+Si el identificador ya existe en la aventura en curso, el cofre aparece abierto desde el inicio de la escena y no vuelve a incrementar el progreso. Una aventura nueva empieza con los tres cofres cerrados.
 
 El mensaje, sin embargo, es siempre reutilizable. Si el jugador se aleja del cofre y vuelve a acercarse, el texto vuelve a mostrarse aunque el cofre ya esté abierto. Permanecer junto al cofre después de cerrar el mensaje no lo vuelve a abrir continuamente: es necesario salir de su zona de proximidad y entrar de nuevo.
 

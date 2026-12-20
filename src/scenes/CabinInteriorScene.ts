@@ -2,7 +2,6 @@ import { INTERIOR_WALK_SPEED, useGridControlledBody } from '../interiorWalking';
 import { createMagicTouchButton, preloadMagicTouchControls, bindMagicTouchFeedback } from '../magicTouchControls';
 import { raisedTouchY } from '../touchControlLayout';
 import { createCoinBadge, preloadCoinIcon } from '../coinWalletHud';
-import { TRAINING_CABIN_DOOR, shouldOpenTrainingCabinDoor } from '../trainingCabinDoor';
 import { getCharacterAssets } from '../characterAssets';
 import * as Phaser from 'phaser';
 import type { CharacterId } from '../gameData';
@@ -35,12 +34,7 @@ const ROOM_HEIGHT = 540;
 const PLAYER_SIZE = 68;
 
 const CABIN_ASSET_ROOT = './assets/environment/interiors/cabin/';
-const DOOR_X = TRAINING_CABIN_DOOR.x;
-const DOOR_ART = 'training-cabin-door-wood';
-const DOOR_ART_FRAME = 'door-leaf';
-const DOOR_CLOSED_ART_WIDTH = 130;
-const DOOR_OPEN_ART_WIDTH = 21;
-const DOOR_ART_HEIGHT = 121;
+const DOOR_X = ROOM_WIDTH / 2;
 const DOOR_HALF_WIDTH = 72;
 const EXIT_Y = 500;
 const INTERIOR_GRID_COLUMNS = 30;
@@ -61,8 +55,6 @@ export abstract class CabinInteriorScene extends Phaser.Scene {
   private readonly cabinConfig: CabinInteriorConfig;
   private characterId: CharacterId = 'tiana';
   private player!: Phaser.Physics.Arcade.Sprite;
-  private door!: Phaser.GameObjects.Image;
-  private doorOpen = false;
   private chest!: Phaser.Physics.Arcade.Image;
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
   private facing: Facing = 'up';
@@ -104,7 +96,6 @@ export abstract class CabinInteriorScene extends Phaser.Scene {
       : 'cabin-interior-furnished-01.png';
 
     this.load.image(`${p}-interior`, `${CABIN_ASSET_ROOT}${background}`);
-    if (!this.textures.exists(DOOR_ART)) this.load.image(DOOR_ART, `${CABIN_ASSET_ROOT}door-wood-01.png`);
     this.load.image(`${p}-chest-closed`, './assets/environment/chest-closed-01.png');
     this.load.image(`${p}-chest-open`, './assets/environment/chest-open-01.png');
 
@@ -124,19 +115,11 @@ export abstract class CabinInteriorScene extends Phaser.Scene {
       .setDisplaySize(ROOM_WIDTH, ROOM_HEIGHT)
       .setDepth(0);
 
-    // The camera is a cutaway: the front wall already exists, so we add only
-    // the original painted door. Its jamb-side hinge stays put as it opens.
-    const doorTexture = this.textures.get(DOOR_ART);
-    if (!doorTexture.has(DOOR_ART_FRAME)) doorTexture.add(DOOR_ART_FRAME, 0, 98, 30, 180, 253);
-    this.door = this.add.image(DOOR_X - 65, TRAINING_CABIN_DOOR.thresholdY, DOOR_ART, DOOR_ART_FRAME)
-      .setName('training-cabin-exit-door').setOrigin(0, 1).setDepth(16);
     this.createPlayerAnimations();
     this.createChest();
 
     this.player = this.physics.add.sprite(DOOR_X, 454, `${p}-player-${this.characterId}-up`);
     this.player.setDisplaySize(PLAYER_SIZE, PLAYER_SIZE).setDepth(30);
-    this.doorOpen = shouldOpenTrainingCabinDoor(this.player.x, this.player.y, false);
-    this.door.setDisplaySize(this.doorOpen ? DOOR_OPEN_ART_WIDTH : DOOR_CLOSED_ART_WIDTH, DOOR_ART_HEIGHT);
     const body = this.player.body as Phaser.Physics.Arcade.Body;
     body.setSize(30, 20).setOffset(19, 46);
     useGridControlledBody(body);
@@ -200,7 +183,6 @@ export abstract class CabinInteriorScene extends Phaser.Scene {
       this.player.setTexture(`${this.cabinConfig.assetPrefix}-player-${this.characterId}-${this.facing === 'side' ? 'side' : this.facing}`);
     }
 
-    this.updateDoor();
     this.checkChest();
     this.checkDoor(movingDown && moved);
   }
@@ -279,19 +261,6 @@ export abstract class CabinInteriorScene extends Phaser.Scene {
     box.once('pointerdown', dismiss);
     this.input.keyboard?.once('keydown-SPACE', dismiss);
     this.input.keyboard?.once('keydown-ENTER', dismiss);
-  }
-
-  private updateDoor(): void {
-    const open = shouldOpenTrainingCabinDoor(this.player.x, this.player.y, this.doorOpen);
-    if (open === this.doorOpen) return;
-    this.doorOpen = open;
-    this.tweens.killTweensOf(this.door);
-    this.tweens.add({
-      targets: this.door,
-      scaleX: (open ? DOOR_OPEN_ART_WIDTH : DOOR_CLOSED_ART_WIDTH) / this.door.width,
-      duration: open ? 185 : 245,
-      ease: 'Sine.easeInOut'
-    });
   }
 
   private checkDoor(movingDown: boolean): void {

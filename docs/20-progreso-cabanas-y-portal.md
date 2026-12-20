@@ -12,7 +12,7 @@ Cada cabaña tiene un identificador estable de cofre:
 - `training-cabin-2`
 - `training-cabin-3`
 
-La lectura de un cofre se registra mediante `src/trainingProgress.ts` en `localStorage`, utilizando una lista de identificadores ya leídos.
+La lectura de un cofre se registra mediante `src/trainingProgress.ts` en el progreso de la aventura en curso. Los tres cofres empiezan cerrados al comenzar una aventura nueva.
 
 La función `markTrainingChestRead(chestId)` es el punto de entrada utilizado por las escenas interiores cuando el jugador abre un cofre. La lectura es idempotente: volver a visitar una cabaña o volver a consultar un cofre ya leído no aumenta el progreso dos veces.
 
@@ -21,7 +21,7 @@ Los cofres utilizan los assets generales:
 - `public/assets/environment/chest-closed-01.png`
 - `public/assets/environment/chest-open-01.png`
 
-Al volver a entrar en una cabaña cuyo cofre ya fue leído, el cofre aparece directamente abierto.
+Al volver a entrar en una cabaña cuyo cofre ya fue leído en esa misma aventura, el cofre aparece directamente abierto.
 
 ## Interiores implementados
 
@@ -85,4 +85,4 @@ Cuando se cumplen las tres condiciones, el portal se hace visible y pasa a funci
 
 ## Persistencia
 
-Actualmente los cofres leídos se persisten en `localStorage`. Las vasijas destruidas y monedas recogidas se conservan mientras `TrainingScene` permanece dormida durante la visita a una cabaña, pero no están diseñadas todavía para sobrevivir a una recarga completa del navegador.
+Los cofres leídos se conservan entre escenas en la misma aventura, no al empezar otra ni al recargar la página. Las vasijas destruidas y monedas recogidas de la zona se conservan mientras `TrainingScene` permanece dormida durante la visita a una cabaña.

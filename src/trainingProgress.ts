@@ -1,44 +1,28 @@
-const TRAINING_PROGRESS_STORAGE_KEY = 'arkanis.training.progress';
+import { getVillageProgress, type VillageProgress } from './villageProgress.ts';
 
 export interface TrainingProgress {
   readChestIds: string[];
 }
 
-const EMPTY_TRAINING_PROGRESS: TrainingProgress = {
-  readChestIds: []
-};
+// Scene changes keep the same adventure object. Character selection creates
+// a new object; old browser-local reads must not carry into that adventure.
+const chestsByAdventure = new WeakMap<VillageProgress, Set<string>>();
 
 export function getTrainingProgress(): TrainingProgress {
-  try {
-    const raw = window.localStorage.getItem(TRAINING_PROGRESS_STORAGE_KEY);
-    if (!raw) return { ...EMPTY_TRAINING_PROGRESS };
-
-    const parsed = JSON.parse(raw) as Partial<TrainingProgress>;
-    const readChestIds = Array.isArray(parsed.readChestIds)
-      ? parsed.readChestIds.filter((id): id is string => typeof id === 'string')
-      : [];
-
-    return { readChestIds: [...new Set(readChestIds)] };
-  } catch {
-    return { ...EMPTY_TRAINING_PROGRESS };
-  }
+  return { readChestIds: [...(chestsByAdventure.get(getVillageProgress()) ?? [])] };
 }
 
 export function markTrainingChestRead(chestId: string): TrainingProgress {
-  const progress = getTrainingProgress();
-  if (!progress.readChestIds.includes(chestId)) {
-    progress.readChestIds.push(chestId);
+  const adventure = getVillageProgress();
+  let chests = chestsByAdventure.get(adventure);
+  if (!chests) {
+    chests = new Set();
+    chestsByAdventure.set(adventure, chests);
   }
-
-  try {
-    window.localStorage.setItem(TRAINING_PROGRESS_STORAGE_KEY, JSON.stringify(progress));
-  } catch {
-    // The scene flow can continue even if browser persistence is unavailable.
-  }
-
-  return progress;
+  chests.add(chestId);
+  return { readChestIds: [...chests] };
 }
 
 export function getTrainingReadChestCount(): number {
-  return getTrainingProgress().readChestIds.length;
+  return chestsByAdventure.get(getVillageProgress())?.size ?? 0;
 }
