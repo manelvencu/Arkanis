@@ -368,11 +368,11 @@ export class DarkForestScene extends Phaser.Scene {
         this.say('Fruta del refugio · Energía recuperada al 100 %.');
       });
     for(const torch of FOREST_TORCHES)if(near(torch,55)&&this.pickups.has('torch:'+torch.id))
-      return action('Encender antorcha · 60 s de luz',()=>{
+      return action(`Encender antorcha · ${FOREST_TORCH_DURATION_MS/1000} s de luz`,()=>{
         if(this.progress.torchUntil>this.progress.activeMs){this.say('La antorcha anterior aún arde. Guarda esta para después.');return;}
         this.consumePickup('torch:'+torch.id);
         this.progress.torchUntil=this.progress.activeMs+FOREST_TORCH_DURATION_MS;
-        this.say('Durante un minuto puedes ver todo lo que hay en pantalla.');
+        this.say(`Durante ${FOREST_TORCH_DURATION_MS/1000} segundos puedes ver todo lo que hay en pantalla.`);
       });
     const completed=getVillageProgress().darkForestFragmentObtained;
     if(near(FOREST_GUARDIAN,118))return action('Hablar con el gran guardián',()=>this.talkGuard());

@@ -4,7 +4,7 @@ Sexto fragmento de la aventura. Se entra tras el descenso de Las Montañas Helad
 
 ## Recorrido y herramientas
 
-- Exploración cenital con el personaje elegido. La lámpara de minero ilumina alrededor y hacia donde mira; las antorchas despejan la oscuridad durante un minuto de juego activo. La cruceta, Acción y Salto usan la misma posición que en otros mundos.
+- Exploración cenital con el personaje elegido. La lámpara de minero ilumina alrededor y hacia donde mira; las antorchas despejan la oscuridad durante 20 segundos de juego activo. La cruceta, Acción y Salto usan la misma posición que en otros mundos.
 - En el pantano se salta entre rocas; las inestables requieren no detenerse. Los monos arrojan plátanos, los jabalíes embisten y se ahuyentan definitivamente con tres machetazos, y las aves cruzan el sendero. La fruta repone el 100 % de energía.
 - El látigo se consigue antes del primer cruce de arenas movedizas. Acción engancha una rama de apoyo cuando el terreno empieza a hundirse; el primer cruce permite aprender.
 - El tótem especial está fuera del camino principal a media ruta. Game Over vuelve al último tótem activado en toda la aventura, restablece la energía y descarta monedas/objetos. Solo devuelve los fragmentos guardados en ese momento; en el bosque se vuelven a conseguir ofrendas, consumibles y látigo.

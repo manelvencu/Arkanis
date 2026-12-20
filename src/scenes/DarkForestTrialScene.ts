@@ -334,7 +334,7 @@ export class DarkForestTrialScene extends Phaser.Scene {
       this.branches.push(this.button(x,631,246,117,n.symbol+'  '+n.name,()=>this.playBranch(i),
         ()=>!this.done&&!this.singing&&this.hasHeard&&!this.songLock,'piece'));
     }
-    this.birdNote=this.label(CX,370,'♪',98,'#e1f4dd');
+    this.birdNote=this.label(CX,370,'',98,'#e1f4dd');
     this.echoTrail=this.label(CX,788,'',36,'#d1eac9');
     this.notes=forestMelody(0);
     this.primary.enabled=()=>this.done||(!this.singing&&!this.songLock);
@@ -370,7 +370,7 @@ export class DarkForestTrialScene extends Phaser.Scene {
     this.melodyStatus();
     this.notes.forEach((i,k)=>{
       this.later(350+k*680,()=>{this.tone(i,'bird');this.birdNote?.setText(FOREST_NOTES[i].symbol).setColor('#f6e2ad');});
-      this.later(795+k*680,()=>this.birdNote?.setText('♪').setColor('#b2c5bd'));
+      this.later(795+k*680,()=>this.birdNote?.setText('').setColor('#b2c5bd'));
     });
     this.later(350+this.notes.length*680,()=>{
       this.singing=false;this.hasHeard=true;this.setPrimary('Repetir la melodía');
