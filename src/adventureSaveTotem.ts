@@ -10,7 +10,7 @@ export const SAVE_TOTEM_NAMES: Record<SaveTotemId, string> = {
 };
 
 type SavedStory = Pick<VillageProgress, 'fragmentHolderReceived' | 'fireFragmentObtained' |
-  'desertFragmentObtained' | 'seaFragmentObtained' | 'islandFragmentObtained' | 'frozenFragmentObtained'>;
+  'desertFragmentObtained' | 'seaFragmentObtained' | 'islandFragmentObtained' | 'frozenFragmentObtained' | 'darkForestFragmentObtained'>;
 type SaveAnchor = Readonly<{ id: SaveTotemId; story: Readonly<SavedStory> }>;
 
 // Only the anchor and story flags are saved. The wallet and all other objects
@@ -21,9 +21,9 @@ export function activateSaveTotem(id: SaveTotemId): void {
   const run = getVillageProgress();
   if (anchors.get(run)?.id === id) return;
   const { fragmentHolderReceived, fireFragmentObtained, desertFragmentObtained,
-    seaFragmentObtained, islandFragmentObtained, frozenFragmentObtained } = run;
+    seaFragmentObtained, islandFragmentObtained, frozenFragmentObtained, darkForestFragmentObtained } = run;
   anchors.set(run, { id, story: { fragmentHolderReceived, fireFragmentObtained, desertFragmentObtained,
-    seaFragmentObtained, islandFragmentObtained, frozenFragmentObtained } });
+    seaFragmentObtained, islandFragmentObtained, frozenFragmentObtained, darkForestFragmentObtained } });
 }
 
 export function getActiveSaveTotem(): SaveTotemId | undefined {

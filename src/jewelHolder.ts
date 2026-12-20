@@ -60,3 +60,18 @@ export function preloadJewelHolderAssets(scene: Phaser.Scene, includeIslandRewar
     }
   }
 }
+
+const FOREST_INLAY = 'jewel-holder-forest-inlay';
+/** The slot on the 1254 px original, cut from the artist's assembled six-piece reference. */
+const inlay = { x: 750, y: 228, width: 470, height: 412, master: 1254 };
+
+export function preloadForestHolderInlay(scene: Phaser.Scene): void {
+  if (!scene.textures.exists(FOREST_INLAY)) scene.load.image(FOREST_INLAY, './assets/story/holder-forest-inlay.webp');
+}
+
+/** Add the independent layer without ever drawing an unearned neighbouring shard. */
+export function addForestHolderInlay(scene: Phaser.Scene, x: number, y: number, size: number): Phaser.GameObjects.Image {
+  return scene.add.image(x + size * (inlay.x / inlay.master - 0.5), y + size * (inlay.y / inlay.master - 0.5), FOREST_INLAY)
+    .setOrigin(0)
+    .setDisplaySize(size * inlay.width / inlay.master, size * inlay.height / inlay.master);
+}

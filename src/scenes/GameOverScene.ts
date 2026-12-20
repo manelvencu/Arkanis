@@ -121,7 +121,10 @@ export class GameOverScene extends Phaser.Scene {
         this.scene.start('LostIslandScene', { characterId: this.characterId, resumeAtSaveTotem: true });
         return;
       }
-      // The Bosque Oscuro destination is reserved until the scene exists.
+      if (anchor === 'dark-forest') {
+        this.scene.start('DarkForestScene', { characterId: this.characterId, resumeAtSaveTotem: true });
+        return;
+      }
     }
     this.scene.start('TrainingScene', { characterId: this.characterId });
   }

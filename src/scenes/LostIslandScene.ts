@@ -15,6 +15,7 @@ import {
 import { FALLS_START,FALLS_LOOKOUT,FALLS_REFUGE,FALLS_PRISM,FALLS_SHORTCUT,FALLS_CACHE,
   isFallsWalkable,FALLS_ROCKS,FALLS_ROCK_RADIUS,fallsRockState,fallingRockY } from '../islandWaterfall';
 import { createPlayableUi, preloadPlayableUiAssets, type PlayableUiController } from '../playableSceneUi';
+import { getMachetePoseLayout } from '../machetePoseLayout';
 import { getVillageProgress, setVillageEnergy } from '../villageProgress';
 
 import { activateSaveTotem, getActiveSaveTotem } from '../adventureSaveTotem';
@@ -534,7 +535,11 @@ export class LostIslandScene extends Phaser.Scene {
     if(!swing)return;
     const age=this.timeMs-swing.start;
     if(age>=SWING_TIME){this.swing=undefined;this.applyPose(swing.facing);return;}
-    this.player.setTexture(this.skin(attackPose(swing.facing,Math.min(3,1+Math.floor(age/STRIKE_TIME)))));
+    const texture=this.skin(attackPose(swing.facing,Math.min(3,1+Math.floor(age/STRIKE_TIME))));
+    if(this.player.texture.key!==texture){
+      const {size,originY}=getMachetePoseLayout(this.characterId,swing.facing,this.playerIdleSize());
+      this.player.setTexture(texture).setDisplaySize(size,size).setOrigin(.5,originY);
+    }
     if(age<STRIKE_TIME||swing.resolved)return;
     swing.resolved=true;
     const hero=this.player,dir=swing.dir;
@@ -659,9 +664,12 @@ export class LostIslandScene extends Phaser.Scene {
     this.player.setDepth(this.depth(this.player.y)+.22);
     this.shadow.setDepth(this.depth(this.player.y)-.24);
   }
+  private playerIdleSize():number{
+    return (this.stage==='shore'?64:this.stage==='falls'?48:38)*getCharacterDisplayScale(this.characterId);
+  }
   private applyPose(facing:Facing):void{
     this.player.anims.stop();
-    const size=(this.stage==='shore'?64:this.stage==='falls'?48:38)*getCharacterDisplayScale(this.characterId);
+    const size=this.playerIdleSize();
     this.player.setTexture(this.skin(facing)).setDisplaySize(size,size).setOrigin(.5,.94);
   }
   private label(x:number,y:number,value:string,font:number,depth:number):Phaser.GameObjects.Text{

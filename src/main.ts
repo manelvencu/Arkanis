@@ -13,6 +13,10 @@ import { VillageCabinScene } from './scenes/VillageCabinScene';
 import { ChurchInteriorScene } from './scenes/ChurchInteriorScene';
 import { GameOverScene } from './scenes/GameOverScene';
 import { WorldMapScene } from './scenes/WorldMapScene';
+import { DarkForestScene } from './scenes/DarkForestScene';
+import { DarkForestTrialScene } from './scenes/DarkForestTrialScene';
+import { DarkForestFinalScene } from './scenes/DarkForestFinalScene';
+import { DarkForestJewelRevealScene } from './scenes/DarkForestJewelRevealScene';
 import { AldeaScene } from './scenes/AldeaScene';
 import { FireWorkshopScene } from './scenes/FireWorkshopScene';
 import { FireSaveCabinScene } from './scenes/FireSaveCabinScene';
@@ -123,6 +127,10 @@ const config: Phaser.Types.Core.GameConfig = {
     IslandReturnVoyageScene,
     FrozenMountainsArrivalScene,
     FrozenMountainsScene,
+    DarkForestScene,
+    DarkForestTrialScene,
+    DarkForestFinalScene,
+    DarkForestJewelRevealScene,
     FrozenFishingScene,
     FrozenJewelRevealScene,
     DevMenuScene,

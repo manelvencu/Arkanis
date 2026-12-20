@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import sharp from 'sharp';
+import { getMachetePoseLayout } from '../src/machetePoseLayout.ts';
 import {
   createIslandProgress, islandPoint, isDryIslandLand, isIslandWalkable, tideStepState,
   ISLAND_TRAIL, SECRET_VINES, SECRET_CACHE, LAGOON_BANK, VILLAGE_BANK, ISLAND_TEMPLE,
@@ -106,3 +108,31 @@ for(const [i,at] of FALLS_ROCKS.entries()){
   assert.equal(fallingRockY(at.y,top,1),at.y);
 }
 console.log('Lost Island: tides, regrowing thickets, melee arc, waterfall route and six natural rockfalls.');
+
+// Compare real silhouettes through the render layout. A texture swap alone
+// previously shrank the larger original Tiana/Lupe canvases by about 75%.
+async function visibleSpan(asset) {
+  const {data,info:{width,height}}=await sharp(new URL('../public/'+asset,import.meta.url).pathname)
+    .ensureAlpha().raw().toBuffer({resolveWithObject:true});
+  let top=height, bottom=-1;
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+    if(data[(y*width+x)*4+3]<40)continue;
+    top=Math.min(top,y);
+    bottom=Math.max(bottom,y+1);
+  }
+  return {body:(bottom-top)/height,feet:bottom/height};
+}
+for(const id of ['tiana','lupe','manel','cintia'])for(const facing of ['up','down','side']){
+  const dir=facing==='side'?'right':facing;
+  const ext=id==='tiana'||id==='lupe'?'png':'webp';
+  const base=await visibleSpan(`assets/characters/${id}/walk-${dir}/${id}-idle-${dir}.${ext}`);
+  const fit=getMachetePoseLayout(id,facing,64);
+  for(const frame of [1,2,3]){
+    const swing=await visibleSpan(`assets/world/lost-island/attack-${id}-${dir}-${frame}.webp`);
+    assert(Math.abs(fit.size*(swing.feet-fit.originY)-64*(base.feet-.94))<.25,`${id} ${dir} ${frame}: planted feet`);
+    const height=fit.size*swing.body;
+    // The highest silhouette sometimes includes the upward blade, not the head.
+    assert(height>64*base.body*.96&&height<64*base.body*1.07,`${id} ${dir} ${frame}: no pose shrink/growth`);
+  }
+}
+console.log('Machete: all 36 attack frames match standing character height and grounded feet.');
