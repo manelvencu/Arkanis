@@ -4,7 +4,7 @@
 import { writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
-import { FIRE_LANDS_ART_SCALE as scale, isFireLandsWalkable } from '../src/fireLandsNavigation.ts';
+import { FIRE_LANDS_ART_SCALE as scale, isFireLandsWalkable, FIRE_CAVE_BASALT_STEPS } from '../src/fireLandsNavigation.ts';
 
 const width = 1400;
 const height = 1050;
@@ -96,6 +96,15 @@ const reviewedColdSpots = [
 for (const [cx,cy,rx,ry] of reviewedColdSpots) {
   for (let y=cy-ry;y<=cy+ry;y++) for (let x=cx-rx;x<=cx+rx;x++) {
     if (((x-cx)/rx)**2+((y-cy)/ry)**2<=1) hot[y*width+x]=0;
+  }
+}
+
+// The final plateau has three visible basalt steps over local hairline veins.
+for (const polygon of FIRE_CAVE_BASALT_STEPS) {
+  const x0 = Math.min(...polygon.map(([x]) => x)), x1 = Math.max(...polygon.map(([x]) => x));
+  const y0 = Math.min(...polygon.map(([,y]) => y)), y1 = Math.max(...polygon.map(([,y]) => y));
+  for (let y=y0; y<=y1; y++) for (let x=x0; x<=x1; x++) {
+    if (inPolygon(x,y,polygon)) hot[y*width+x] = 0;
   }
 }
 

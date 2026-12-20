@@ -39,15 +39,20 @@ el volcán y el portal.
 - El primer poblado conserva sus cuatro casas y aldeanos. Estos pasean
   por rutas de suelo frío en el poblado, sin cruzar grietas. Bancos,
   fraguas, vasijas, barriles, árboles y rocas tienen huella de paso separada.
-- Cinco arcones: poblado (3), cantera (3), atalaya (3), encrucijada (2)
-  y portal (2). Los cuatro primeros restablecen energía y registran el
+- Seis arcones: poblado (3), cantera (3), atalaya (3), encrucijada (2),
+  saliente frente a la Cámara del Fuego (2) y portal (2). Los cinco primeros
+  restablecen energía y registran el
   punto de recuperación al abrirlos. Después de la apertura, cada uno concede
   una sola recarga adicional, sin gastar ese uso si ya se tiene toda la
   energía. El puesto sigue siendo seguro aun con la recarga agotada.
   El arcón del portal solo aporta dos unidades de reserva.
-  Los 13 recursos exteriores se conceden una sola vez y cada loseta se anima hacia
+  Las 15 losetas exteriores se conceden una sola vez y cada loseta se anima hacia
   el contador del HUD al recogerla. El taller añade dos losetas opcionales
-  al resolver su reto de tres placas (15 unidades máximas en total).
+  al resolver su reto de tres placas (17 unidades máximas en total).
+- En la plataforma de la Cámara, tres pasos cortos de basalto cubren
+  solo sus huellas visibles. Las grietas circundantes siguen activas,
+  el cruce previo del puente no cambia y el saliente sigue teniendo
+  el precipicio como límite.
 - La máscara de lava se genera ejecutando
   `node scripts/scan-fire-lands-lava.mjs [overlay.png]`. El algoritmo usa
   el mapa original y el suelo transitable; excluye los brillos dorados

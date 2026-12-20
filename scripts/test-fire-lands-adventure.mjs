@@ -57,18 +57,25 @@ for (const [x0,y0,x1,y1] of [
   assert(!damagingFireFissure(newFireAdventure(),x,y));
 }
 const stock = newFireAdventure();
-assert.equal(FIRE_CACHES.length, 5);
-assert.equal(FIRE_CACHES.filter(c => c.rest).reduce((n,c)=>n+c.units,0), 11);
+assert.equal(FIRE_CACHES.length, 6);
+assert.equal(FIRE_CACHES.filter(c => c.rest).reduce((n,c)=>n+c.units,0), 13);
 for(const c of FIRE_CACHES) {
   assert(walk(c.x,c.y), c.id+' cache must have ground support');
   assert(!isFireLavaCrack(c.x,c.y), c.id+' cache must be on cool ground');
   assert(collectFireCache(stock,c));
   assert(!collectFireCache(stock,c));
 }
-assert.equal(stock.tiles,13,'all finite inventory exactly once');
-assert.equal(stock.checkpoint,'refugio','portal reserve must not reset the safe checkpoint');
+assert.equal(stock.tiles,15,'all finite inventory exactly once');
+assert.equal(stock.checkpoint,'saliente','portal reserve must not reset the safe checkpoint');
 // Each resting chest supports one useful heal after the initial tile claim.
-const [village, miners, , , reserve] = FIRE_CACHES;
+const [village, miners] = FIRE_CACHES;
+const reserve = FIRE_CACHES.find(cache=>cache.id==='portal');
+const ledge = FIRE_CACHES.find(cache=>cache.id==='saliente');
+for(let dy=-9;dy<=9;dy++)for(let dx=-9;dx<=9;dx++) {
+  const x=ledge.x+dx,y=ledge.y+dy;
+  assert(walk(x,y)&&!isFireLavaCrack(x,y),'the ledge chest and its immediate approach must be on solid, dry rock');
+}
+assert(!walk(ledge.x,ledge.y+17),'the cliff stays blocked below the new chest');
 const recovery = newFireAdventure();
 assert(!useFireCacheRecovery(recovery, village, 30), 'cannot use the second reward before opening');
 assert(collectFireCache(recovery, village));
@@ -120,3 +127,31 @@ for (const [x,y] of [[443,225],[436,225]]) {
   assert.equal(state.tiles,0);
 }
 console.log('Fire Lands: all-platform scan, actual placement near feet, local damage protection, single-claim finite loot, two safe choices across the final seam.');
+
+// Behind the last bridge seam, the new dry stepping stones form a precise
+// but usable 7-pixel-wide route. The route reaches the chest and chamber
+// action range without requiring a second frost tile.
+const clearDisk = (x,y) => {
+  for (let dy=-3;dy<=3;dy++) for (let dx=-3;dx<=3;dx++)
+    if (dx*dx+dy*dy<=9 && (!walk(x+dx,y+dy)||isFireLavaCrack(x+dx,y+dy))) return false;
+  return true;
+};
+assert(clearDisk(450,252), 'dry starting bank beyond bridge fissure');
+const reached = new Set(['450,252']);
+const accessible = [[450,252]];
+for (const [x,y] of accessible) {
+  for (const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+    const X=x+dx, Y=y+dy, key=`${X},${Y}`;
+    if (X<248||X>465||Y<240||Y>350||reached.has(key)||!clearDisk(X,Y)) continue;
+    reached.add(key);
+    accessible.push([X,Y]);
+  }
+}
+assert(reached.has('329,304'), 'precision route must reach the pictured part of the plateau');
+assert(reached.has('288,334'), 'precision route must reach the new dry chest');
+assert(accessible.some(([x,y])=>Math.hypot(x-FIRE_VOLCANO_ENTRY.x,y-FIRE_VOLCANO_ENTRY.y)<=22),
+  'precision route must reach chamber action range');
+for (const [x,y] of [[443,229],[414,276],[357,285],[368,296]]) {
+  assert(damagingFireFissure(newFireAdventure(),x,y), `uncovered visible lava still burns at ${x},${y}`);
+}
+assert(!walk(389,327), 'stone pads never extend walkable terrain over the cliff');
