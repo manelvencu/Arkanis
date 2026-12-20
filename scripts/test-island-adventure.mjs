@@ -3,10 +3,10 @@ import {
   createIslandProgress, islandPoint, isDryIslandLand, isIslandWalkable, tideStepState,
   ISLAND_TRAIL, SECRET_VINES, SECRET_CACHE, LAGOON_BANK, VILLAGE_BANK, ISLAND_TEMPLE,
   LAGOON_STEPS, STONE_START, STONE_END, JAGUAR_HOME, JAGUAR_PATROL, VILLAGE_NPCS, ISLAND_PLANTS, steadyStepCenter,
-  SHORE_TOOL, SHORE_ARCH, SHORE_BOARD, EAST_ISLAND_GATE, FALLEN_CEIBA, inMacheteArc
+  SHORE_TOOL, SHORE_ARCH, SHORE_BOARD, EAST_ISLAND_GATE, FALLEN_CEIBA, inMacheteArc, ISLAND_THICKETS, thicketFrame, thicketDistance
 } from '../src/islandAdventure.ts';
 import { FALLS_START,FALLS_LOOKOUT,FALLS_REFUGE,FALLS_PRISM,FALLS_SHORTCUT,FALLS_CACHE,
-  FALLS_CURTAINS,isFallsWalkable,fallsCurtainState,touchingFallsCurtain,FALLS_ROCKS,FALLS_ROCK_RADIUS,fallsRockState } from '../src/islandWaterfall.ts';
+  isFallsWalkable,FALLS_ROCKS,FALLS_ROCK_RADIUS,fallsRockState,fallingRockY } from '../src/islandWaterfall.ts';
 import { isLostIslandShore, LOST_ISLAND_LANDING } from '../src/lostIslandShore.ts';
 function reaches(start,end,ok){
   const grid=3, point=(x,y)=>islandPoint(x*grid,y*grid),
@@ -76,19 +76,33 @@ assert(reaches(VILLAGE_BANK,EAST_ISLAND_GATE,noLog),'ceiba preserves exit to the
 assert(reaches(VILLAGE_BANK,ISLAND_TEMPLE,noLog),'ceiba preserves temple access');
 for(const target of [FALLS_LOOKOUT,FALLS_REFUGE,FALLS_PRISM,FALLS_SHORTCUT,FALLS_CACHE])
   assert(reaches(FALLS_START,target,isFallsWalkable),'falls reachable '+JSON.stringify(target));
-FALLS_CURTAINS.forEach((_,i)=>assert(!reaches(FALLS_START,FALLS_PRISM,
-  p=>isFallsWalkable(p)&&!touchingFallsCurtain(p,i)), 'no shortcut around curtain '+i));
-assert.equal(fallsCurtainState(0,0),'open');
-assert.equal(fallsCurtainState(0,1900),'warning');
-assert.equal(fallsCurtainState(0,2300),'closed');
-assert.equal(fallsCurtainState(0,3600),'open');
-assert.equal(FALLS_ROCKS.length,3);
-assert(FALLS_ROCKS.every(isFallsWalkable),'falling rocks are marked on the trail');
-for(const [i,at] of FALLS_ROCKS.entries()){
-  assert.equal(fallsRockState(i,3570-i*1020).phase,'warning');
-  assert.equal(fallsRockState(i,3570-i*1020+850).phase,'impact');
-  assert.equal(fallsRockState(i,3570-i*1020+1190).phase,'quiet');
-  assert([...FALLS_CURTAINS,FALLS_REFUGE,FALLS_START,FALLS_PRISM].every(p=>
-    Math.hypot(at.x-p.x,at.y-p.y)>FALLS_ROCK_RADIUS+59),'do not layer rocks over another hazard or a refuge');
+assert.equal(ISLAND_THICKETS.length,3);
+assert(ISLAND_THICKETS.every(isDryIslandLand),'cuttable plants sit on dry land');
+assert.equal(thicketFrame(undefined,0),3);
+assert.equal(thicketFrame(1000,10999),0);
+assert.equal(thicketFrame(1000,11000),1);
+assert.equal(thicketFrame(1000,11330),2);
+assert.equal(thicketFrame(1000,11660),3);
+assert.equal(thicketFrame(createIslandProgress().thicketCuts[0],32000),3,'new game resets cut plants');
+for(const [i,center] of ISLAND_THICKETS.entries()){
+  const start=i===2?VILLAGE_BANK:ISLAND_TRAIL;
+  const reachable=[[-32,0],[32,0],[0,-23],[0,23]].some(([dx,dy])=>
+    reaches(start,{x:center.x+dx,y:center.y+dy},p=>noLog(p)&&
+      ISLAND_THICKETS.every(plant=>thicketDistance(p,plant)>=24)));
+  assert(reachable,'each mature thicket can be approached to use the machete '+i);
 }
-console.log('Lost Island: lagoon routes, combat range, log access, waterfall route and mandatory timed crossings.');
+assert.equal(FALLS_ROCKS.length,6);
+assert(FALLS_ROCKS.every(isFallsWalkable),'falling rocks land on the trail');
+for(const [i,at] of FALLS_ROCKS.entries()){
+  const cycle=3570-i*605;
+  assert.equal(fallsRockState(i,cycle).phase,'falling');
+  assert.equal(fallsRockState(i,cycle+1080).phase,'impact');
+  assert.equal(fallsRockState(i,cycle+1390).phase,'quiet');
+  assert([FALLS_REFUGE,FALLS_START,FALLS_PRISM].every(p=>
+    Math.hypot(at.x-p.x,at.y-p.y)>FALLS_ROCK_RADIUS+30),'safe landmarks stay clear of impacts');
+  const top=at.y-225;
+  assert(fallingRockY(at.y,top,0)<top,'boulder enters from above the viewport');
+  assert(fallingRockY(at.y,top,.5)>fallingRockY(at.y,top,.1));
+  assert.equal(fallingRockY(at.y,top,1),at.y);
+}
+console.log('Lost Island: tides, regrowing thickets, melee arc, waterfall route and six natural rockfalls.');

@@ -8,17 +8,17 @@ export const MOUNTAIN_SECTION_WIDTH=2160;
 export const MOUNTAIN_WIDTH=MOUNTAIN_SECTION_WIDTH*14, MOUNTAIN_HEIGHT=1930;
 const SECTION_DATA=[
   ['forest','Bosque de abetos','La vara brilla sobre la roca; salta para recogerla.',1680],
-  ['wind','Cornisa del viento','Agáchate en las ráfagas o espera tras las rocas.',1500],
+  ['wind','Cornisa del viento','Espera tras las rocas; cruza las cornisas saltando entre ráfagas.',1500],
   ['log','Barranco del tronco','Busca el sedal en la repisa y empuja el tronco hasta el barranco.',1320],
   ['rope','Pared de cuerdas','Sube la escalera, salta a la otra repisa y usa la cuerda.',1140],
   ['bear','Territorio del oso','Si el oso se prepara para cargar, usa la repisa. Busca el anzuelo en el refugio.',930],
   ['thin-ice','Lago bajo la nieve','El hielo se agrieta al pisarlo. Las rocas claras no se hunden.',750],
-  ['penguins','Terraza del iglú','Salta sobre las bolas de nieve y monta la caña al pie del iglú.',570],
+  ['penguins','Terraza del iglú','Escapa de las bolas de nieve por las repisas y monta la caña al pie del iglú.',570],
   ['chute','Tobogán helado','Carril alto rápido o ruta baja más controlable: ambos van a la garganta.',570],
-  ['icicles','Sendero de carámbanos','Mira la nieve que cae: marca dónde va a llegar el hielo.',750],
+  ['icicles','Sendero de carámbanos','El polvo anuncia el hielo que caerá. Enlaza las repisas cuando se despeje el camino.',750],
   ['bridge','Puente colgante','Las tablas oscilan con el viento. Descansa sobre la roca central.',930],
   ['gallery','Galería de hielo','Abajo hay paso seguro; arriba, monedas entre pilares.',1110],
-  ['avalanche','Ladera de avalancha','De refugio en refugio. Espera a que pase cada oleada.',1290],
+  ['avalanche','Ladera de avalancha','Sube a las rocas, deja pasar la avalancha por debajo y salta al siguiente refugio.',1290],
   ['bear-escape','Estrecho del oso','Usa los salientes y refugios para perder al oso cuesta abajo.',1470],
   ['floes','Último deshielo','Pasa de témpano en témpano para llegar al sendero de salida.',1650],
 ] as const;
@@ -44,7 +44,8 @@ add(0,0,500);add(0,500,450,0,'ice');add(0,950,780);
 add(0,1090,180,-72,'snow',true);rise(0);
 // 2. Open cornice broken by short snow stretches and shelters.
 add(1,0,287);add(1,287,493,0,'ice');add(1,780,180);
-add(1,960,495,0,'ice');add(1,1455,275);rise(1);
+add(1,1035,111,-57);add(1,1224,118,-19,'ice');add(1,1413,124,-52);
+add(1,1595,135);rise(1);
 // 3. Rod line on a short high detour before a gap too wide for a normal jump.
 add(2,0,925);add(2,408,178,-70,'snow',true);add(2,1215,515);rise(2);
 // 4. Ladder, low landing, short jump, second landing, rope, then the top trail.
@@ -57,14 +58,16 @@ add(4,920,205,-122,'snow',true);add(4,1171,152,-65,'snow',true);rise(4);
 add(5,0,370);add(5,618,108,0);add(5,967,106,-3);add(5,1319,115,0);
 add(5,1653,77,0);rise(5);
 // 7. Penguin terrace and igloo; the other side is gated until fishing reward.
-add(6,0,2160);
-add(6,589,123,-57,'snow',true);add(6,1060,125,-61,'snow',true);
+add(6,0,746);add(6,805,109,-62);add(6,981,101,-22,'ice');add(6,1143,153);
+add(6,1367,110,-63);add(6,1542,102,-20,'ice');add(6,1704,456);
+add(6,589,123,-57,'snow',true);add(6,1189,90,-60,'snow',true);
 // 8. Two lanes on the chute. Two one-way shelves lead into the high, icy lane.
 add(7,0,475);add(7,475,525,0,'ice');add(7,1000,370);add(7,1370,360,0,'ice');
 add(7,180,158,-56,'snow',true);add(7,366,321,-105,'ice',true);
 add(7,710,331,-90,'ice',true);add(7,1071,280,-56,'ice',true);fall(7);
 // 9. Icicle corridor; each hazard has a traversable safe approach.
-add(8,0,675);add(8,675,220,0,'ice');add(8,895,835);fall(8);
+add(8,0,675);add(8,744,118,-49,'ice');add(8,926,151,-86);
+add(8,1159,110,-44,'ice');add(8,1337,393);fall(8);
 // 10. Two suspended decks with a stable rock midway.
 add(9,0,474);add(9,985,128);add(9,1608,122);fall(9);
 // 11. Optional sequence of progressively taller pillars over a safe low way.
@@ -72,10 +75,13 @@ add(10,0,1730);add(10,362,113,-65,'snow',true);add(10,507,119,-123,'ice',true);
 add(10,676,122,-184,'ice',true);add(10,859,121,-184,'ice',true);
 add(10,1041,118,-174,'ice',true);add(10,1210,133,-114,'ice',true);add(10,1389,132,-57,'snow',true);fall(10);
 // 12. Avalanche runout broken by marked refuges.
-add(11,0,417);add(11,417,1030,0,'ice');add(11,1447,283);fall(11);
+add(11,0,417);add(11,417,168,0,'ice');add(11,660,111,-64);
+add(11,844,126,0,'ice');add(11,1045,111,-68);add(11,1223,134,0,'ice');
+add(11,1430,105,-58);add(11,1605,125);fall(11);
 // 13. A lower, continuous route with short elevated refuges off the bear's path.
-add(12,0,870);add(12,870,860,0,'ice');add(12,499,120,-58,'snow',true);
-add(12,867,119,-61,'snow',true);add(12,1200,148,-60,'snow',true);fall(12);
+add(12,0,870);add(12,870,166,0,'ice');add(12,1098,124,-56);
+add(12,1296,145,-15,'ice');add(12,1515,215);add(12,499,120,-58,'snow',true);
+add(12,853,119,-61,'snow',true);fall(12);
 // 14. Floes across the thawed portion of the final stream.
 add(13,0,385);add(13,895,106);add(13,1480,680);
 export const MOUNTAIN_TERRAIN:readonly SnowSolid[]=terrain;
@@ -89,10 +95,10 @@ export const MOUNTAIN_LOGS=[
 ] as const;
 export const MOUNTAIN_COVERS=[
   {x:at(1,365),y:level(1),r:62},{x:at(1,710),y:level(1),r:63},
-  {x:at(1,1062),y:level(1),r:63},{x:at(1,1420),y:level(1),r:59},
-  {x:at(4,1570),y:level(4),r:76}, {x:at(11,450),y:level(11),r:87},
-  {x:at(11,841),y:level(11),r:87},{x:at(11,1242),y:level(11),r:85},
-  {x:at(12,695),y:level(12),r:57},{x:at(12,1455),y:level(12),r:62},
+  {x:at(1,1091),y:level(1)-57,r:42},{x:at(1,1471),y:level(1)-52,r:44},
+  {x:at(4,1570),y:level(4),r:76}, {x:at(11,711),y:level(11)-64,r:43},
+  {x:at(11,1093),y:level(11)-68,r:43},{x:at(11,1479),y:level(11)-58,r:43},
+  {x:at(12,695),y:level(12),r:57},{x:at(12,1160),y:level(12)-56,r:46},
 ] as const;
 export const MOUNTAIN_GUSTS=[
   {start:at(1,287),end:at(1,1480),direction:-1,offset:0},
@@ -112,8 +118,8 @@ export const MOUNTAIN_MARKERS=[
   {x:at(7,325),y:level(7)-113,label:'Tobogán rápido ↗'},
   {x:at(7,356),y:level(7)-22,label:'Sendero bajo →'},
   {x:at(10,358),y:level(10)-103,label:'Ruta de monedas ↗'},
-  {x:at(11,450),y:level(11)-58,label:'Refugio'},{x:at(11,841),y:level(11)-58,label:'Refugio'},
-  {x:at(11,1242),y:level(11)-58,label:'Refugio'},
+  {x:at(11,711),y:level(11)-121,label:'Refugio'},{x:at(11,1093),y:level(11)-125,label:'Refugio'},
+  {x:at(11,1479),y:level(11)-115,label:'Refugio'},
 ] as const;
 export const MOUNTAIN_BONUS_COINS=[
   {id:'frozen-gallery-1',x:at(10,733),y:level(10)-184},
@@ -128,20 +134,22 @@ function hazard(s:number,n:number,kind:HazardKind,x:number,w:number,offset=0,dy=
 export const MOUNTAIN_HAZARDS:readonly MountainHazard[]=[
   hazard(5,1,'thin-ice',433,139),hazard(5,2,'thin-ice',775,140),hazard(5,3,'thin-ice',1124,142),
   hazard(5,4,'thin-ice',1484,125),
-  hazard(6,1,'snowball',735,360,0),hazard(6,2,'snowball',1210,382,2.1),hazard(6,3,'snowball',1663,395,3.8),
-  hazard(8,1,'icicle',340,58,0.2),hazard(8,2,'icicle',529,63,1.8),hazard(8,3,'icicle',777,63,1.05),
-  hazard(8,4,'icicle',995,67,2.2),hazard(8,5,'icicle',1354,74,0.85),
+  hazard(6,1,'snowball',735,360,0),hazard(6,2,'snowball',1240,382,2.1),hazard(6,3,'snowball',1754,395,3.8),
+  hazard(8,1,'icicle',340,58,0.2),hazard(8,2,'icicle',529,63,1.8),hazard(8,3,'icicle',784,63,1.05,-49),
+  hazard(8,4,'icicle',997,67,2.2,-86),hazard(8,5,'icicle',1388,74,0.85),
+  hazard(8,6,'icicle',1203,61,3.2,-44),
   hazard(9,1,'hanging-bridge',487,485,0.45),hazard(9,2,'hanging-bridge',1127,469,2.1),
-  hazard(11,1,'avalanche',335,1050,.2),
+  hazard(11,1,'avalanche',335,1250,.2),
   hazard(13,1,'ice-floe',448,124,0.2),hazard(13,2,'ice-floe',622,120,1.2),hazard(13,3,'ice-floe',783,78,2.2),
   hazard(13,4,'ice-floe',1050,121,3.1),hazard(13,5,'ice-floe',1218,112,4.0),hazard(13,6,'ice-floe',1380,66,4.7),
 ];
 const ENCOUNTERS=[
   {x:at(4,736),y:level(4),lo:at(4,455),hi:at(4,1290),kind:'bear'},
   {x:at(6,730),y:level(6),lo:at(6,704),hi:at(6,752),kind:'penguin'},
-  {x:at(6,1204),y:level(6),lo:at(6,1183),hi:at(6,1230),kind:'penguin'},
-  {x:at(6,1656),y:level(6),lo:at(6,1641),hi:at(6,1680),kind:'penguin'},
-  {x:at(12,520),y:level(12),lo:at(12,390),hi:at(12,1530),kind:'bear'},
+  {x:at(6,1240),y:level(6),lo:at(6,1204),hi:at(6,1261),kind:'penguin'},
+  {x:at(6,1754),y:level(6),lo:at(6,1720),hi:at(6,1778),kind:'penguin'},
+  {x:at(12,520),y:level(12),lo:at(12,390),hi:at(12,1032),kind:'bear'},
+  {x:at(12,1615),y:level(12),lo:at(12,1545),hi:at(12,1714),kind:'bear'},
 ] as const;
 const HALF=13, BODY=45;
 const clamp=(n:number,min:number,max:number):number=>Math.max(min,Math.min(max,n));
@@ -193,7 +201,11 @@ export function mountainHazardView(s:MountainState,h:MountainHazard):MountainHaz
   }else if(h.kind==='snowball'){
     const t=wrap(s.clock+h.offset,4.6);
     if(t<.85){phase='warning';progress=t/.85;w=42;}
-    else if(t<2.31){phase='active';progress=(t-.85)/1.46;x-=w*progress;w=40;}
+    else if(t<2.31){
+      phase='active';progress=(t-.85)/1.46;x-=w*progress;w=40;
+      // Thrown snow can clear a gap, but flies low enough to dodge on the shelves.
+      y-=Math.sin(Math.PI*progress)*12;
+    }
     else phase='gone';
   }else if(h.kind==='avalanche'){
     const t=wrap(s.clock+h.offset,7.2);

@@ -27,6 +27,19 @@ const stairs=(s,i)=>{
   to(s,at(i+1,125));
 };
 const reachableAt=(point)=>MOUNTAIN_TERRAIN.some(p=>point.x>=p.x&&point.x<=p.x+p.w&&point.y===p.y);
+// Grounded footholds for the five revised danger sections. Verify against the
+// actual integration physics, not a second approximation of the jump arc.
+function ridge(s,i,edges){
+  for(const [takeoff,landing] of edges){
+    const edge=at(i,takeoff), center=at(i,landing);
+    to(s,edge-19,{down:false});
+    assert(s.grounded,`grounded at the lip of ${i}:${takeoff}`);
+    tick(s,1,{move:1,jump:true});
+    until(s,()=>s.grounded,p=>({move:p.x<center?1:0}),150);
+    assert(s.x>edge,`jump crossed the lip of ${i}:${takeoff} (x=${s.x-at(i,0)}, feet=${s.feet-at(i,0)})`);
+  }
+}
+
 
 assert.deepEqual(MOUNTAIN_SECTIONS.map(s=>s.id),[
   'forest','wind','log','rope','bear','thin-ice','penguins',
@@ -89,6 +102,16 @@ const ball=MOUNTAIN_HAZARDS.find(h=>h.kind==='snowball');
 const hit=sample(6,0,{x:ball.x-50,clock:.85+50/ball.w*1.46});
 tick(hit,2);assert(hit.energy<100);
 
+// Running without jumping now falls on all five new routes, even with no
+// damage or knockback; the risk cannot be bypassed by holding right.
+for(const [i,position] of [[1,834],[6,654],[8,548],[11,466],[12,943]]){
+  const runner=sample(i,position,{invulnerable:30,vx:236});
+  until(runner,()=>runner.falls>0,{move:1},240);
+  assert(Math.abs(runner.x-MOUNTAIN_CHECKPOINTS[i].x)<1);
+}
+const highShelter=sample(11,711,{feet:level(11)-64,clock:1.955});
+tick(highShelter,50);assert.equal(highShelter.energy,100);
+assert.equal(highShelter.falls,0);
 const ascent=createMountainState();
 const measured=[];
 function attained(s,i){
@@ -99,7 +122,8 @@ function attained(s,i){
 attained(ascent,0);
 to(ascent,at(0,1045));jump(ascent);assert(ascent.parts[0]);stairs(ascent,0);attained(ascent,1);
 // Brace through the gusts rather than requiring exact steering into a moving hazard.
-until(ascent,()=>ascent.x>=at(1,1675),s=>({move:1,down:mountainWind(s).mode==='gust'}),1800);
+until(ascent,()=>ascent.x>=at(1,861),s=>({move:1,down:mountainWind(s).mode==='gust'}),1800);
+ridge(ascent,1,[[960,1108],[1146,1270],[1342,1468],[1537,1658]]);
 stairs(ascent,1);attained(ascent,2);
 to(ascent,at(2,377));jump(ascent);assert(ascent.parts[1]);
 to(ascent,at(2,1530));assert(ascent.bridges[0]);stairs(ascent,2);attained(ascent,3);
@@ -117,12 +141,8 @@ for(const off of [348,550,699,896,1039,1238,1401,1584]){
   to(ascent,at(5,off));jump(ascent);
 }
 stairs(ascent,5);attained(ascent,6);
-until(ascent,()=>ascent.x>=MOUNTAIN_IGLOO.x,s=>{
-  const threatened=MOUNTAIN_HAZARDS.filter(h=>h.kind==='snowball').some(h=>{
-    const v=mountainHazardView(s,h);return v.phase==='active'&&v.x>=s.x-13&&v.x<s.x+118;
-  });
-  return {move:1,jump:s.grounded&&threatened};
-});
+ridge(ascent,6,[[746,861],[914,1024],[1082,1191],[1296,1421],[1477,1595],[1644,1780]]);
+to(ascent,MOUNTAIN_IGLOO.x);
 tick(ascent,1,{action:true});assert(ascent.rod&&!ascent.entry);
 tick(ascent,1,{action:true});assert(ascent.entry);
 assert.equal(ascent.falls,0);
@@ -134,13 +154,16 @@ to(descent,at(7,128));attained(descent,7);
 to(descent,at(7,158));jump(descent);
 to(descent,at(7,334));jump(descent);
 to(descent,at(8,128));attained(descent,8);
+ridge(descent,8,[[675,800],[862,996],[1077,1214],[1269,1423]]);
 to(descent,at(9,128));attained(descent,9);
 for(const off of [458,963,1101,1565]){to(descent,at(9,off));jump(descent);}
 to(descent,at(10,125));attained(descent,10);
 for(const off of [338,456,603,776,959]){to(descent,at(10,off));jump(descent);}
 to(descent,at(11,125));attained(descent,11);
 assert.equal(descent.coinPickups.length,MOUNTAIN_BONUS_COINS.length);
+ridge(descent,11,[[585,713],[771,903],[970,1095],[1156,1287],[1357,1474],[1535,1670]]);
 to(descent,at(12,125));attained(descent,12);
+ridge(descent,12,[[1036,1151],[1222,1365],[1441,1587]]);
 to(descent,at(13,125));attained(descent,13);
 for(const off of [362,544,723,840,976,1149,1310,1423]){to(descent,at(13,off));jump(descent);}
 to(descent,at(13,2000));

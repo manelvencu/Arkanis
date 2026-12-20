@@ -11,14 +11,14 @@ La Joya de Arkanis se rompe en ocho fragmentos. El objetivo narrativo es reunirl
 | Inicio | Intro, selección de Tiana, Lupe, Manel o Cintia. | Entrenamiento. |
 | Entrenamiento | Cuatro retos: destreza entre zarzas, magia con vasijas, fuerza empujando un bloque a una placa y salto sobre un tronco. Se conservan las monedas y las tres cabañas. | El arco de las cuatro habilidades permite el viaje por el mapa a La Aldea al superar los cuatro retos. |
 | La Aldea | Exploración, vecinos, cabañas de monedas, vino y bendición, e iglesia. Explorador con marcha animada y párroco renovado; este entrega el portador. | Con el portajoyas del párroco se desbloquea la salida a Las Tierras del Fuego. |
-| Tierras del Fuego | Poblado de basalto, caminos y puentes, alijos animados de losetas, grietas térmicas de todo el mapa y cuatro guardianes de obsidiana y una [herrería opcional](fire-workshop.md). [Navegación](fire-lands-navigation.md). | Recoger losetas, elegir cruces y escapar de los guardianes hasta el volcán; sin contador de grietas ni requisito de sellado. |
+| Tierras del Fuego | Poblado de basalto, caminos y puentes, alijos animados de losetas, grietas térmicas de todo el mapa y cuatro vigilantes de obsidiana. El poblado ofrece el Pulso de Fragua defensivo; la [herrería opcional](fire-workshop.md) sigue siendo un reto separado. [Navegación](fire-lands-navigation.md). | Recoger losetas, elegir cruces y escapar de los guardianes hasta el volcán; sin contador de grietas ni requisito de sellado. |
 | Interior del volcán | Tramo lateral de plataformas, bolas de lava desde arriba y abajo sin aviso, obstáculo empujable, tótems de control y desafío final. | Recuperar el fragmento de fuego. La cinemática lo encaja en el portador y el portal del exterior permite viajar al Desierto. |
-| Desierto de Mil Soles | Exterior, templo, tienda, alfombra y laberinto. El laberinto entrega el fragmento del Desierto y habilita su salida. | El Mar Esmeralda. |
-| Mar Esmeralda | [Orilla y construcción de la balsa](emerald-shore.md), [travesía marítima](emerald-voyage.md) de 5120 × 3840 con viento, arrecifes, remolinos, serpientes, refugios y dos sellos de marea. | Los dos sellos son llaves, no fragmentos. Abren el Santuario de las Mareas. |
+| Desierto de Mil Soles | Exterior con escorpiones, templo, tienda, alfombra y laberinto con [tótem de energía en la entrada](desert-dangers-and-totem.md). El fragmento habilita la salida. | El Mar Esmeralda. |
+| Mar Esmeralda | [Orilla y construcción de la balsa](emerald-shore.md), [travesía marítima](emerald-voyage.md) de 5120 × 3840 con viento, arrecifes, remolinos, serpientes, refugios, boyas con luz al alcanzarlas y dos sellos de marea. | Los dos sellos son llaves, no fragmentos. Abren el Santuario de las Mareas. |
 | Santuario de las Mareas | [Interior habitado y mural deslizante de imagen 4 × 4](emerald-sanctuary.md), dificultad intermedia; sin cronómetro. | Recuperar el único fragmento del Mar Esmeralda. Volver a la balsa y cruzar el último temporal hasta la bruma. |
-| La Isla Perdida | [Playas, selva, laguna, poblado y Gran Cascada](lost-island.md); combate opcional y pasos entre corrientes. | Obtener el prisma, resolver el reto de dos rayos del Templo de la Luz y recoger el fragmento. |
+| La Isla Perdida | [Playas, selva, laguna, poblado y Gran Cascada](lost-island.md); combate animado con machete, maleza que rebrota y desprendimientos en la cascada. | Obtener el prisma, resolver el reto de dos rayos del Templo de la Luz y recoger el fragmento. |
 | Regreso por Mar Esmeralda | Travesía independiente de noroeste a sudeste tras obtener el fragmento insular. | Atracar en la costa y viajar por el mapa a Las Montañas Heladas. |
-| Las Montañas Heladas | [Siete plataformas de subida, caña e iglú, siete plataformas de descenso](frozen-mountains.md). | Pescar cinco peces, colocar el quinto fragmento y descender hacia el Bosque Oscuro. |
+| Las Montañas Heladas | [Siete plataformas de subida, caña e iglú, siete plataformas de descenso y saltos de precisión](frozen-mountains.md). | Pescar cinco peces, colocar el quinto fragmento y descender hacia el Bosque Oscuro. |
 | Resto de mundos / Castillo | Hay arte para los fragmentos de bosque, cocodrilos y ruinas; disponer de arte no equivale a disponer de un mundo jugable. | Diseñar rutas y retos antes de conectarlos al flujo de juego. |
 
 **La Aldea y el entrenamiento son prólogos jugables**, no fragmentos adicionales. Los rótulos del menú de desarrollo agrupan pantallas y no son posiciones del portador. Los ocho motivos dibujados en la joya representan fuego, bosque, mar, desierto, ruinas, cocodrilos, isla y hielo; ese inventario de arte no fija por sí solo el orden futuro del mapa.
@@ -31,11 +31,11 @@ La Joya de Arkanis se rompe en ocho fragmentos. El objetivo narrativo es reunirl
 | Rayo | Espacio en las escenas que lo ofrecen (p. ej., entrenamiento, Aldea, Desierto exterior). | Botón de acción. |
 | Entrenamiento: empujar / saltar | Avanzar contra el bloque / Mayús (Shift). | Cruceta hacia el bloque / botón de salto. |
 | Cofres, conversaciones y fragmentos | Acción contextual, normalmente Espacio; algunos diálogos aceptan también Intro. | Botón de acción o pulsación según el aviso de la escena. |
-| Grietas y cofres de Fuego | Espacio junto a un elemento válido. M alterna la vista general. | Botón de acción. |
+| Grietas y cofres de Fuego | Espacio compra/interactúa o coloca losetas; en ausencia de otra acción, lanza el pulso adquirido. M alterna la vista general. | Botón de acción. |
 | Plataformas del volcán | Flechas izquierda/derecha o A/D; Espacio, ↑ o W para saltar; empuje al avanzar contra el bloque; Escape para salir. | Controles laterales y botón de salto. |
 | Mar Esmeralda: navegar / mapa / vela | Flechas o WASD / M / V; Espacio para atracar y actuar. | Cruceta, botón mapa, vela y acción. |
 | Santuario: mural deslizante | Espacio para abrir; flechas mueven el hueco, clic en pieza adyacente. | Toque en pieza adyacente; botones numerar, reiniciar y cerrar. |
-| Isla: explorar y actuar | Flechas / acción contextual (Espacio); empujar avanzando. | Cruceta y acción. |
+| Isla: explorar y actuar | Flechas / acción contextual (Espacio), también para esgrimir el machete; empujar avanzando. | Cruceta y acción. |
 | Templo de la Luz | Flechas para elegir espejo, Espacio para girarlo, Escape para salir. | Tocar espejo; botones de pista, reinicio, recogida y regreso. |
 | Portador | J en escenas con el HUD común cuando está disponible; Escape o J para cerrar. | Tocar el centro de la barra superior; botón «Volver a la aventura» para cerrar. |
 | Menú de prueba | Acceso reservado (no visible en HUD); Escape para volver. | Una vez abierto, deslizamiento por la lista y toque al soltar. |

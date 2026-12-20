@@ -1,5 +1,7 @@
 import * as Phaser from 'phaser';
-import type { CharacterId } from '../gameData';
+import { characters, type CharacterId } from '../gameData';
+import { FIRE_ADVENTURE_REGISTRY_PREFIX } from '../fireLandsAdventure';
+import { resetVillageProgress } from '../villageProgress';
 
 interface GameOverData {
   characterId: CharacterId;
@@ -92,6 +94,8 @@ export class GameOverScene extends Phaser.Scene {
     this.scene.stop(this.sourceSceneKey);
     if (this.sourceSceneKey !== 'TrainingScene') {
       this.scene.stop('TrainingScene');
+      resetVillageProgress();
+      for (const { id } of characters) this.registry.remove(FIRE_ADVENTURE_REGISTRY_PREFIX + id);
     }
     this.scene.start('TrainingScene', { characterId: this.characterId });
   }

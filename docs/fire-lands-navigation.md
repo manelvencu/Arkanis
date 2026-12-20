@@ -49,10 +49,14 @@ el volcán y el portal.
   Las 15 losetas exteriores se conceden una sola vez y cada loseta se anima hacia
   el contador del HUD al recogerla. El taller añade dos losetas opcionales
   al resolver su reto de tres placas (17 unidades máximas en total).
-- En la plataforma de la Cámara, tres pasos cortos de basalto cubren
-  solo sus huellas visibles. Las grietas circundantes siguen activas,
-  el cruce previo del puente no cambia y el saliente sigue teniendo
-  el precipicio como límite.
+- En la plataforma de la Cámara se mantienen las grietas originales y el
+  Arcón del saliente. No hay peldaños añadidos ni cambios al puente previo.
+- La fragua del poblado enseña el Pulso de Fragua por 20 monedas, una vez por
+  partida. Espacio o Acción proyecta una onda corta en la dirección apuntada
+  y aparta a los vigilantes sin matarlos. La onda no atraviesa paredes ni
+  lava; la recarga dura 2,6 s. Las interacciones cercanas tienen prioridad.
+- Agotar la energía por una grieta o por un vigilante muestra Game Over, no
+  una reaparición. Los arcones de descanso curan mientras estás vivo.
 - La máscara de lava se genera ejecutando
   `node scripts/scan-fire-lands-lava.mjs [overlay.png]`. El algoritmo usa
   el mapa original y el suelo transitable; excluye los brillos dorados

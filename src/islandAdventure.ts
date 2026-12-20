@@ -26,6 +26,22 @@ export const VILLAGE_CHECKPOINT = p(550,219);
 export const ISLAND_TEMPLE = p(372,132);
 export const VILLAGE_NPCS = [p(567,209),p(299,214)] as const;
 export const ISLAND_PLANTS = [p(185,571),p(356,456),p(509,393),p(277,531),p(817,227),p(948,204)] as const;
+// The outer trail, the uphill bend and the far side of the village.
+export const ISLAND_THICKETS = [p(213,647),p(299,513),p(937,207)] as const;
+export const THICKET_REGROW_MS = 10000;
+export const THICKET_GROWTH_MS = 660;
+export function thicketFrame(cutAt:number|undefined, time:number):0|1|2|3 {
+  if(cutAt===undefined)return 3;
+  const age=time-cutAt;
+  if(age<THICKET_REGROW_MS)return 0;
+  if(age<THICKET_REGROW_MS+THICKET_GROWTH_MS/2)return 1;
+  if(age<THICKET_REGROW_MS+THICKET_GROWTH_MS)return 2;
+  return 3;
+}
+export function thicketDistance(a:IslandPoint,b:IslandPoint):number {
+  return Math.hypot(a.x-b.x,(a.y-b.y)*1.6);
+}
+
 export const JAGUAR_HOME = p(391,421);
 export const JAGUAR_PATROL = [p(369,431),p(425,415),p(409,458)] as const;
 export const FALLEN_CEIBA = islandPoint(457,421);
@@ -99,11 +115,13 @@ export interface IslandAdventureProgress {
   secretOpen: boolean;
   stoneMoved: boolean;
   pantherHealth: number;
+  activeTime: number;
+  thicketCuts: Partial<Record<number,number>>;
   fallsCheckpoint: boolean;
   solarPrism: boolean;
   checkpoint: IslandCheckpoint;
 }
 export function createIslandProgress(): IslandAdventureProgress {
-  return {tool:false,trailOpen:false,secretOpen:false,stoneMoved:false,pantherHealth:PANTHER_HEALTH,
+  return {tool:false,trailOpen:false,secretOpen:false,stoneMoved:false,pantherHealth:PANTHER_HEALTH,activeTime:0,thicketCuts:{},
     fallsCheckpoint:false,solarPrism:false,checkpoint:'trail'};
 }

@@ -3,7 +3,7 @@ import * as Phaser from 'phaser';
 import { characters, type CharacterId } from '../gameData';
 import { getCharacterAssets, getCharacterDisplayScale } from '../characterAssets';
 import {
-  FIRE_CACHES, FIRE_VOLCANO_ENTRY, FIRE_VOLCANO_RETURN, FIRE_ONWARD_PORTAL,
+  FIRE_CACHES, FIRE_VOLCANO_ENTRY, FIRE_VOLCANO_RETURN, FIRE_ONWARD_PORTAL, FIRE_PULSE_FORGE, FIRE_PULSE_COOLDOWN_MS, buyFireForgePulse,
   FIRE_ADVENTURE_REGISTRY_PREFIX, newFireAdventure, collectFireCache, hasFireCacheRecovery, useFireCacheRecovery,
   findFireTilePlacement, placeFireTile, damagingFireFissure, isFireLavaCrack,
   type FireAdventureProgress, type FireFrostTile, type FireCache
@@ -11,9 +11,11 @@ import {
 import { WORKSHOP_DOOR, isWorkshopDoorApproach } from '../fireWorkshop';
 import { FIRE_LAVA_MASK } from '../fireLandsLavaMask';
 import { getVillageProgress, setVillageEnergy } from '../villageProgress';
-import { isFireLandsWalkable, FIRE_LANDS_HOUSES, FIRE_LANDS_ART_SCALE, FIRE_LANDS_PROP_TYPES, FIRE_LANDS_PROPS, FIRE_NORTHWEST_BRIDGE_OCCLUDERS, FIRE_CAVE_BASALT_STEPS, fireNorthwestBridgeHorizontalStep } from '../fireLandsNavigation';
+import { isFireLandsWalkable, FIRE_LANDS_HOUSES, FIRE_LANDS_ART_SCALE, FIRE_LANDS_PROP_TYPES, FIRE_LANDS_PROPS, FIRE_NORTHWEST_BRIDGE_OCCLUDERS, fireNorthwestBridgeHorizontalStep } from '../fireLandsNavigation';
 import { createFireVillagers, preloadFireVillagers, updateFireVillagers, type FireVillager } from '../fireLandsVillagers';
-import { createFireGuardians, preloadFireGuardian, resetFireGuardians, updateFireGuardians, OBSIDIAN_GUARDIAN_DAMAGE, type FireGuardian } from '../fireLandsGuardian';
+import { createFireGuardians, preloadFireGuardian, updateFireGuardians, OBSIDIAN_GUARDIAN_DAMAGE, type FireGuardian } from '../fireLandsGuardian';
+import { FORGE_PULSE_RADIUS, FORGE_PULSE_HALF_ANGLE, repelGuardian } from '../fireLandsGuardianBehavior';
+import { getCoinBalance } from '../coinWallet';
 import { createPlayableUi, preloadPlayableUiAssets, type PlayableUiController } from '../playableSceneUi';
 
 interface FireLandsSceneData {
@@ -63,6 +65,7 @@ const DAMAGE_MASK_HEIGHT = 1050;
 type ActionTarget =
   | { kind: 'tile'; tile: FireFrostTile }
   | { kind: 'cache'; cache: FireCache }
+  | { kind: 'forge' }
   | { kind: 'workshop' }
   | { kind: 'volcano' }
   | { kind: 'portal' };
@@ -83,7 +86,9 @@ export class FireLandsScene extends Phaser.Scene {
   private actionRequested = false;
   private overviewEnabled = false;
   private lastDamageAt = -FIRE_DAMAGE_COOLDOWN_MS;
-  private recovering = false;
+  private gameOver = false;
+  private pulseReadyAt = 0;
+  private aim = { x: 1, y: 0 };
   private transitioning = false;
   private returning = false;
   private adventure!: FireAdventureProgress;
@@ -114,7 +119,9 @@ export class FireLandsScene extends Phaser.Scene {
     this.damageViewFeet = undefined;
     this.actionRequested = false;
     this.lastDamageAt = -FIRE_DAMAGE_COOLDOWN_MS;
-    this.recovering = false;
+    this.gameOver = false;
+    this.pulseReadyAt = 0;
+    this.aim = { x: 1, y: 0 };
     this.transitioning = false;
     this.returning = data.returnFromVolcano ?? false;
     this.status = '';
@@ -226,28 +233,33 @@ export class FireLandsScene extends Phaser.Scene {
     const action = this.actionRequested;
     this.mapRequested = this.actionRequested = false;
     const touchAction = this.ui.consumeShootRequest();
-    if (this.recovering || this.transitioning) return;
+    if (this.gameOver || this.transitioning) return;
     updateFireVillagers(this.villagers, delta);
     if (map) this.toggleOverview();
     if (this.overviewEnabled) {
       this.updateAdventureHud();
       return;
     }
-    const feet = this.playerFeet();
-    const safeCache = FIRE_CACHES.some(cache => cache.rest && Math.hypot(cache.x - feet.x, cache.y - feet.y) <= CACHE_ACTION_DISTANCE);
-    updateFireGuardians(this.guardians, feet, delta,
-      () => this.takeWorldDamage(time, OBSIDIAN_GUARDIAN_DAMAGE, '¡Guardián de obsidiana! Aléjate de su territorio.'),
-      point => isFireLavaCrack(point.x, point.y), safeCache);
-    if (this.recovering) return;
-    if (action || touchAction) this.performAction();
-    if (this.transitioning) return;
-    (this.player.body as Phaser.Physics.Arcade.Body).setVelocity(0);
     let x = 0;
     let y = 0;
     if (this.cursors.left.isDown || this.ui.touchDirections.left) x -= 1;
     if (this.cursors.right.isDown || this.ui.touchDirections.right) x += 1;
     if (this.cursors.up.isDown || this.ui.touchDirections.up) y -= 1;
     if (this.cursors.down.isDown || this.ui.touchDirections.down) y += 1;
+    if (x || y) {
+      const length = Math.hypot(x, y);
+      this.aim = { x: x / length, y: y / length };
+    }
+    // A timely defensive input can interrupt a guardian before its contact hit.
+    if (action || touchAction) this.performAction();
+    if (this.transitioning) return;
+    const feet = this.playerFeet();
+    const safeCache = FIRE_CACHES.some(cache => cache.rest && Math.hypot(cache.x - feet.x, cache.y - feet.y) <= CACHE_ACTION_DISTANCE);
+    updateFireGuardians(this.guardians, feet, delta,
+      () => this.takeWorldDamage(time, OBSIDIAN_GUARDIAN_DAMAGE, '¡Guardián de obsidiana! Aléjate de su territorio.'),
+      point => isFireLavaCrack(point.x, point.y), safeCache);
+    if (this.gameOver) return;
+    (this.player.body as Phaser.Physics.Arcade.Body).setVelocity(0);
 
     if (x === 0 && y === 0) {
       this.player.anims.stop();
@@ -315,7 +327,7 @@ export class FireLandsScene extends Phaser.Scene {
   }
 
   private toggleDamageView(): void {
-    if (this.recovering || this.transitioning || !this.damageViewButton) return;
+    if (this.gameOver || this.transitioning || !this.damageViewButton) return;
     this.damageViewEnabled = !this.damageViewEnabled;
     this.damageViewButton.setBackgroundColor(this.damageViewEnabled ? '#8b2159' : '#211821');
     this.damageViewLegend.setVisible(this.damageViewEnabled);
@@ -405,6 +417,9 @@ export class FireLandsScene extends Phaser.Scene {
       Math.hypot(point.x - FIRE_ONWARD_PORTAL.x, point.y - FIRE_ONWARD_PORTAL.y) <= GATE_ACTION_DISTANCE) {
       return { kind: 'portal' };
     }
+    if (Math.hypot(point.x - FIRE_PULSE_FORGE.x, point.y - FIRE_PULSE_FORGE.y) <= FIRE_PULSE_FORGE.reach) {
+      return { kind: 'forge' };
+    }
     if (isWorkshopDoorApproach(point.x, point.y)) return { kind: 'workshop' };
     // Pressing Action directly beside an exhausted chest must not spend a
     // frost tile on a crack just outside the chest's own safe rock.
@@ -413,7 +428,7 @@ export class FireLandsScene extends Phaser.Scene {
       Math.hypot(cache.x - point.x, cache.y - point.y) <= 9);
     if (chestAtHand) return { kind: 'cache', cache: chestAtHand };
     const tile = findFireTilePlacement(this.adventure, point.x, point.y, TILE_ACTION_DISTANCE);
-    if (tile) consider({ kind: 'tile', tile }, tile, TILE_ACTION_DISTANCE);
+    if (tile && (this.adventure.tiles > 0 || !this.adventure.forgePulseOwned)) consider({ kind: 'tile', tile }, tile, TILE_ACTION_DISTANCE);
     for (const cache of FIRE_CACHES) {
       if (!this.adventure.opened.includes(cache.id) || hasFireCacheRecovery(this.adventure, cache)) {
         consider({ kind: 'cache', cache }, cache, CACHE_ACTION_DISTANCE);
@@ -466,29 +481,12 @@ export class FireLandsScene extends Phaser.Scene {
       ));
     }
     for (const tile of this.adventure.placedTiles) this.addFrostTile(tile, false);
-    this.createCaveBasaltSteps();
     // The entrance stands into the volcano face, with controls at its threshold.
     addGroundImage(VOLCANO_ART, FIRE_VOLCANO_ENTRY.x, FIRE_VOLCANO_ENTRY.y - 7, 57, 48);
     const gateName = this.add.text(FIRE_VOLCANO_ENTRY.x * WORLD_SCALE, (FIRE_VOLCANO_ENTRY.y - 58) * WORLD_SCALE,
       'CÁMARA DEL FUEGO', { fontFamily: 'Georgia', fontSize: '13px', color: '#ffdfa8',
         stroke: '#1e0f0b', strokeThickness: 4 }).setOrigin(0.5).setDepth(4000);
     gateName.setResolution(2);
-  }
-
-  private createCaveBasaltSteps(): void {
-    const stone = this.add.graphics().setDepth(2);
-    // Flat jagged slabs, with dark edges and thin warm reflections from lava.
-    FIRE_CAVE_BASALT_STEPS.forEach((outline, index) => {
-      const points = outline.map(([x,y]) => new Phaser.Math.Vector2(x * WORLD_SCALE, y * WORLD_SCALE));
-      const lip = points.map(({x,y}) => new Phaser.Math.Vector2(x, y + 1.1 * WORLD_SCALE));
-      const center = points.reduce((c,p) => c.add(p.clone().scale(1 / points.length)), new Phaser.Math.Vector2());
-      stone.fillStyle(0x302523, 1).fillPoints(lip, true);
-      stone.fillStyle(index === 1 ? 0x7d695b : 0x806c60, 1).fillPoints(points, true);
-      stone.fillStyle(0x594a44, 0.62).fillPoints([center, ...points.slice(3, 7)], true);
-      stone.lineStyle(0.55 * WORLD_SCALE, 0x382c29, 0.9).strokePoints(points, true);
-      stone.lineStyle(0.34 * WORLD_SCALE, 0xc49972, 0.74).strokePoints(points.slice(0, 3));
-      stone.lineStyle(0.26 * WORLD_SCALE, 0x53453e, 0.78).strokePoints([points[2], center, points[6]]);
-    });
   }
 
   private addFrostTile(tile: FireFrostTile, isLive = true): void {
@@ -518,7 +516,7 @@ export class FireLandsScene extends Phaser.Scene {
       fontFamily: 'Arial', color: '#fff0c8', fontSize: '24px', fontStyle: 'bold',
       backgroundColor: '#211821', padding: { x: 17, y: 9 }
     }).setOrigin(0.5).setScrollFactor(0).setDepth(1230).setInteractive({ useHandCursor: true }));
-    mapButton.on('pointerdown', () => { if (!this.recovering && !this.transitioning) this.toggleOverview(); });
+    mapButton.on('pointerdown', () => { if (!this.gameOver && !this.transitioning) this.toggleOverview(); });
     this.damageViewButton = show(this.add.text(1140, 140, 'DAÑO  ·  G', {
       fontFamily: 'Arial', color: '#fff0f8', fontSize: '24px', fontStyle: 'bold',
       backgroundColor: '#211821', padding: { x: 17, y: 9 }
@@ -569,7 +567,7 @@ export class FireLandsScene extends Phaser.Scene {
     const count = `× ${this.adventure.tiles}`;
     if (this.tileCounter.text !== count) this.tileCounter.setText(count);
     let hint = '';
-    const target = !this.overviewEnabled && !this.recovering && !this.transitioning ? this.nearestTarget() : undefined;
+    const target = !this.overviewEnabled && !this.gameOver && !this.transitioning ? this.nearestTarget() : undefined;
     if (target?.kind === 'tile' && this.adventure.tiles > 0) {
       this.tilePreview.setPosition(target.tile.x * WORLD_SCALE, target.tile.y * WORLD_SCALE)
         .setDisplaySize(target.tile.halfWidth * 2 * WORLD_SCALE, target.tile.halfHeight * 2 * WORLD_SCALE)
@@ -589,6 +587,9 @@ export class FireLandsScene extends Phaser.Scene {
           ? 'Puesto seguro  ·  Espacio / ✦: recuperar energía (1 vez)'
           : 'Arcón agotado · Puesto seguro')
         : `${target.cache.name}  ·  Espacio: abrir`;
+    } else if (target?.kind === 'forge') {
+      hint = this.adventure.forgePulseOwned ? 'Fragua del poblado · Pulso de Fragua aprendido'
+        : 'Fragua del poblado · Espacio / ✦: aprender Pulso de Fragua (20 monedas)';
     } else if (target?.kind === 'workshop') {
       hint = 'Herrería de la cantera  ·  Espacio / ✦: entrar';
     } else if (target?.kind === 'volcano') {
@@ -602,6 +603,9 @@ export class FireLandsScene extends Phaser.Scene {
       hint = 'Arcón agotado · Puesto seguro';
     } else if (getVillageProgress().fireFragmentObtained) {
       hint = 'Con el fragmento, busca el portal del noreste.';
+    } else if (this.adventure.forgePulseOwned) {
+      hint = this.pulseReadyAt > this.time.now ? 'Pulso de Fragua · recargando'
+        : 'Espacio / ✦: Pulso de Fragua';
     }
     if (this.hint.text !== hint) this.hint.setText(hint).setVisible(hint.length > 0);
   }
@@ -656,6 +660,13 @@ export class FireLandsScene extends Phaser.Scene {
 
   private performAction(): void {
     const target = this.nearestTarget();
+    if (target?.kind === 'forge') {
+      const result = buyFireForgePulse(this.adventure);
+      if (result === 'short') this.say(`Pulso de Fragua · Te faltan ${FIRE_PULSE_FORGE.price - getCoinBalance()} monedas.`);
+      else if (result === 'owned') this.say('Ya conoces el Pulso de Fragua.');
+      else this.say('Pulso de Fragua aprendido · Apunta y pulsa Espacio / ✦ para apartar al vigilante.', 5200);
+      return;
+    }
     if (target?.kind === 'cache') {
       if (collectFireCache(this.adventure, target.cache)) {
         this.cacheSprites.get(target.cache.id)?.setTexture(CACHE_OPEN_ART)
@@ -701,7 +712,42 @@ export class FireLandsScene extends Phaser.Scene {
       else this.say('Consigue el fragmento del volcán antes de cruzar.');
       return;
     }
-    this.noticeUntil = 0;
+    if (this.adventure.forgePulseOwned) this.castForgePulse();
+    else this.noticeUntil = 0;
+  }
+
+  private castForgePulse(): void {
+    if (this.time.now < this.pulseReadyAt) return;
+    this.pulseReadyAt = this.time.now + FIRE_PULSE_COOLDOWN_MS;
+    const feet = this.playerFeet();
+    const safe = (point: {x:number;y:number}): boolean =>
+      isFireLandsWalkable(point.x * WORLD_SCALE, point.y * WORLD_SCALE) && !isFireLavaCrack(point.x, point.y);
+    for (const guardian of this.guardians) repelGuardian(guardian.state, feet, this.aim, safe);
+    const fx = this.add.graphics().setPosition(feet.x * WORLD_SCALE, feet.y * WORLD_SCALE).setDepth(this.player.depth + 1);
+    this.ui.ignoreWorldObject(fx);
+    const angle = Math.atan2(this.aim.y, this.aim.x);
+    const wave = { t: 0 };
+    this.tweens.add({ targets: wave, t: 1, duration: 330, ease: 'Cubic.easeOut',
+      onUpdate: () => {
+        fx.clear();
+        const radius = (8 + (FORGE_PULSE_RADIUS - 8) * wave.t) * WORLD_SCALE;
+        const arc = (r: number, width: number, color: number, alpha: number) => {
+          fx.lineStyle(width, color, alpha * (1 - 0.75 * wave.t));
+          fx.beginPath();
+          fx.arc(0, 0, r, angle - FORGE_PULSE_HALF_ANGLE, angle + FORGE_PULSE_HALF_ANGLE);
+          fx.strokePath();
+        };
+        arc(radius, 8, 0xff7c39, 0.34);
+        arc(radius, 2.5, 0xffdc98, 0.95);
+        arc(radius * 0.74, 3, 0xc57944, 0.6);
+        for (let i = 0; i < 13; i++) {
+          const a = angle + (i / 12 * 2 - 1) * FORGE_PULSE_HALF_ANGLE;
+          const d = radius * (0.6 + (i % 4) * 0.13);
+          fx.fillStyle(i % 2 ? 0xffe6a3 : 0xe87834, 1 - wave.t);
+          fx.fillCircle(Math.cos(a) * d, Math.sin(a) * d, 1.4 + (i % 3) * 0.4);
+        }
+      }, onComplete: () => fx.destroy()
+    });
   }
 
   private enterWorkshop(): void {
@@ -742,7 +788,7 @@ export class FireLandsScene extends Phaser.Scene {
   }
 
   private takeWorldDamage(time: number, amount: number, message: string): void {
-    if (this.recovering || this.transitioning || time - this.lastDamageAt < FIRE_DAMAGE_COOLDOWN_MS) return;
+    if (this.gameOver || this.transitioning || time - this.lastDamageAt < FIRE_DAMAGE_COOLDOWN_MS) return;
     this.lastDamageAt = time;
     const energy = Math.max(0, getVillageProgress().energy - amount);
     this.setEnergy(energy);
@@ -754,22 +800,12 @@ export class FireLandsScene extends Phaser.Scene {
     this.say(message, 1600);
     if (energy > 0) return;
 
-    // Recovery does not undo unopened caches or previously placed tiles.
-    this.recovering = true;
-    this.player.anims.stop();
-    this.cameras.main.fadeOut(220, 24, 9, 6);
-    this.time.delayedCall(250, () => {
-      const checkpoint = FIRE_CACHES.find(cache => cache.id === this.adventure.checkpoint);
-      const fallback = checkpoint
-        ? { x: checkpoint.x * WORLD_SCALE, y: checkpoint.y * WORLD_SCALE - FOOT_OFFSET_Y }
-        : PLAYER_START;
-      this.player.setPosition(fallback.x, fallback.y).setDepth(fallback.y + FOOT_OFFSET_Y);
-      resetFireGuardians(this.guardians);
-      this.setEnergy(100);
-      this.cameras.main.fadeIn(350, 24, 9, 6);
-      this.recovering = false;
-      this.say('Has vuelto a un lugar seguro. Conservas tu inventario y losetas colocadas.');
-      this.updateAdventureHud();
+    this.gameOver = true;
+    this.player.stop();
+    (this.player.body as Phaser.Physics.Arcade.Body).setVelocity(0);
+    this.time.delayedCall(220, () => {
+      this.scene.launch('GameOverScene', { characterId: this.characterId, sourceSceneKey: 'FireLandsScene' });
+      this.scene.pause();
     });
   }
 

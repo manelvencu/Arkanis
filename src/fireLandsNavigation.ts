@@ -135,17 +135,6 @@ export const FIRE_NORTHWEST_BRIDGE_OCCLUDERS = [
   { frontY: 270, outline: [[600,260],[607,255],[614,256],[618,261],[617,267],[610,270],[602,267]] }
 ] as const;
 
-/**
- * Three low basalt steps on top of existing solid terrain. Their exact top
- * silhouettes are also used by the lava scanner; they do not extend walkable
- * ground or cool any visible lava outside the painted stones.
- */
-export const FIRE_CAVE_BASALT_STEPS = [
-  [[431,254],[436,254],[439,257],[438,262],[437,267],[434,270],[430,270],[428,267],[430,261]],
-  [[356,270],[360,272],[361,275],[358,280],[352,281],[346,281],[343,278],[345,274],[352,274]],
-  [[342,279],[346,279],[349,283],[349,289],[348,293],[343,294],[341,290],[341,285]],
-] as const satisfies readonly Polygon[];
-
 const OBSTACLES: readonly Polygon[] = [
   [[1226,237],[1238,219],[1244,221],[1252,245],[1263,257],[1263,270],[1247,278],[1228,271],[1223,258]],
   [[833,708],[847,691],[858,692],[866,705],[856,717],[842,719]],

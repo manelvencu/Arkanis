@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import {
   FIRE_CACHES, FIRE_VOLCANO_ENTRY, FIRE_VOLCANO_RETURN, FIRE_ONWARD_PORTAL,
-  newFireAdventure, collectFireCache, hasFireCacheRecovery, useFireCacheRecovery, findFireTilePlacement, placeFireTile,
+  FIRE_PULSE_FORGE, buyFireForgePulse, newFireAdventure, collectFireCache, hasFireCacheRecovery, useFireCacheRecovery, findFireTilePlacement, placeFireTile,
   damagingFireFissure, isFireLavaCrack, isOnFireFrostTile
 } from '../src/fireLandsAdventure.ts';
 import { isFireLandsWalkable, FIRE_LANDS_ART_SCALE as scale } from '../src/fireLandsNavigation.ts';
 
+import { claimCoins, getCoinBalance, resetCoinWallet } from '../src/coinWallet.ts';
 const walk = (x,y) => isFireLandsWalkable(x*scale,y*scale);
 const run = newFireAdventure();
 // The spot circled in Manel's report is a hot branch, not the old fixed
@@ -128,30 +129,23 @@ for (const [x,y] of [[443,225],[436,225]]) {
 }
 console.log('Fire Lands: all-platform scan, actual placement near feet, local damage protection, single-claim finite loot, two safe choices across the final seam.');
 
-// Behind the last bridge seam, the new dry stepping stones form a precise
-// but usable 7-pixel-wide route. The route reaches the chest and chamber
-// action range without requiring a second frost tile.
-const clearDisk = (x,y) => {
-  for (let dy=-3;dy<=3;dy++) for (let dx=-3;dx<=3;dx++)
-    if (dx*dx+dy*dy<=9 && (!walk(x+dx,y+dy)||isFireLavaCrack(x+dx,y+dy))) return false;
-  return true;
-};
-assert(clearDisk(450,252), 'dry starting bank beyond bridge fissure');
-const reached = new Set(['450,252']);
-const accessible = [[450,252]];
-for (const [x,y] of accessible) {
-  for (const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
-    const X=x+dx, Y=y+dy, key=`${X},${Y}`;
-    if (X<248||X>465||Y<240||Y>350||reached.has(key)||!clearDisk(X,Y)) continue;
-    reached.add(key);
-    accessible.push([X,Y]);
-  }
+// The artificial steps were removed, without moving or disabling the last chest.
+for (const [x,y] of [[435,265],[443,229],[414,276],[357,285],[368,296]]) {
+  assert(damagingFireFissure(newFireAdventure(),x,y), `uncovered visible lava burns at ${x},${y}`);
 }
-assert(reached.has('329,304'), 'precision route must reach the pictured part of the plateau');
-assert(reached.has('288,334'), 'precision route must reach the new dry chest');
-assert(accessible.some(([x,y])=>Math.hypot(x-FIRE_VOLCANO_ENTRY.x,y-FIRE_VOLCANO_ENTRY.y)<=22),
-  'precision route must reach chamber action range');
-for (const [x,y] of [[443,229],[414,276],[357,285],[368,296]]) {
-  assert(damagingFireFissure(newFireAdventure(),x,y), `uncovered visible lava still burns at ${x},${y}`);
-}
-assert(!walk(389,327), 'stone pads never extend walkable terrain over the cliff');
+assert(!walk(389,327), 'cliff remains impassable');
+
+resetCoinWallet();
+const forge = newFireAdventure();
+assert(walk(FIRE_PULSE_FORGE.x,FIRE_PULSE_FORGE.y) && !isFireLavaCrack(FIRE_PULSE_FORGE.x,FIRE_PULSE_FORGE.y));
+assert(claimCoins('forge-test-small',19));
+assert.equal(buyFireForgePulse(forge),'short');
+assert.equal(getCoinBalance(),19);
+assert(!forge.forgePulseOwned);
+assert(claimCoins('forge-test-rest',8));
+assert.equal(buyFireForgePulse(forge),'bought');
+assert(forge.forgePulseOwned);
+assert.equal(getCoinBalance(),7);
+assert.equal(buyFireForgePulse(structuredClone(forge)),'owned','already bought in the same adventure');
+assert.equal(getCoinBalance(),7);
+resetCoinWallet();
