@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {
   FIRE_CACHES, FIRE_VOLCANO_ENTRY, FIRE_VOLCANO_RETURN, FIRE_ONWARD_PORTAL,
-  newFireAdventure, collectFireCache, findFireTilePlacement, placeFireTile,
+  newFireAdventure, collectFireCache, hasFireCacheRecovery, useFireCacheRecovery, findFireTilePlacement, placeFireTile,
   damagingFireFissure, isFireLavaCrack, isOnFireFrostTile
 } from '../src/fireLandsAdventure.ts';
 import { isFireLandsWalkable, FIRE_LANDS_ART_SCALE as scale } from '../src/fireLandsNavigation.ts';
@@ -67,6 +67,26 @@ for(const c of FIRE_CACHES) {
 }
 assert.equal(stock.tiles,13,'all finite inventory exactly once');
 assert.equal(stock.checkpoint,'refugio','portal reserve must not reset the safe checkpoint');
+// Each resting chest supports one useful heal after the initial tile claim.
+const [village, miners, , , reserve] = FIRE_CACHES;
+const recovery = newFireAdventure();
+assert(!useFireCacheRecovery(recovery, village, 30), 'cannot use the second reward before opening');
+assert(collectFireCache(recovery, village));
+assert(hasFireCacheRecovery(recovery, village));
+assert(!useFireCacheRecovery(recovery, village, 100), 'full energy does not waste the heal');
+assert(hasFireCacheRecovery(recovery, village));
+assert(useFireCacheRecovery(recovery, village, 30));
+assert(!hasFireCacheRecovery(recovery, village));
+assert(!useFireCacheRecovery(structuredClone(recovery), village, 35), 'scene re-entry cannot grant a third use');
+assert(collectFireCache(recovery, miners));
+assert(useFireCacheRecovery(recovery, miners, 55), 'recoveries are tracked independently');
+assert.equal(recovery.checkpoint, miners.id);
+assert(collectFireCache(recovery, reserve));
+assert(!hasFireCacheRecovery(recovery, reserve), 'the portal supply reserve is not a rest point');
+assert(!useFireCacheRecovery(recovery, reserve, 10));
+assert.equal(recovery.checkpoint, miners.id);
+assert.equal(recovery.tiles, village.units+miners.units+reserve.units, 'recuperar energía no duplica losetas');
+
 for (const point of [FIRE_VOLCANO_ENTRY,FIRE_VOLCANO_RETURN,FIRE_ONWARD_PORTAL]) {
   assert(walk(point.x,point.y), 'transition point must be on walkable ground');
 }

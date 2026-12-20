@@ -31,17 +31,30 @@ export interface FireAdventureProgress {
   tiles: number;
   placedTiles: FireFrostTile[];
   opened: FireCacheId[];
+  usedCacheRecoveries: FireCacheId[];
   checkpoint?: FireCacheId;
   workshop?: WorkshopProgress;
 }
 
-export const newFireAdventure = (): FireAdventureProgress => ({ tiles: 0, placedTiles: [], opened: [] });
+export const newFireAdventure = (): FireAdventureProgress => ({ tiles: 0, placedTiles: [], opened: [], usedCacheRecoveries: [] });
 
 export function collectFireCache(state: FireAdventureProgress, cache: FireCache): boolean {
   if (state.opened.includes(cache.id)) return false;
   state.opened.push(cache.id);
   state.tiles += cache.units;
   if (cache.rest) state.checkpoint = cache.id;
+  return true;
+}
+
+/** The initial supply claim and the later recovery are separate, per chest. */
+export function hasFireCacheRecovery(state: FireAdventureProgress, cache: FireCache): boolean {
+  return cache.rest && state.opened.includes(cache.id) && !state.usedCacheRecoveries.includes(cache.id);
+}
+
+export function useFireCacheRecovery(state: FireAdventureProgress, cache: FireCache, energy: number): boolean {
+  if (!Number.isFinite(energy) || energy >= 100 || !hasFireCacheRecovery(state, cache)) return false;
+  state.usedCacheRecoveries.push(cache.id);
+  state.checkpoint = cache.id;
   return true;
 }
 
