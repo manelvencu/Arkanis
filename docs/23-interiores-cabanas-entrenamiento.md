@@ -118,6 +118,14 @@ Al entrar se duerme `TrainingScene` y se lanza la escena interior correspondient
 - Cabaña 2: `C22/F12`;
 - Cabaña 3: `C32/F12`.
 
+### Puerta vista desde dentro
+
+Las tres cabañas de ZE comparten la puerta de madera original
+`door-wood-01.png`. Desde dentro se ve cerrada al estar lejos y gira al
+acercarse al umbral; se vuelve a cerrar al alejarse. La apertura es
+visual: se mantienen el paso de salida, la cuadrícula, el cofre y el
+punto de reaparición de cada cabaña.
+
 ## Relación con el portal
 
 Los tres cofres forman parte de las condiciones de finalización de la Zona de entrenamiento. El portal de `C35/F15` solo aparece cuando se cumplen a la vez:
