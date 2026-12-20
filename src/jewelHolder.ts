@@ -75,3 +75,18 @@ export function addForestHolderInlay(scene: Phaser.Scene, x: number, y: number, 
     .setOrigin(0)
     .setDisplaySize(size * inlay.width / inlay.master, size * inlay.height / inlay.master);
 }
+
+
+const CROCODILE_INLAY = 'jewel-holder-crocodile-inlay';
+const riverInlay = { x: 58, y: 594, width: 403, height: 359, master: 1254 };
+
+export function preloadCrocodileHolderInlay(scene: Phaser.Scene): void {
+  if (!scene.textures.exists(CROCODILE_INLAY)) scene.load.image(CROCODILE_INLAY, './assets/story/holder-crocodile-inlay.webp');
+}
+
+/** Independent slot, cropped from the existing seven-fragment artist reference. */
+export function addCrocodileHolderInlay(scene: Phaser.Scene, x: number, y: number, size: number): Phaser.GameObjects.Image {
+  return scene.add.image(x+size*(riverInlay.x/riverInlay.master-.5),y+size*(riverInlay.y/riverInlay.master-.5),CROCODILE_INLAY)
+    .setOrigin(0)
+    .setDisplaySize(size*riverInlay.width/riverInlay.master,size*riverInlay.height/riverInlay.master);
+}

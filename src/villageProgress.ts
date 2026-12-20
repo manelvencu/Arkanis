@@ -16,6 +16,7 @@ export interface VillageProgress {
   islandFragmentObtained: boolean;
   frozenFragmentObtained: boolean;
   darkForestFragmentObtained: boolean;
+  crocodileFragmentObtained: boolean;
   emeraldShore?: EmeraldShoreProgress;
 }
 
@@ -32,7 +33,8 @@ function initialVillageProgress(): VillageProgress {
     seaFragmentObtained: false,
     islandFragmentObtained: false,
     frozenFragmentObtained: false,
-    darkForestFragmentObtained: false
+    darkForestFragmentObtained: false,
+    crocodileFragmentObtained: false
   };
 }
 
@@ -153,17 +155,24 @@ export function obtainDarkForestFragment(): boolean {
   return true;
 }
 
+export function obtainCrocodileFragment(): boolean {
+  if (progress.crocodileFragmentObtained) return false;
+  progress.crocodileFragmentObtained = true;
+  return true;
+}
+
 /** Complete only the earlier chapters for a direct developer jump. Do not replay rewards. */
-export function seedPriorFragmentsForDevJump(priorCount: 0 | 1 | 2 | 3 | 4 | 5): void {
+export function seedPriorFragmentsForDevJump(priorCount: 0 | 1 | 2 | 3 | 4 | 5 | 6): void {
   progress.fragmentHolderReceived = true;
   if (priorCount >= 1) progress.fireFragmentObtained = true;
   if (priorCount >= 2) progress.desertFragmentObtained = true;
   if (priorCount >= 3) progress.seaFragmentObtained = true;
   if (priorCount >= 4) progress.islandFragmentObtained = true;
   if (priorCount >= 5) progress.frozenFragmentObtained = true;
+  if (priorCount >= 6) progress.darkForestFragmentObtained = true;
 }
 
 export function getCollectedFragmentCount(): number {
   return Number(progress.fireFragmentObtained) + Number(progress.desertFragmentObtained) + Number(progress.seaFragmentObtained) +
-    Number(progress.islandFragmentObtained) + Number(progress.frozenFragmentObtained) + Number(progress.darkForestFragmentObtained);
+    Number(progress.islandFragmentObtained) + Number(progress.frozenFragmentObtained) + Number(progress.darkForestFragmentObtained) + Number(progress.crocodileFragmentObtained);
 }

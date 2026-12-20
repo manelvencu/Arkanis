@@ -18,4 +18,4 @@ for (const [piece,[filename,x,y,w,h]] of Object.entries(JEWEL_SHARD_ART)) {
   assert((maxX-minX+1)/w > 0.92 && (maxY-minY+1)/h > 0.92,piece+' has no large transparent padding');
   assert(Math.abs(Math.max(w,h)*shardScaleFor(piece,452)-452)<1e-8);
 }
-console.log('Six jewel originals: full opaque silhouettes, no transparent margins, aspect-safe scale.');
+console.log('Seven jewel originals: full opaque silhouettes, no transparent margins, aspect-safe scale.');

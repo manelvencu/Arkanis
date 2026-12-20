@@ -9,7 +9,8 @@ export const JEWEL_SHARD_ART = {
   sea: ['mar', 534, 375, 273, 249],
   island: ['isla', 46, 140, 283, 245],
   frozen: ['hielo', 176, 32, 250, 262],
-  forest: ['bosque', 517, 152, 325, 264]
+  forest: ['bosque', 517, 152, 325, 264],
+  crocodile: ['cocodrilos', 4, 327, 325, 302]
 } as const;
 export type JewelShard = keyof typeof JEWEL_SHARD_ART;
 const keyFor = (piece: JewelShard) => 'original-jewel-shard-' + piece;

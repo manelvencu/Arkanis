@@ -384,8 +384,8 @@ export class DarkForestScene extends Phaser.Scene {
       if(!guardianCanOpenCave(this.progress)){this.talkGuard();return;}
       this.fadeTo('DarkForestFinalScene',{characterId:this.characterId});
     });
-    if(near(FOREST_EXIT,87))return action(completed?'Llegar a la salida del bosque':'El paso está custodiado',()=>{
-      if(completed)this.showPanel('HAS CRUZADO EL BOSQUE','El fragmento está a salvo. La aventura continuará al otro lado del bosque.');
+    if(near(FOREST_EXIT,87))return action(completed?'Seguir hacia el Río de los Cocodrilos':'El paso está custodiado',()=>{
+      if(completed)this.fadeTo('WorldMapScene',{characterId:this.characterId,startAtMap:true,destination:'crocodileRiver'});
       else this.talkGuard();
     });
     if(this.nearSwamp())return {text:'SALTO / MAYÚS · Apunta a una roca o a la otra orilla',act:()=>{}};
