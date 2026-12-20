@@ -199,6 +199,21 @@ export class FrozenMountainsScene extends Phaser.Scene {
     for(const p of MOUNTAIN_TERRAIN){
       this.staticView(p.x,p.x+p.w,()=>this.paintCliff(this.add.graphics().setDepth(2),p));
     }
+    const lowerIce=MOUNTAIN_TERRAIN.filter(p=>p.x<MOUNTAIN_SECTIONS[0].end&&p.surface==='ice');
+    if(lowerIce.length>=2){
+      const [left,right]=lowerIce,x=left.x+left.w,w=right.x-x,y=left.y+33;
+      if(w>12&&w<160)this.staticView(x,right.x,()=>{
+        const g=this.add.graphics().setDepth(1.15);
+        g.fillGradientStyle(0x74acba,0x538ca4,0x274d69,0x172b44,.98).fillRect(x,y,w,104);
+        g.lineStyle(2,0xd1e9ed,.82).beginPath().moveTo(x,y+5).lineTo(x+w*.16,y)
+          .lineTo(x+w*.38,y+3).lineTo(x+w*.66,y+1).lineTo(x+w*.85,y+4).lineTo(x+w,y).strokePath();
+        for(let i=0;i<11;i++){
+          const a=x+(i*29+6)%w, yy=y+10+i*7;
+          g.lineStyle(i%3===0?1.5:1,0xc0e5f0,(12-i)*.050).lineBetween(a,yy,Math.min(x+w,a+13+i),yy+2);
+        }
+        g.fillGradientStyle(0x1d3a51,0x1d3a51,0x233349,0x233349,0,0,.94,.94).fillRect(x,y+75,w,34);
+      });
+    }
     for(const p of MOUNTAIN_CLIMBS)this.staticView(p.x-29,p.x+29,()=>{
       const g=this.add.graphics().setDepth(2);
       if(this.textures.exists(tex(p.worn?'ladder':'rope'))){
