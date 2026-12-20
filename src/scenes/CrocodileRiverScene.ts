@@ -393,7 +393,7 @@ export class CrocodileRiverScene extends Phaser.Scene {
   }
 
   private paintWater(){
-    const s=this.state, now=s.clock;
+    const s=this.state, now=this.worldClock/1000;
     if(this.lastPaint>=0&&this.worldClock-this.lastPaint<27)return;
     this.lastPaint=this.worldClock;
     const foam=this.flows.clear(),wakes=this.wakes.clear(),splash=this.splash.clear();
