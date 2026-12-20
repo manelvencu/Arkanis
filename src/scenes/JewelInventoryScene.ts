@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import { getCollectedFragmentCount, getVillageProgress } from '../villageProgress';
-import { addForestHolderInlay, jewelHolderTexture, preloadForestHolderInlay, preloadJewelHolderAssets } from '../jewelHolder';
+import { addCrocodileHolderInlay, preloadCrocodileHolderInlay, addForestHolderInlay, jewelHolderTexture, preloadForestHolderInlay, preloadJewelHolderAssets } from '../jewelHolder';
 
 /** Read-only view of the fragments actually earned during this adventure. */
 export class JewelInventoryScene extends Phaser.Scene {
@@ -14,6 +14,7 @@ export class JewelInventoryScene extends Phaser.Scene {
   preload(): void {
     preloadJewelHolderAssets(this);
     if (getVillageProgress().darkForestFragmentObtained) preloadForestHolderInlay(this);
+    if (getVillageProgress().crocodileFragmentObtained) preloadCrocodileHolderInlay(this);
   }
   create(): void {
     const { width, height } = this.scale;
@@ -26,7 +27,8 @@ export class JewelInventoryScene extends Phaser.Scene {
     this.add.image(cx, height * 0.49, jewelHolderTexture()).setDisplaySize(size, size);
     const p = getVillageProgress();
     if (p.darkForestFragmentObtained) addForestHolderInlay(this, cx, height * 0.49, size);
-    const list = [p.fireFragmentObtained && 'Tierras del Fuego', p.desertFragmentObtained && 'Desierto de Mil Soles', p.seaFragmentObtained && 'Mar Esmeralda', p.islandFragmentObtained && 'La Isla Perdida',p.frozenFragmentObtained&&'Las Montañas Heladas',p.darkForestFragmentObtained&&'El Bosque Oscuro'].filter(Boolean).join(' · ');
+    if (p.crocodileFragmentObtained) addCrocodileHolderInlay(this, cx, height * 0.49, size);
+    const list = [p.fireFragmentObtained && 'Tierras del Fuego', p.desertFragmentObtained && 'Desierto de Mil Soles', p.seaFragmentObtained && 'Mar Esmeralda', p.islandFragmentObtained && 'La Isla Perdida',p.frozenFragmentObtained&&'Las Montañas Heladas',p.darkForestFragmentObtained&&'El Bosque Oscuro',p.crocodileFragmentObtained&&'Río de los Cocodrilos'].filter(Boolean).join(' · ');
     this.add.text(cx, height - 170, `${getCollectedFragmentCount()} de 8 fragmentos${list ? `\n${list}` : ''}`, {
       fontFamily: 'Georgia, serif', fontSize: '28px', color: '#f8e4ba', align: 'center', lineSpacing: 8, wordWrap: { width: width * .88 }
     }).setOrigin(0.5);

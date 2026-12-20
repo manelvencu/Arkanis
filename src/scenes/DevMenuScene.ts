@@ -233,6 +233,12 @@ export class DevMenuScene extends Phaser.Scene {
         entries: [
           { label: 'El Bosque Oscuro · aventura', sceneKey: 'DarkForestScene', priorFragments: 5, data: characterData }
         ]
+      },
+      {
+        title: 'MUNDO 8 — EL RÍO DE LOS COCODRILOS',
+        entries: [
+          { label: 'El Río de los Cocodrilos · descenso', sceneKey: 'CrocodileRiverScene', priorFragments: 6, data: characterData }
+        ]
       }
     ];
   }

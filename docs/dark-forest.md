@@ -24,4 +24,4 @@ Cada reto terminado guarda su alimento una sola vez. El gran gorila permite pasa
 
 La cámara cenital muestra la ruta desde el suroeste al noreste. Las losas seguras brillan brevemente, luego hay que cruzarlas de memoria. Una base firme separa el primer tramo del segundo. Una caída gasta una de las tres oportunidades; si se agotan, se vuelve al guardián sin perder las ofrendas por ese fallo. No se confunde con un Game Over del bosque.
 
-Al alcanzar el altar se recoge explícitamente la pieza original del bosque. La cinemática muestra el sexto fragmento y lo encaja en el Portajoyas sin inventar ningún fragmento. El viaje queda abierto sin enlazar a un mundo posterior que todavía no está construido.
+Al alcanzar el altar se recoge explícitamente la pieza original del bosque. La cinemática muestra el sexto fragmento y lo encaja en el Portajoyas sin inventar ningún fragmento. La salida del bosque abre el mapa hacia el Río de los Cocodrilos.

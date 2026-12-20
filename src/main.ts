@@ -13,6 +13,10 @@ import { VillageCabinScene } from './scenes/VillageCabinScene';
 import { ChurchInteriorScene } from './scenes/ChurchInteriorScene';
 import { GameOverScene } from './scenes/GameOverScene';
 import { WorldMapScene } from './scenes/WorldMapScene';
+import { CrocodileRiverScene } from './scenes/CrocodileRiverScene';
+import { CrocodileFallsScene } from './scenes/CrocodileFallsScene';
+import { CrocodileSpiritScene } from './scenes/CrocodileSpiritScene';
+import { CrocodileJewelRevealScene } from './scenes/CrocodileJewelRevealScene';
 import { DarkForestScene } from './scenes/DarkForestScene';
 import { DarkForestTrialScene } from './scenes/DarkForestTrialScene';
 import { DarkForestFinalScene } from './scenes/DarkForestFinalScene';
@@ -131,6 +135,10 @@ const config: Phaser.Types.Core.GameConfig = {
     DarkForestTrialScene,
     DarkForestFinalScene,
     DarkForestJewelRevealScene,
+    CrocodileRiverScene,
+    CrocodileFallsScene,
+    CrocodileSpiritScene,
+    CrocodileJewelRevealScene,
     FrozenFishingScene,
     FrozenJewelRevealScene,
     DevMenuScene,
