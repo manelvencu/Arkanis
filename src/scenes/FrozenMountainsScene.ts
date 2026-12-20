@@ -6,11 +6,12 @@ import { createMagicTouchButton, bindMagicTouchFeedback, type MagicTouchKind } f
 import { raisedTouchY } from '../touchControlLayout';
 import { claimCoins, hasCoinClaim } from '../coinWallet';
 import { getVillageProgress, setVillageEnergy } from '../villageProgress';
+import { paintIcicle, paintLooseIce, paintMountainCairn, paintRollingSnow, paintRopeBridge } from '../frozenMountainVisuals';
 import {
   createMountainState, advanceMountain, mountainWind, mountainSection, mountainHazardView,
   MOUNTAIN_WIDTH, MOUNTAIN_HEIGHT, MOUNTAIN_TERRAIN, MOUNTAIN_GATE, MOUNTAIN_COVERS,
   MOUNTAIN_CLIMBS, MOUNTAIN_LOGS, MOUNTAIN_IGLOO, MOUNTAIN_CHECKPOINTS, ROD_PARTS,
-  MOUNTAIN_SECTIONS, MOUNTAIN_HAZARDS, MOUNTAIN_MARKERS, MOUNTAIN_BONUS_COINS,
+  MOUNTAIN_SECTIONS, MOUNTAIN_HAZARDS, MOUNTAIN_BONUS_COINS,
   type MountainState, type SnowSolid,
 } from '../frozenMountainCourse';
 
@@ -49,13 +50,10 @@ export class FrozenMountainsScene extends Phaser.Scene {
   private centerX=480;
   private centerY=940;
   private actionHint!:Phaser.GameObjects.Text;
-  private sideNote!:Phaser.GameObjects.Text;
   private materials!:Phaser.GameObjects.Text;
   private ui!:PlayableUiController;
   private lastWind='calm';
-  private lastEvent=0;
   private lastFall=0;
-  private noteUntil=0;
 
   constructor(){super('FrozenMountainsScene');}
 
@@ -68,7 +66,7 @@ export class FrozenMountainsScene extends Phaser.Scene {
     this.centerX=Phaser.Math.Clamp(this.state.x+135,480,MOUNTAIN_WIDTH-480);
     this.centerY=Phaser.Math.Clamp(this.state.feet-122,270,MOUNTAIN_HEIGHT-270);
     this.sectionIndex=-1;this.bonusCoins=[];this.staticViews=[];this.lastCullX=Number.NaN;
-    this.lastWind='calm';this.lastEvent=this.lastFall=this.noteUntil=0;
+    this.lastWind='calm';this.lastFall=0;
   }
 
   preload():void{
@@ -112,8 +110,7 @@ export class FrozenMountainsScene extends Phaser.Scene {
     this.parts=ROD_PARTS.map((part,i)=>this.createPart(part.x,part.y,i));
     this.checkpoints=MOUNTAIN_CHECKPOINTS.map(p=>{
       const g=this.add.graphics().setDepth(4);
-      g.fillStyle(0x395467).fillRoundedRect(p.x-27,p.y-40,16,40,4);
-      g.fillStyle(0xd7f6ff).fillTriangle(p.x-30,p.y-34,p.x-19,p.y-47,p.x-8,p.y-35);
+      paintMountainCairn(g,p.x,p.y);
       return g;
     });
     this.cursor=this.input.keyboard?.createCursorKeys();
@@ -154,9 +151,6 @@ export class FrozenMountainsScene extends Phaser.Scene {
     const s=this.state, camera=this.cameras.main;
     for(const id of s.coinPickups){
       if(claimCoins(id,1))this.ui.pulseCoins();
-    }
-    if(s.events!==this.lastEvent){
-      this.lastEvent=s.events;this.noteUntil=s.clock+3.1;this.sideNote.setText(s.note);
     }
     if(s.falls!==this.lastFall){
       this.lastFall=s.falls;
@@ -304,19 +298,9 @@ export class FrozenMountainsScene extends Phaser.Scene {
       this.add.image(r.x,r.y+2,tex('rock'))
         .setDisplaySize(r.r*2.35,r.r*1.14).setOrigin(.5,.96).setTint(0xd0eefc).setDepth(.8);
     });
-    for(const m of MOUNTAIN_MARKERS)this.staticView(m.x-68,m.x+68,()=>{
-      const g=this.add.graphics().setDepth(3.3);
-      g.fillStyle(0x344657).fillRoundedRect(m.x-3,m.y,6,22,2);
-      g.fillStyle(0x1d394f,.94).fillRoundedRect(m.x-68,m.y-12,136,25,4);
-      g.lineStyle(1,0x87b4c6,.82).strokeRoundedRect(m.x-68,m.y-12,136,25,4);
-      this.add.text(m.x,m.y,m.label,{...label,fontSize:'10px',align:'center'})
-        .setOrigin(.5).setDepth(3.4);
-    });
     this.add.image(MOUNTAIN_IGLOO.x-34,MOUNTAIN_IGLOO.y+1,tex('igloo')).setDisplaySize(292,190)
       .setOrigin(.5,.96).setDepth(.7);
-    this.add.text(MOUNTAIN_IGLOO.x,MOUNTAIN_IGLOO.y-191,'IGLÚ DE LAS CINCO COLAS',
-      {...label,fontSize:'13px',backgroundColor:'#182a40',padding:{x:10,y:5}})
-      .setOrigin(.5).setDepth(4);
+
   }
 
   private prepareBridgeSkin():void{
@@ -342,28 +326,41 @@ export class FrozenMountainsScene extends Phaser.Scene {
       g.fillStyle(0x8db6ce,.85).fillTriangle(x+18,y+h,x+26,y+h-12,x+40,y+h);
       return;
     }
-    g.fillGradientStyle(0xabc8d8,0x60869f,0x48677f,0x223e53,.94).fillRoundedRect(x,y,w,h,4);
-    g.lineStyle(2,0xd4eff9,.9).strokeRoundedRect(x,y,w,h,4);
-    for(let row=8;row<h;row+=17)g.lineStyle(2,0x34536d,.64).lineBetween(x+1,y+row,x+w-1,y+row+4);
-    g.fillStyle(0x222e43).fillRoundedRect(x-3,y+69,w+6,30,4);
-    g.lineStyle(2,0xa0e8ed).strokeRoundedRect(x-2,y+70,w+4,29,4);
-    g.fillStyle(0xfde5a2).fillCircle(x+w/2,y+83,3);
+    g.fillGradientStyle(0x876951,0x483a39,0x574743,0x2d2932).fillRoundedRect(x,y,w,h,4);
+    g.lineStyle(2,0xbcaa93,.82).lineBetween(x+3,y+5,x+3,y+h-5);
+    for(let i=1;i<4;i++)g.lineStyle(1,i%2?0xa4896d:0x443336,.68)
+      .lineBetween(x+4+i*4,y+12,x+3+i*4,y+h-5);
+    for(const dy of [29,79,127,164]){
+      g.fillGradientStyle(0x9abdc5,0xaec6cf,0x4c586d,0x465269).fillRoundedRect(x-2,y+dy,w+4,11,2);
+      g.fillStyle(0x263344,.92).fillCircle(x+4,y+dy+5,1.8).fillCircle(x+w-4,y+dy+5,1.8);
+      g.lineStyle(1,0xe9f9ff,.84).lineBetween(x-1,y+dy+1,x+w+1,y+dy+1);
+    }
+    g.fillStyle(0xdce9ee,.94).fillEllipse(x+w/2,y+3,w+5,6);
+    g.lineStyle(1.7,0xbbe8ef,.81).lineBetween(x+w-1,y+10,x+w-1,y+h-3);
+
   }
 
   private createPart(x:number,y:number,i:number):Phaser.GameObjects.Container{
     const g=this.add.graphics();
-    g.fillStyle(0xcbefff,.19).fillCircle(0,0,20);
-    g.lineStyle(1,0xf5ebca,.82).strokeCircle(0,0,17);
+    g.fillStyle(0xf7cd7d,.12).fillCircle(0,0,24);
+    g.fillStyle(0xf9df9e,.20).fillCircle(0,0,17);
+    g.fillStyle(0x1e3443,.35).fillEllipse(0,16,36,8);
     if(i===0){
-      g.lineStyle(5,0x775946).lineBetween(-9,8,10,-10);
-      g.lineStyle(2,0xc09b69).lineBetween(-8,6,9,-11);
+      g.lineStyle(7,0x44332d).lineBetween(-13,10,12,-13);
+      g.lineStyle(4,0xa48257).lineBetween(-13,9,12,-14);
+      g.lineStyle(1.2,0xecce89).lineBetween(-10,6,11,-14);
+      g.fillStyle(0xd2a266).fillEllipse(-13,9,7,5);
     }else if(i===1){
-      g.fillStyle(0x8ab2ce).fillRoundedRect(-8,-7,15,14,2);
-      for(let j=0;j<4;j++)g.lineStyle(1,0xe2fcf9).lineBetween(-8,-4+j*3,8,-2+j*3);
+      g.fillGradientStyle(0xdab685,0x84633f,0x8c6449,0x432e32).fillRoundedRect(-10,-8,20,16,3);
+      for(let j=0;j<5;j++)g.lineStyle(1.4,j%2?0xa9d2dc:0xf0f6e8,.9).lineBetween(-8,-5+j*2.7,8,-4+j*2.7);
+      g.lineStyle(1,0xf6ebbc,.86).lineBetween(-9,-7,-9,7).lineBetween(9,-7,9,7);
     }else{
-      g.lineStyle(3,0xe0f3ff).beginPath().moveTo(-2,-9).lineTo(-2,6)
-        .arc(2,6,4,Math.PI,0,true).lineTo(6,0).strokePath();
+      const hook=(color:number,width:number,dx:number)=>g.lineStyle(width,color,.96).beginPath().moveTo(-5+dx,-13)
+        .lineTo(-5+dx,4).arc(0+dx,4,5,Math.PI,0,true).lineTo(5+dx,-3).strokePath();
+      hook(0x233d55,5,0);hook(0xbfcfdb,3,0);hook(0xfaf0bd,1,-1);
+      g.lineStyle(1.2,0xf6e3a9).strokeCircle(-5,-14,2);
     }
+    g.fillStyle(0xffedb5,.94).fillTriangle(13,-13,15,-9,17,-13).fillTriangle(13,-13,15,-17,17,-13);
     return this.add.container(x,y-24,[g]).setDepth(5);
   }
 
@@ -372,10 +369,8 @@ export class FrozenMountainsScene extends Phaser.Scene {
     const self=this;
     this.materials=this.add.text(w/2,68*k,'',{...label,fontSize:14*k,align:'center',
       backgroundColor:'#162a40',padding:{x:9*k,y:5*k}}).setOrigin(.5);
-    this.sideNote=this.add.text(w/2,101*k,'',{...label,fontSize:14*k,align:'center',color:'#f9e9c2',
-      backgroundColor:'#203853',padding:{x:10*k,y:5*k}}).setOrigin(.5).setVisible(false);
     this.actionHint=this.add.text(w/2,h-30*k,'',{...label,fontSize:14*k,align:'center',
-      backgroundColor:'#182a40',padding:{x:11*k,y:6*k}}).setOrigin(.5);
+      backgroundColor:'#182a40',padding:{x:11*k,y:6*k}}).setOrigin(.5).setVisible(false);
     const button=(kind:MagicTouchKind,x:number,bY:number,d:number)=>{
       const b=createMagicTouchButton(this,x*k,bY,d*k,kind);
       bindMagicTouchFeedback(b,kind);
@@ -449,7 +444,7 @@ export class FrozenMountainsScene extends Phaser.Scene {
       this.sound.play(tex('wind'),{volume:.16});
     this.lastWind=wind.mode;
     this.renderSnow(wind.direction||1,wind.mode);
-    this.renderHud(wind);
+    this.renderHud();
   }
 
   private renderHazards():void{
@@ -461,27 +456,9 @@ export class FrozenMountainsScene extends Phaser.Scene {
       if((s.fragment&&h.kind==='snowball')||phase==='gone'||!inView(x,y,w))continue;
       const warning=phase==='warning', danger=phase==='active';
       if(h.kind==='thin-ice'||h.kind==='ice-floe'){
-        g.fillStyle(warning?0x77bcd6:0x9fe0f0).fillRoundedRect(x,y,w,h.kind==='ice-floe'?26:19,5);
-        g.fillStyle(0x3985a7,.73).fillRoundedRect(x+4,y+11,w-8,h.kind==='ice-floe'?14:7,3);
-        g.lineStyle(2,warning?0xffdaa4:0xd9fbff,.96).lineBetween(x+2,y+1,x+w-2,y+1);
-        for(let q=13;q<w-9;q+=16){
-          const d=warning?8+Math.sin(q)*5:3;
-          g.lineStyle(warning?1.8:1,warning?0x2d5a78:0xc2f4ff,.8)
-            .beginPath().moveTo(x+q,y+1).lineTo(x+q-4,y+d).lineTo(x+q+2,y+d+7).strokePath();
-        }
-        if(warning)g.fillStyle(0xbde9fa,.74).fillCircle(x+w/2,y-3-progress*8,2.4);
+        paintLooseIce(g,x,y,w,h.kind==='ice-floe',warning);
       }else if(h.kind==='hanging-bridge'){
-        const chord=y+14, n=Math.max(2,Math.ceil(w/29));
-        g.lineStyle(4,0x4a3733,.92).lineBetween(x,chord,x+w,chord);
-        g.lineStyle(2,0xd4ac84,.90).lineBetween(x,y-20,x+w,y-20);
-        for(let j=0;j<n;j++){
-          const a=x+j*w/n+1,b=w/n-2;
-          g.fillStyle(j%2?0x896347:0xab8157).fillRoundedRect(a,y,b,13,2);
-          g.lineStyle(2,0xe1e8e4,.83).lineBetween(a+1,y+1,a+b-1,y+1);
-          if(j%2===0)g.lineStyle(1.3,0xba9f80,.92).lineBetween(a,y-20,a,y+10);
-        }
-        g.fillStyle(0x3c3942).fillRoundedRect(x-9,y-53,9,65,2).fillRoundedRect(x+w,y-53,9,65,2);
-        if(warning)g.lineStyle(1,0xeffbff,.45).lineBetween(x,y-36,x+w,y-36);
+        paintRopeBridge(g,x,y,w,warning);
       }else if(h.kind==='snowball'){
         if(!warning&&!danger)continue;
         const r=Math.max(8,Math.min(28,w/2)), cx=x;
@@ -491,13 +468,8 @@ export class FrozenMountainsScene extends Phaser.Scene {
           g.fillStyle(0xf5fbfe,.78).fillCircle(cx,y-r-1,r*.60+progress*4);
         }else{
           const floor=MOUNTAIN_TERRAIN.find(p=>cx>=p.x&&cx<p.x+p.w&&p.y>=y-1&&p.y-y<34);
-          if(floor)g.fillStyle(0x51758b,.46).fillEllipse(cx,floor.y,w+12,9);
-          g.fillStyle(0xd0eef4).fillCircle(cx,y-r,r);
-          g.fillStyle(0xf4fbfe).fillCircle(cx-r*.22,y-r-r*.18,r*.72);
-          for(let j=0;j<4;j++){
-            const angle=progress*24+j*Math.PI/2;
-            g.fillStyle(0xa6cbd6,.77).fillCircle(cx+Math.cos(angle)*r*.58,y-r+Math.sin(angle)*r*.56,2.2);
-          }
+          const direction='direction' in h && h.direction===1?1:-1;
+          paintRollingSnow(g,cx,y,r,progress,direction,!!floor);
         }
       }else if(h.kind==='icicle'){
         if(!warning&&!danger)continue;
@@ -509,8 +481,7 @@ export class FrozenMountainsScene extends Phaser.Scene {
             .fillCircle(cx+(j-2)*5,y-120+((s.clock*52+j*23)%88),1.6);
         }
         const dropY=warning?y-221:y-28;
-        g.fillStyle(0xabdbe9,.94).fillTriangle(cx-w*.37,dropY,cx+w*.37,dropY,cx,dropY+28);
-        g.fillStyle(0xe6fcff,.95).fillTriangle(cx-w*.28,dropY,cx+w*.06,dropY,cx,dropY+26);
+        paintIcicle(g,cx,dropY,w);
       }else if(h.kind==='avalanche'){
         if(!warning&&!danger)continue;
         const n=Math.ceil(w/34);
@@ -553,26 +524,20 @@ export class FrozenMountainsScene extends Phaser.Scene {
     }
   }
 
-  private renderHud(wind:ReturnType<typeof mountainWind>):void{
+  private renderHud():void{
     const s=this.state;
     const section=mountainSection(s.x);
     const num=MOUNTAIN_SECTIONS.findIndex(z=>z.id===section.id)%7+1;
     this.ui.updateStatus(`${section.side==='up'?'SUBIDA':'BAJADA'} ${num}/7 · ${section.title}`);
     this.ui.updateEnergy(s.energy);
-    this.materials.setText(s.fragment?'Fragmento conseguido · Desciende hacia el bosque':s.rod?'Caña lista · Entra en el iglú':
-      'CAÑA  '+ROD_PARTS.map((r,i)=>(s.parts[i]?'✓ ':'○ ')+r.name).join('     '));
-    this.sideNote.setVisible(s.clock<this.noteUntil);
-    let hint:string=section.hint;
-    if(Math.abs(s.x-MOUNTAIN_IGLOO.x)<72&&Math.abs(s.feet-MOUNTAIN_IGLOO.y)<32)
-      hint=s.fragment?'El sendero de la derecha ya está abierto.':!s.parts.every(Boolean)?'Busca las tres piezas a lo largo del sendero.':
-        s.rod?'Acción · Entra en el iglú':'Acción · Monta la caña de pescar';
-    else if(s.climb>=0||MOUNTAIN_CLIMBS.some(c=>Math.abs(s.x-c.x)<75&&Math.abs(s.feet-c.bottom)<26))
-      hint='Mantén ↑ para escalar · ↓ para bajar';
-    else if(MOUNTAIN_LOGS.some((l,i)=>!s.bridges[i]&&Math.abs(s.x-s.logXs[i])<60&&Math.abs(s.feet-l.y)<33))
-      hint='Empuja el tronco hasta que encaje sobre el precipicio.';
-    else if(wind.mode==='warning')hint='Se levanta el viento. Pulsa ↓ o busca una roca.';
-    else if(wind.mode==='gust')hint=wind.sheltered?'La roca te protege del viento.':'¡Ráfaga! Mantén ↓ para afirmarte.';
-    else if(!s.fragment&&s.x>MOUNTAIN_GATE.x-82)hint='La bajada se abre con el fragmento.';
-    this.actionHint.setText(hint);
+    const materials=s.fragment?'':s.rod?'CAÑA COMPLETA':
+      'CAÑA  '+ROD_PARTS.map((r,i)=>(s.parts[i]?'✓ ':'○ ')+r.name).join('     ');
+    if(this.materials.text!==materials)this.materials.setText(materials);
+    this.materials.setVisible(!!materials);
+    const atIgloo=!s.fragment&&s.parts.every(Boolean)&&
+      Math.abs(s.x-MOUNTAIN_IGLOO.x)<72&&Math.abs(s.feet-MOUNTAIN_IGLOO.y)<32;
+    const action=atIgloo?(s.rod?'Acción · Entrar en el iglú':'Acción · Montar la caña'):'';
+    if(this.actionHint.text!==action)this.actionHint.setText(action);
+    this.actionHint.setVisible(!!action);
   }
 }
