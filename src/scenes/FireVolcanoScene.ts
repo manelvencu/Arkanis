@@ -7,9 +7,10 @@ import { getCharacterPlatformAssets, getCharacterDisplayScale } from '../charact
 import { type CharacterId } from '../gameData';
 import { getVillageProgress } from '../villageProgress';
 import {
-  createVolcanoState, advanceVolcano, volcanoVentState, VOLCANO_WIDTH, VOLCANO_HEIGHT, VOLCANO_LAVA_Y,
+  createVolcanoState, advanceVolcano, volcanoVentState, volcanoSection, volcanoLiftSolid, volcanoFireLaneX, VOLCANO_WIDTH, VOLCANO_HEIGHT, VOLCANO_LAVA_Y,
   VOLCANO_FLOORS, VOLCANO_STONES, VOLCANO_CRATE, VOLCANO_GATE, VOLCANO_CHECKPOINTS,
-  VOLCANO_PLATE, VOLCANO_JEWEL, VOLCANO_VENTS, type VolcanoSolid, type VolcanoState
+  VOLCANO_PLATE, VOLCANO_JEWEL, VOLCANO_VENTS, VOLCANO_SECTIONS, VOLCANO_LIFTS, VOLCANO_COVERS, VOLCANO_FIRE_LANES,
+  type VolcanoSolid, type VolcanoState
 } from '../fireVolcanoCourse';
 
 const BACKDROP = 'fire-volcano-cavern';
@@ -24,9 +25,11 @@ const MECHANISMS = {
 const mechanismTexture = (part: keyof typeof MECHANISMS): string => `fire-volcano-${MECHANISMS[part]}`;
 type Pose = keyof ReturnType<typeof getCharacterPlatformAssets>;
 const textureKey = (character: CharacterId, pose: Pose): string => `volcano-${character}-${pose}`;
-const CHAPTERS = [
-  'I · El puente quebrado', 'II · La forja dormida', 'III · El corazón de la montaña'
-] as const;
+const chapterLabel = (x: number): string => {
+  const section = volcanoSection(x);
+  const number = ['I', 'II', 'III', 'IV', 'V', 'VI'][VOLCANO_SECTIONS.indexOf(section)];
+  return number ? `${number} · ${section.title}` : section.title;
+};
 const PAL = {
   cream: '#fff2db', muted: '#cfb39c', amber: '#ffc575',
   ember: '#ff8661'
@@ -41,6 +44,8 @@ export class FireVolcanoScene extends Phaser.Scene {
   private crate!: Phaser.GameObjects.Image;
   private gate!: Phaser.GameObjects.Image;
   private plate!: Phaser.GameObjects.Image;
+  private lifts: Phaser.GameObjects.TileSprite[] = [];
+  private covers: Phaser.GameObjects.TileSprite[] = [];
   private magma!: Phaser.GameObjects.TileSprite;
   private jewel!: Phaser.GameObjects.Image;
   private mainCamera!: Phaser.Cameras.Scene2D.Camera;
@@ -82,6 +87,8 @@ export class FireVolcanoScene extends Phaser.Scene {
     this.lastHit = this.lastRespawn = this.lastCheckpoint = 0;
     this.lastGateOpen = false;
     this.totems = [];
+    this.lifts = [];
+    this.covers = [];
     this.pose = undefined;
     this.owned = getVillageProgress().fireFragmentObtained;
   }
@@ -128,12 +135,16 @@ export class FireVolcanoScene extends Phaser.Scene {
     }
     const fixed = this.add.graphics().setDepth(2);
     this.drawTerrain(fixed);
-    this.magma = this.add.tileSprite(0, VOLCANO_LAVA_Y - 1, VOLCANO_WIDTH, 61, MAGMA)
+    this.magma = this.add.tileSprite(0, VOLCANO_LAVA_Y - 1, 1000, 61, MAGMA)
       .setOrigin(0).setDepth(3).setTileScale(0.82, 0.29);
     this.dynamic = this.add.graphics().setDepth(4);
     // Purely visual sprites, aligned to the unchanged deterministic course geometry.
     this.add.image(1660, 404, mechanismTexture('rail')).setOrigin(0)
       .setDisplaySize(366, 9).setDepth(2.1);
+    this.lifts = VOLCANO_LIFTS.map(lift => this.add.tileSprite(lift.x, lift.top, lift.w, lift.h, BASALT)
+      .setOrigin(0).setDepth(3.5).setTileScale(0.39).setTint(0x9ca6a5));
+    this.covers = VOLCANO_COVERS.map(cover => this.add.tileSprite(cover.x, cover.y, cover.w, cover.h, BASALT)
+      .setOrigin(0).setDepth(3.8).setTileScale(0.44).setTint(0xb7a3a4));
     this.plate = this.add.image(VOLCANO_PLATE.x, 399, mechanismTexture('plate')).setOrigin(0)
       .setDisplaySize(VOLCANO_PLATE.w, 6).setDepth(3.9);
     this.gate = this.add.image(VOLCANO_GATE.x + VOLCANO_GATE.w / 2, VOLCANO_GATE.y - 7,
@@ -177,6 +188,7 @@ export class FireVolcanoScene extends Phaser.Scene {
       this.touchR.clear();
       this.touchJump = false;
     };
+    this.events.on(Phaser.Scenes.Events.SLEEP, clear);
     this.input.on('pointerup', release);
     this.input.on('pointerupoutside', release);
     this.game.events.on(Phaser.Core.Events.BLUR, clear);
@@ -184,6 +196,7 @@ export class FireVolcanoScene extends Phaser.Scene {
       this.input.off('pointerup', release);
       this.input.off('pointerupoutside', release);
       this.game.events.off(Phaser.Core.Events.BLUR, clear);
+      this.events.off(Phaser.Scenes.Events.SLEEP, clear);
       clear();
     });
 
@@ -265,15 +278,15 @@ export class FireVolcanoScene extends Phaser.Scene {
     }
     for (const slab of VOLCANO_STONES) drawBasalt(graphics, slab, false);
 
-    const altarX = VOLCANO_JEWEL.x;
-    graphics.fillStyle(0x68434a).fillRoundedRect(altarX - 56, 371, 112, 12, 3);
-    graphics.fillStyle(0x362734).fillRoundedRect(altarX - 45, 362, 90, 12, 3);
-    graphics.lineStyle(2, 0xff9750).strokeRoundedRect(altarX - 45, 362, 90, 11, 3);
-    graphics.lineStyle(1, 0xedb383, 0.45).strokeEllipse(altarX, 330, 84, 108);
-    graphics.lineStyle(1, 0xedb383, 0.43).strokeEllipse(altarX, 330, 99, 121);
+    const { x: altarX, y: jewelY, floorY } = VOLCANO_JEWEL;
+    graphics.fillStyle(0x68434a).fillRoundedRect(altarX - 56, floorY - 12, 112, 12, 3);
+    graphics.fillStyle(0x362734).fillRoundedRect(altarX - 45, floorY - 21, 90, 12, 3);
+    graphics.lineStyle(2, 0xff9750).strokeRoundedRect(altarX - 45, floorY - 21, 90, 11, 3);
+    graphics.lineStyle(1, 0xedb383, 0.45).strokeEllipse(altarX, jewelY - 1, 84, 108);
+    graphics.lineStyle(1, 0xedb383, 0.43).strokeEllipse(altarX, jewelY - 1, 99, 121);
     for (let i = 0; i < 12; i++) {
       const a = i * Math.PI / 6;
-      graphics.fillStyle(0xfaa358, 0.62).fillCircle(altarX + Math.cos(a) * 50, 330 + Math.sin(a) * 61, 2.2);
+      graphics.fillStyle(0xfaa358, 0.62).fillCircle(altarX + Math.cos(a) * 50, jewelY - 1 + Math.sin(a) * 61, 2.2);
     }
   }
 
@@ -283,7 +296,7 @@ export class FireVolcanoScene extends Phaser.Scene {
     const t = s.clock;
     const worldLeft = Math.max(0, this.cameraX - 500);
     const worldRight = Math.min(VOLCANO_WIDTH, this.cameraX + 500);
-    this.magma.setTilePosition(-t * 18, Math.sin(t * 2) * 1.7);
+    this.magma.setX(worldLeft).setTilePosition(worldLeft - t * 18, Math.sin(t * 2) * 1.7);
     g.fillGradientStyle(0xff9135, 0xff9135, 0x842135, 0x842135, 0.43, 0.43, 0.52, 0.52)
       .fillRect(worldLeft, VOLCANO_LAVA_Y, worldRight - worldLeft, 57);
     for (const [layer, tint, alpha] of [[0, 0xffd557, 0.94], [7, 0xff9167, 0.68], [22, 0xffa35a, 0.34]] as const) {
@@ -319,6 +332,7 @@ export class FireVolcanoScene extends Phaser.Scene {
         .lineTo(VOLCANO_PLATE.x + VOLCANO_PLATE.w - 3, 399).strokePath();
     }
 
+    this.renderExpandedHazards(g, worldLeft, worldRight);
     for (const vent of VOLCANO_VENTS) {
       if (vent.x < worldLeft - 30 || vent.x > worldRight + 30) continue;
       const inAir = volcanoVentState(vent, t);
@@ -351,6 +365,59 @@ export class FireVolcanoScene extends Phaser.Scene {
     this.avatar.setAlpha(s.invulnerable > 0 && Math.floor(s.invulnerable * 16) % 2 ? 0.52 : 1);
   }
 
+  private renderExpandedHazards(g: Phaser.GameObjects.Graphics, left: number, right: number): void {
+    const { clock } = this.state;
+    const visible = (x: number, width: number): boolean => x + width >= left - 40 && x <= right + 40;
+    VOLCANO_LIFTS.forEach((lift, i) => {
+      const body = volcanoLiftSolid(lift, clock);
+      const sprite = this.lifts[i];
+      sprite.setVisible(visible(body.x, body.w));
+      if (!sprite.visible) return;
+      const { x, y, w, h } = body;
+      sprite.setPosition(x, y);
+      // Suspension links and metal rails make the moving landing surface
+      // distinguishable from ordinary stone without any instruction overlay.
+      const railY = Math.max(0, lift.top - 95);
+      for (const tieX of [x + 9, x + w - 9]) {
+        g.lineStyle(2, 0x251c24, .93).lineBetween(tieX, railY, tieX, y + 3);
+        for (let j = railY + 4; j < y; j += 8)
+          g.lineStyle(1.05, 0xb68e73, .64).strokeEllipse(tieX, j, 4, 8);
+        g.fillStyle(0x533834).fillCircle(tieX, y + 6, 3.2);
+      }
+      g.fillGradientStyle(0xfac189, 0xe7a673, 0x63434c, 0x553746, .9, .9, .74, .74)
+        .fillRect(x, y, w, 5);
+      g.lineStyle(1.1, 0x27202a, .91).strokeRect(x, y + 5, w, Math.max(2, h - 5));
+      for (let j = x + 17; j < x + w - 11; j += 22)
+        g.fillStyle(0x201c24, .85).fillCircle(j, y + 9, 1.4);
+    });
+    VOLCANO_COVERS.forEach((cover, i) => {
+      const sprite = this.covers[i];
+      const x = this.state.coverXs[i] ?? cover.x, { y, w, h } = cover;
+      sprite.setVisible(visible(x, w));
+      if (!sprite.visible) return;
+      sprite.setPosition(x, y);
+      g.lineStyle(2.1, 0xc3a88d, .82).strokeRect(x + 2, y + 2, w - 4, h - 4);
+      g.lineStyle(1.0, 0x2d2330, .92).strokeRect(x + 5, y + 6, w - 10, h - 11);
+      g.lineStyle(1.4, 0xe6bb83, .74).strokeCircle(x + w * .5, y + h * .49, Math.min(13, w * .25));
+      g.fillStyle(0xe5a567, .63).fillTriangle(x + w * .5, y + h * .36,
+        x + w * .58, y + h * .58, x + w * .44, y + h * .52);
+    });
+    for (const lane of VOLCANO_FIRE_LANES) {
+      // Only draw projectiles in flight. There is deliberately no idle
+      // launcher decal, origin ring or pre-fire indicator.
+      const x = volcanoFireLaneX(lane, clock, this.state.coverXs);
+      if (x === null || !visible(x, 0)) continue;
+      const y = lane.y, d = Math.sign(lane.endX - lane.x);
+      for (let n = 5; n > 0; n--) g.fillStyle(0xff7022, (6 - n) * .095)
+        .fillEllipse(x - d * (9 + n * 6), y + Math.sin(clock * 33 + n) * n * 1.25, 20 - n * 2, 9.5 - n);
+      g.fillStyle(0xfc8039, .19).fillEllipse(x, y, 44, 37);
+      g.fillStyle(0xb92628).fillEllipse(x, y, 32, 27);
+      g.fillStyle(0xff6a24).fillEllipse(x, y, 28, 22);
+      g.fillStyle(0xffbd4f).fillEllipse(x + d * 4, y - 1, 20, 15);
+      g.fillStyle(0xffefb5).fillEllipse(x + d * 7, y - 2, 10, 7);
+    }
+  }
+
   private drawHud(w: number, h: number): void {
     const worldBefore = new Set(this.children.getAll());
     const uiScale = w / 1920;
@@ -364,11 +431,14 @@ export class FireVolcanoScene extends Phaser.Scene {
     });
     this.add.text(x(67), x(41), 'LAS TIERRAS DEL FUEGO', font(16, PAL.amber, true));
     this.add.text(x(64), x(65), 'La Fragua del Volcán', font(34, PAL.cream, true));
-    this.chapterText = this.add.text(w / 2, x(49), CHAPTERS[0], font(22, PAL.cream, true)).setOrigin(0.5, 0);
+    this.chapterText = this.add.text(w / 2, x(49), chapterLabel(0), font(22, PAL.cream, true)).setOrigin(0.5, 0);
     paint.lineStyle(x(2), 0x947067, 0.75).beginPath().moveTo(w / 2 - x(90), x(96))
       .lineTo(w / 2 + x(90), x(96)).strokePath();
-    this.trailIcons = [-90, 0, 90].map(offset =>
-      this.add.circle(w / 2 + x(offset), x(96), x(7), 0x70464a).setStrokeStyle(x(1.8), 0xbc8b73));
+    this.trailIcons = VOLCANO_CHECKPOINTS.map((_, i) => {
+      const progress = i / Math.max(1, VOLCANO_CHECKPOINTS.length - 1);
+      return this.add.circle(w / 2 + x(-90 + progress * 180), x(96), x(7), 0x70464a)
+        .setStrokeStyle(x(1.8), 0xbc8b73);
+    });
     createCoinBadge(this, w - x(626), x(75), uiScale);
     this.add.text(w - x(496), x(41), 'PROTECCIÓN', font(16, PAL.muted, true));
     this.heartIcons = [0, 1, 2].map(n =>
@@ -397,7 +467,7 @@ export class FireVolcanoScene extends Phaser.Scene {
     this.heartIcons.forEach((heart, index) => heart.setAlpha(index < s.hearts ? 1 : 0.22));
     this.trailIcons.forEach((dot, index) => dot.setFillStyle(
       index <= s.checkpoint ? 0xffab68 : 0x593744, index <= s.checkpoint ? 1 : 0.75));
-    this.chapterText.setText(CHAPTERS[s.checkpoint]);
+    this.chapterText.setText(chapterLabel(s.x));
   }
 }
 

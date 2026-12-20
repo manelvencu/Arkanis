@@ -63,7 +63,7 @@ Las escenas nuevas cargan los fotogramas cenitales con `getCharacterAssets(id)`.
 
 | Qué | Fuente | Cuándo se conserva |
 | --- | --- | --- |
-| Cofres leídos del entrenamiento | `trainingProgress.ts`: clave `arkanis.training.progress` en `localStorage`. | Sobrevive a la recarga si el navegador permite almacenamiento. No es un archivo de partida completo. |
+| Cofres leídos del entrenamiento | `trainingProgress.ts`: conjunto de identificadores por aventura. | Sobrevive a salir y volver a entrar en la cabaña, no al iniciar otra aventura ni recargar. |
 | Vasijas, runas y progreso de los retos del entrenamiento | Instancia de `TrainingScene`. | Mientras se pausa o duerme la escena; los retos pueden reiniciarse en un nuevo intento. |
 | Saldo acumulado de monedas, cobros únicos y gastos | `coinWallet.ts`. | Entre pantallas y al reintentar dentro de la partida. Se reinicia al elegir personaje para una nueva aventura. |
 | Energía, objetos del Desierto, portador y fragmentos | `villageProgress.ts`; algunas cifras se reflejan en Phaser Registry. | Dentro de la aventura en memoria. Elegir personaje para empezar una nueva aventura reinicia ese estado. |
