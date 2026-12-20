@@ -46,19 +46,15 @@ tratamiento en sus cinemáticas. Las composiciones del portajoyas no cambian.
 
 ## Retos en orden
 
-- **Subida:** abetos y primeras placas de hielo (vara); cornisa de
+- **Subida:** abetos, salto sobre un arroyo helado y primeras placas de hielo (vara); cornisa de
   ráfagas; barranco con puente de tronco (sedal); pared con escalera
-  rota y cuerda lateral; territorio del oso y desvío de refugio
-  (anzuelo); lago de hielo fino; terraza del iglú con pingüinos y
-  bolas de nieve. Se mantiene la pesca de cinco peces.
+  rota y cuerda lateral; territorio del oso (el anzuelo se recoge con los pies en el suelo dentro de su patrulla); lago de hielo fino; terraza del iglú, donde las bolas alternadas cruzan 1624 píxeles desde ambos extremos o se rompen al impactar. Se mantiene la pesca de cinco peces.
 - **Bajada:** tobogán de dos carriles; galería de carámbanos con
   aviso visual; puente colgante; galería con ruta segura y atajo
   de monedas; ladera con oleadas de nieve y refugios; estrecho del
   oso; arroyo del deshielo y salida al siguiente mundo.
 - **Cruces de precisión:** 23 saltos nuevos. Las cornisas de viento
-  enlazan rocas protegidas y placas de hielo. La terraza de pingüinos
-  separa las bases de lanzamiento y ofrece repisas elevadas para
-  escapar de las bolas. En los carámbanos hay que alternar bases de
+  enlazan rocas protegidas y placas de hielo. La terraza de pingüinos conserva sus repisas elevadas para escapar de las bolas a lo largo de toda su trayectoria. En los carámbanos hay que alternar bases de
   distinta altura sin correr directamente hacia la caída. En avalancha,
   tres rocas altas protegen del frente de nieve; vuelve al sendero bajo
   para avanzar entre oleadas. El oso deja de perseguir ante el primer
@@ -70,7 +66,7 @@ tratamiento en sus cinemáticas. Las composiciones del portajoyas no cambian.
 - La prueba de ruta recorre los 14 tramos sin saltarse un punto de control,
   y verifica que correr sin saltar no atraviesa ninguno de los cinco
   cruces nuevos.
-- Los avisos y refugios sirven para aprender el ritmo sin saltos a ciegas.
+- Las grietas, el polvo de nieve y los refugios marcan el terreno sin carteles ni mensajes de ayuda permanentes. La bajada conserva exactamente sus saltos, peligros y puntos de control.
   Los botones para desplazarse, saltar y usar Acción conservan su
   funcionamiento en teclado, táctil y mando. El HUD compartido muestra
   la energía y el saldo de la partida; la caña y los peces tienen sus

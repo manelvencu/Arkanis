@@ -93,18 +93,47 @@ const warningPhases=(kind,section,warnTime,activeTime,endTime)=>{
   for(const [clock,phase] of [[warnTime,'warning'],[activeTime,'active'],[endTime,'gone']])
     assert.equal(mountainHazardView(sample(section,90,{clock:clock-h.offset}),h).phase,phase);
 };
-warningPhases('snowball',6,.2,1.3,3);
 warningPhases('icicle',8,.2,1.3,2);
 warningPhases('avalanche',11,.2,2,4.7);
 const bear=sample(4,728);
 tick(bear,65);assert(bear.energy<100);
-const ball=MOUNTAIN_HAZARDS.find(h=>h.kind==='snowball');
-const hit=sample(6,0,{x:ball.x-50,clock:.85+50/ball.w*1.46});
-tick(hit,2);assert(hit.energy<100);
+const balls=MOUNTAIN_HAZARDS.filter(h=>h.kind==='snowball');
+assert.equal(balls.length,2);
+assert.deepEqual(balls.map(ball=>ball.direction),[-1,1]);
+for(const ball of balls){
+  const before=sample(6,250,{clock:ball.offset+.3,snowballStart:0});
+  assert.equal(mountainHazardView(before,ball).phase,'warning');
+  const speed=325, travel=ball.w/speed;
+  const firstView=mountainHazardView({...before,clock:ball.offset+.96+.001},ball);
+  const lastView=mountainHazardView({...before,clock:ball.offset+.96+travel-.001},ball);
+  assert.equal(firstView.phase,'active');assert.equal(lastView.phase,'active');
+  assert(Math.abs(firstView.x-lastView.x)>1.65*MOUNTAIN_CAMERA_WIDTH);
+  assert(Math.abs(lastView.x-(ball.x+ball.direction*ball.w))<1);
+  assert.equal(mountainHazardView({...before,clock:ball.offset+.96+travel+.05},ball).phase,'gone');
+}
+const ball=balls[0], hitX=at(6,552);
+const aimed=sample(6,552,{snowballStart:0,clock:.96+(ball.x-hitX-88)/325});
+const onFloor=structuredClone(aimed), jumper=structuredClone(aimed);
+tick(onFloor,29);tick(jumper,29,{jump:true});
+assert.equal(onFloor.energy,86);
+assert.equal(mountainHazardView(onFloor,ball).phase,'gone'); // Crumbles on contact.
+assert.equal(jumper.energy,100);
+assert.equal(mountainHazardView(jumper,ball).phase,'active'); // Keeps flying after a dodge.
+assert.equal(mountainHazardView({...onFloor,clock:8.5},ball).phase,'warning');
+const shelterStart=sample(6,110);
+tick(shelterStart,180);
+assert.equal(shelterStart.snowballStart,undefined);
+assert.equal(shelterStart.energy,100);
+const hook=ROD_PARTS[2], patrol=bear.enemies[0];
+assert(hook.x>patrol.lo+100&&hook.x<patrol.hi-100);
+const aboveHook=sample(4,hook.x-at(4,0),{feet:hook.y-20,vy:-180,grounded:false,coyote:0});
+tick(aboveHook,1);assert(!aboveHook.parts[2]);
+const hookOnGround=sample(4,hook.x-at(4,0));
+tick(hookOnGround,1);assert(hookOnGround.parts[2]);
 
 // Running without jumping now falls on all five new routes, even with no
 // damage or knockback; the risk cannot be bypassed by holding right.
-for(const [i,position] of [[1,834],[6,654],[8,548],[11,466],[12,943]]){
+for(const [i,position] of [[0,648],[1,834],[6,654],[8,548],[11,466],[12,943]]){
   const runner=sample(i,position,{invulnerable:30,vx:236});
   until(runner,()=>runner.falls>0,{move:1},240);
   assert(Math.abs(runner.x-MOUNTAIN_CHECKPOINTS[i].x)<1);
@@ -120,7 +149,7 @@ function attained(s,i){
   measured.push({id:mountainSection(s.x).id,energy:s.energy,checkpoint:s.checkpoint});
 }
 attained(ascent,0);
-to(ascent,at(0,1045));jump(ascent);assert(ascent.parts[0]);stairs(ascent,0);attained(ascent,1);
+ridge(ascent,0,[[739,896]]);to(ascent,at(0,1045));jump(ascent);assert(ascent.parts[0]);stairs(ascent,0);attained(ascent,1);
 // Brace through the gusts rather than requiring exact steering into a moving hazard.
 until(ascent,()=>ascent.x>=at(1,861),s=>({move:1,down:mountainWind(s).mode==='gust'}),1800);
 ridge(ascent,1,[[960,1108],[1146,1270],[1342,1468],[1537,1658]]);
@@ -133,10 +162,12 @@ to(ascent,at(3,1184));jump(ascent);
 to(ascent,MOUNTAIN_CLIMBS[1].x-19);
 until(ascent,()=>ascent.x>=MOUNTAIN_CLIMBS[1].end&&ascent.grounded,{up:true});
 to(ascent,at(4,125));attained(ascent,4);
-to(ascent,at(4,440));jump(ascent);
-to(ascent,at(4,617));jump(ascent);
-to(ascent,at(4,876));jump(ascent);
-to(ascent,at(4,1580));assert(ascent.parts[2]);stairs(ascent,4);attained(ascent,5);
+to(ascent,at(4,540));
+until(ascent,()=>ascent.enemies[0].mode==='charge');
+jump(ascent);
+to(ascent,at(4,945));assert(ascent.parts[2]);
+to(ascent,at(4,1128));jump(ascent);
+to(ascent,at(4,1580));stairs(ascent,4);attained(ascent,5);
 for(const off of [348,550,699,896,1039,1238,1401,1584]){
   to(ascent,at(5,off));jump(ascent);
 }

@@ -7,11 +7,11 @@ export const MOUNTAIN_CAMERA_WIDTH=960;
 export const MOUNTAIN_SECTION_WIDTH=2160;
 export const MOUNTAIN_WIDTH=MOUNTAIN_SECTION_WIDTH*14, MOUNTAIN_HEIGHT=1930;
 const SECTION_DATA=[
-  ['forest','Bosque de abetos','La vara brilla sobre la roca; salta para recogerla.',1680],
+  ['forest','Bosque de abetos','Salta el arroyo helado y recoge la vara sobre la roca.',1680],
   ['wind','Cornisa del viento','Espera tras las rocas; cruza las cornisas saltando entre ráfagas.',1500],
   ['log','Barranco del tronco','Busca el sedal en la repisa y empuja el tronco hasta el barranco.',1320],
   ['rope','Pared de cuerdas','Sube la escalera, salta a la otra repisa y usa la cuerda.',1140],
-  ['bear','Territorio del oso','Si el oso se prepara para cargar, usa la repisa. Busca el anzuelo en el refugio.',930],
+  ['bear','Territorio del oso','El anzuelo está en la senda del oso. Espera su embestida en una repisa y baja cuando se aleje.',930],
   ['thin-ice','Lago bajo la nieve','El hielo se agrieta al pisarlo. Las rocas claras no se hunden.',750],
   ['penguins','Terraza del iglú','Escapa de las bolas de nieve por las repisas y monta la caña al pie del iglú.',570],
   ['chute','Tobogán helado','Carril alto rápido o ruta baja más controlable: ambos van a la garganta.',570],
@@ -40,7 +40,7 @@ function fall(s:number):void {
   add(s,1730,144,60);add(s,1874,143,120);add(s,2017,143,180);
 }
 // 1. Snow and ice tutorial, then the elevated rod stick.
-add(0,0,500);add(0,500,450,0,'ice');add(0,950,780);
+add(0,0,500);add(0,500,239,0,'ice');add(0,834,116,0,'ice');add(0,950,780);
 add(0,1090,180,-72,'snow',true);rise(0);
 // 2. Open cornice broken by short snow stretches and shelters.
 add(1,0,287);add(1,287,493,0,'ice');add(1,780,180);
@@ -53,7 +53,7 @@ add(3,0,1080);add(3,1075,133,-100);add(3,1265,102,-100);
 add(3,1340,820,-210);
 // 5. Bear on the lower trail; snow ledges above give a second route.
 add(4,0,1730);add(4,484,150,-68,'snow',true);add(4,675,200,-122,'snow',true);
-add(4,920,205,-122,'snow',true);add(4,1171,152,-65,'snow',true);rise(4);
+add(4,973,152,-122,'snow',true);add(4,1171,152,-65,'snow',true);rise(4);
 // 6. Required lake crossing through mixed stable rocks and fragile ice.
 add(5,0,370);add(5,618,108,0);add(5,967,106,-3);add(5,1319,115,0);
 add(5,1653,77,0);rise(5);
@@ -110,7 +110,7 @@ export const MOUNTAIN_CHECKPOINTS=MOUNTAIN_SECTIONS.map((section,i)=>({
 export const ROD_PARTS=[
   {x:at(0,1177),y:level(0)-72,name:'Vara'},
   {x:at(2,500),y:level(2)-70,name:'Sedal'},
-  {x:at(4,1576),y:level(4),name:'Anzuelo'},
+  {x:at(4,944),y:level(4),name:'Anzuelo'},
 ] as const;
 export const MOUNTAIN_IGLOO={x:at(6,1872),y:level(6)};
 const SUMMIT_CHECKPOINT=7, EXIT_X=at(13,2000);
@@ -127,14 +127,17 @@ export const MOUNTAIN_BONUS_COINS=[
   {id:'frozen-gallery-3',x:at(10,1098),y:level(10)-174},
 ] as const;
 type HazardKind='thin-ice'|'snowball'|'icicle'|'hanging-bridge'|'avalanche'|'ice-floe';
-export type MountainHazard={id:string;kind:HazardKind;x:number;y:number;w:number;offset:number};
+export type MountainHazard={id:string;kind:HazardKind;x:number;y:number;w:number;offset:number;direction?:-1|1};
 function hazard(s:number,n:number,kind:HazardKind,x:number,w:number,offset=0,dy=0):MountainHazard {
   return {id:kind+'-'+n,kind,x:at(s,x),y:level(s)+dy,w,offset};
 }
+const SNOWBALL_WARNING=.96, SNOWBALL_SPEED=325, SNOWBALL_PERIOD=8.2;
+const SNOWBALL_WEST=154, SNOWBALL_EAST=1778;
 export const MOUNTAIN_HAZARDS:readonly MountainHazard[]=[
   hazard(5,1,'thin-ice',433,139),hazard(5,2,'thin-ice',775,140),hazard(5,3,'thin-ice',1124,142),
   hazard(5,4,'thin-ice',1484,125),
-  hazard(6,1,'snowball',735,360,0),hazard(6,2,'snowball',1240,382,2.1),hazard(6,3,'snowball',1754,395,3.8),
+  {...hazard(6,1,'snowball',SNOWBALL_EAST,SNOWBALL_EAST-SNOWBALL_WEST,0),direction:-1},
+  {...hazard(6,2,'snowball',SNOWBALL_WEST,SNOWBALL_EAST-SNOWBALL_WEST,SNOWBALL_PERIOD/2),direction:1},
   hazard(8,1,'icicle',340,58,0.2),hazard(8,2,'icicle',529,63,1.8),hazard(8,3,'icicle',784,63,1.05,-49),
   hazard(8,4,'icicle',997,67,2.2,-86),hazard(8,5,'icicle',1388,74,0.85),
   hazard(8,6,'icicle',1203,61,3.2,-44),
@@ -145,9 +148,9 @@ export const MOUNTAIN_HAZARDS:readonly MountainHazard[]=[
 ];
 const ENCOUNTERS=[
   {x:at(4,736),y:level(4),lo:at(4,455),hi:at(4,1290),kind:'bear'},
-  {x:at(6,730),y:level(6),lo:at(6,704),hi:at(6,752),kind:'penguin'},
+  {x:at(6,SNOWBALL_WEST),y:level(6),lo:at(6,SNOWBALL_WEST-13),hi:at(6,SNOWBALL_WEST+13),kind:'penguin'},
   {x:at(6,1240),y:level(6),lo:at(6,1204),hi:at(6,1261),kind:'penguin'},
-  {x:at(6,1754),y:level(6),lo:at(6,1720),hi:at(6,1778),kind:'penguin'},
+  {x:at(6,SNOWBALL_EAST),y:level(6),lo:at(6,SNOWBALL_EAST-13),hi:at(6,SNOWBALL_EAST+13),kind:'penguin'},
   {x:at(12,520),y:level(12),lo:at(12,390),hi:at(12,1032),kind:'bear'},
   {x:at(12,1615),y:level(12),lo:at(12,1545),hi:at(12,1714),kind:'bear'},
 ] as const;
@@ -167,6 +170,7 @@ export interface MountainState {
   checkpoint:number;energy:number;invulnerable:number;clock:number;events:number;note:string;
   enemies:MountainEnemy[];fragment:boolean;entry:boolean;completed:boolean;falls:number;
   iceTouched:Record<string,number>;coinPickups:string[];
+  snowballStart?:number;snowballHits:Record<string,number>;
 }
 export interface MountainInput { move?:-1|0|1;up?:boolean;down?:boolean;jump?:boolean;action?:boolean }
 export const mountainGustMode=(seconds:number,offset:number):'calm'|'warning'|'gust'=>{
@@ -177,6 +181,9 @@ export function mountainWind(s:MountainState):{direction:-1|0|1;mode:'calm'|'war
   const z=MOUNTAIN_GUSTS.find(p=>s.x>=p.start&&s.x<=p.end);
   return {direction:z?.direction??0,mode:z?mountainGustMode(s.clock,z.offset):'calm',
     sheltered:MOUNTAIN_COVERS.some(p=>Math.abs(p.y-s.feet)<42&&Math.abs(s.x-p.x)<p.r)};
+}
+function snowballClock(s:MountainState,h:MountainHazard):number {
+  return s.snowballStart===undefined?-1:s.clock-s.snowballStart-h.offset;
 }
 export type MountainHazardView={x:number;y:number;w:number;phase:'safe'|'warning'|'active'|'gone';progress:number};
 export function mountainHazardView(s:MountainState,h:MountainHazard):MountainHazardView {
@@ -199,14 +206,16 @@ export function mountainHazardView(s:MountainState,h:MountainHazard):MountainHaz
     else if(t<1.53){phase='active';progress=(t-.94)/.59; y-=Math.max(0,1-progress*1.28)*188;}
     else phase='gone';
   }else if(h.kind==='snowball'){
-    const t=wrap(s.clock+h.offset,4.6);
-    if(t<.85){phase='warning';progress=t/.85;w=42;}
-    else if(t<2.31){
-      phase='active';progress=(t-.85)/1.46;x-=w*progress;w=40;
-      // Thrown snow can clear a gap, but flies low enough to dodge on the shelves.
-      y-=Math.sin(Math.PI*progress)*12;
-    }
-    else phase='gone';
+    const clock=snowballClock(s,h);
+    const t=wrap(clock,SNOWBALL_PERIOD), flight=w/SNOWBALL_SPEED;
+    if(clock<0||s.snowballHits[h.id]===Math.floor(clock/SNOWBALL_PERIOD))phase='gone';
+    else if(t<SNOWBALL_WARNING){phase='warning';progress=t/SNOWBALL_WARNING;w=42;}
+    else if(t<SNOWBALL_WARNING+flight){
+      phase='active';progress=(t-SNOWBALL_WARNING)/flight;
+      x+=(h.direction??-1)*w*progress;w=40;
+      // Preserve a low, readable silhouette across the many terrace gaps.
+      y-=Math.sin(Math.PI*progress)*9;
+    }else phase='gone';
   }else if(h.kind==='avalanche'){
     const t=wrap(s.clock+h.offset,7.2);
     if(t<1.35){phase='warning';progress=t/1.35;w=166;}
@@ -224,7 +233,7 @@ export function createMountainState(energy=100,fragment=false,fromIgloo=false,ha
     pushing:false,parts:Array<boolean>(3).fill(returning||hasRod),rod:returning||hasRod,
     checkpoint:returning?(fragment?SUMMIT_CHECKPOINT:6):0,
     energy:clamp(energy,1,100),invulnerable:returning?1:0,clock:0,events:0,note:'',
-    enemies:animals(),fragment,entry:false,completed:false,falls:0,iceTouched:{},coinPickups:[]};
+    enemies:animals(),fragment,entry:false,completed:false,falls:0,iceTouched:{},coinPickups:[],snowballHits:{}};
 }
 const announce=(s:MountainState,note:string):void=>{s.events++;s.note=note;};
 function respawn(s:MountainState):void {
@@ -233,6 +242,7 @@ function respawn(s:MountainState):void {
   s.surface=MOUNTAIN_TERRAIN.find(f=>f.y===p.y&&p.x>=f.x&&p.x<=f.x+f.w)?.surface??'snow';
   s.energy=100;s.invulnerable=1.6;s.falls++;s.iceTouched={};
   MOUNTAIN_LOGS.forEach((l,i)=>{if(!s.bridges[i])s.logXs[i]=l.start;});
+  s.snowballStart=undefined;s.snowballHits={};
   s.enemies=animals();announce(s,'Vuelves al último refugio.');
 }
 function hurt(s:MountainState,amount:number,dir:number,note:string):void {
@@ -253,16 +263,16 @@ function updateAnimal(s:MountainState,e:MountainEnemy,dt:number):void {
   const distance=Math.abs(e.x-s.x), targetOnTrail=Math.abs(e.y-s.feet)<41&&s.x>=e.lo-14&&s.x<=e.hi+14&&!sheltered;
   e.timer-=dt;
   if(e.mode==='pace'){
-    if(targetOnTrail&&distance<(isDescent?236:132)){
-      e.face=s.x<e.x?-1:1;e.mode='windup';e.timer=isDescent?.66:.62;
+    if(targetOnTrail&&distance<(isDescent?236:175)){
+      e.face=s.x<e.x?-1:1;e.mode='windup';e.timer=isDescent?.66:.56;
     }else{
       e.x+=e.face*(isDescent?85:63)*dt;
       if(e.x<e.lo||e.x>e.hi){e.x=clamp(e.x,e.lo,e.hi);e.face=e.face===1?-1:1;}
     }
   }else if(e.mode==='windup'){
-    if(e.timer<=0){e.mode=targetOnTrail?'charge':'rest';e.timer=targetOnTrail?(isDescent?1.64:.73):1.24;}
+    if(e.timer<=0){e.mode=targetOnTrail?'charge':'rest';e.timer=targetOnTrail?(isDescent?1.64:.93):1.24;}
   }else if(e.mode==='charge'){
-    e.x=clamp(e.x+e.face*(isDescent?294:207)*dt,e.lo,e.hi);
+    e.x=clamp(e.x+e.face*(isDescent?294:232)*dt,e.lo,e.hi);
     if(e.timer<=0||sheltered||Math.abs(e.y-s.feet)>56){e.mode='rest';e.timer=1.52;}
   }else if(e.timer<=0)e.mode='pace';
   if(e.mode==='charge'&&Math.abs(e.x-s.x)<42&&Math.abs(e.y-s.feet)<32&&!sheltered)
@@ -353,12 +363,17 @@ function step(s:MountainState,dt:number,input:MountainInput):void {
   }
   ROD_PARTS.forEach((p,i)=>{
     if(s.parts[i]||Math.abs(s.x-p.x)>27||Math.abs(s.feet-p.y)>42)return;
+    // The hook sits on the patrol floor: jumping over it from an upper shelf
+    // must not substitute for setting foot in the bear's territory.
+    if(i===2&&(!s.grounded||Math.abs(s.feet-p.y)>2))return;
     s.parts[i]=true;announce(s,i===0?'Vara recogida para la caña.':p.name+' recogido para la caña.');
   });
   MOUNTAIN_BONUS_COINS.forEach(p=>{
     if(s.coinPickups.includes(p.id)||Math.abs(s.x-p.x)>27||Math.abs(s.feet-p.y)>38)return;
     s.coinPickups.push(p.id);announce(s,'+1 moneda de la galería.');
   });
+  if(!s.fragment&&s.snowballStart===undefined&&s.x>=at(6,184)&&s.x<MOUNTAIN_IGLOO.x-52)
+    s.snowballStart=s.clock;
   for(const h of nearby){
     if(h.kind==='thin-ice'){
       if(s.grounded&&h.x-4<s.x&&s.x<h.x+h.w+4&&Math.abs(s.feet-h.y)<.2&&s.iceTouched[h.id]===undefined)
@@ -368,8 +383,10 @@ function step(s:MountainState,dt:number,input:MountainInput):void {
     if(s.fragment&&h.kind==='snowball')continue;
     const v=mountainHazardView(s,h);
     if(v.phase!=='active')continue;
-    if(h.kind==='snowball'&&Math.abs(v.x-s.x)<33&&Math.abs(v.y-s.feet)<40)
-      hurt(s,14,-188,'¡Una bola de nieve! Salta o busca una roca elevada.');
+    if(h.kind==='snowball'&&s.invulnerable<=0&&Math.abs(v.x-s.x)<33&&Math.abs(v.y-s.feet)<40){
+      s.snowballHits[h.id]=Math.floor(snowballClock(s,h)/SNOWBALL_PERIOD);
+      hurt(s,14,(h.direction??-1)*188,'¡Una bola de nieve! Salta o busca una roca elevada.');
+    }
     if(h.kind==='icicle'&&Math.abs(v.x-s.x)<v.w/2&&v.y>s.feet-BODY-18&&v.y<s.feet+5)
       hurt(s,16,s.face*-155,'¡Carámbano! El polvo de nieve indica dónde va a caer.');
     if(h.kind==='avalanche'&&s.x>=v.x-14&&s.x<=v.x+v.w&&Math.abs(s.feet-v.y)<61&&!wind.sheltered)
