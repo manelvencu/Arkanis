@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="stone" x1="0" x2="0.76" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#fff5a8"/><stop offset=".27" stop-color="#eeb953"/><stop offset=".64" stop-color="#a85419"/><stop offset="1" stop-color="#593021"/>
+    </linearGradient>
+    <linearGradient id="bright" x1="0" x2="0.94" y2=".75">
+      <stop stop-color="#fff9cb"/><stop offset=".42" stop-color="#ecaf4a"/><stop offset="1" stop-color="#b0702b"/>
+    </linearGradient>
+    <linearGradient id="edge" x1=".1" x2=".8" y2="1">
+      <stop stop-color="#ffec94"/><stop offset=".5" stop-color="#b47426"/><stop offset="1" stop-color="#5a3020"/>
+    </linearGradient>
+    <radialGradient id="glow"><stop stop-color="#ffe692" stop-opacity=".55"/><stop offset="1" stop-color="#f8a22a" stop-opacity="0"/></radialGradient>
+    <path id="shape" d="M64 110 18 68 13 52 15 37 25 24 41 18 54 21 64 31 76 21 92 18 107 26 116 40 115 56 106 71Z"/>
+    <clipPath id="crop"><use href="#shape"/></clipPath>
+  </defs>
+  <ellipse cx="64" cy="114" rx="39" ry="7" fill="#190c0a" opacity=".27"/>
+  <use href="#shape" transform="translate(0 3)" fill="#37201c" stroke="#291817" stroke-width="4" stroke-linejoin="round"/>
+  <use href="#shape" fill="url(#stone)" stroke="url(#edge)" stroke-width="3" stroke-linejoin="round"/>
+  <g clip-path="url(#crop)">
+    <path d="m15 38 14-13 13-5 9 10 13 3-11 20-28-3Z" fill="url(#bright)"/>
+    <path d="m25 50 28 3 12 17-11 21-34-24Z" fill="#c47b2c"/>
+    <path d="m54 54 11-21 25-11 9 21-12 16-22 11Z" fill="#f3c45f"/>
+    <path d="m99 43 15 9-10 19-17 11-22-12 22-11Z" fill="#bb6927"/>
+    <path d="m54 91 11-21 22 12-23 27Z" fill="#945020"/>
+    <path d="m100 28 13 12 2 12-16-9-9-21Z" fill="#dc9438"/>
+    <path d="m26 50 27 3-7 9 20 8-7 13 2 12 M67 70l20-11 12-16 13 8 M18 67l12 2 6 10 12 3 6 9" fill="none" stroke="#653919" stroke-width="2.2" stroke-linecap="round" opacity=".67"/>
+    <path d="m25 49 27 4 9 11 6 7 11 4 M46 62l-8 5-7 3 M89 59l7-1 6-7 9 1 M60 83l-2 8 3 6" fill="none" stroke="#ffdf81" stroke-width="1.25" stroke-linecap="round" opacity=".87"/>
+    <ellipse cx="44" cy="39" rx="40" ry="37" fill="url(#glow)"/>
+    <path d="m18 40 9-12 14-6 10 4 12 9m2-1 13-9 13-3 12 6m-84 23 3 12 13 16" fill="none" stroke="#fff1ab" stroke-width="2.8" stroke-linecap="round" opacity=".82"/>
+    <g fill="#fff1a7" opacity=".38">
+      <path d="m30 36 4-2 1 4-4 2Zm13-5 2-1 2 2-3 2Zm-6 19 3-3 2 1-1 3Zm36-3 3-2 2 2-3 3Zm12-11 4-2 1 3-4 2Zm-3 33 4-2 1 2-5 2Zm-35 5 3-1 2 2-4 1Zm26 15 4-2 1 2-5 2Z"/>
+    </g>
+  </g>
+</svg>

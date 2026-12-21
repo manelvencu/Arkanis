@@ -1,15 +1,20 @@
 import assert from 'node:assert/strict';
 import {
-  MEMORY_COLUMNS, MEMORY_ROWS, MEMORY_ROUTES, MEMORY_TRIES,
-  beginMemoryCrossing, memoryAltar, memoryKey, memoryPosition, memoryRefuge,
+  MEMORY_COLUMNS, MEMORY_ROWS, MEMORY_ROUTES, MEMORY_TRIES, MEMORY_PREVIEW_MS, MEMORY_RETRY_MS,
+  beginMemoryCrossing, memoryAltar, memoryKey, memoryPosition, memoryRefuges,
   memoryStart, moveMemoryPath, newMemoryPath, recoverMemoryFall
 } from '../src/darkForestMemoryPath.ts';
 
 const eq = (a,b) => assert.deepEqual(a,b);
-assert.ok(MEMORY_ROUTES[1].length > MEMORY_ROUTES[0].length);
+eq(MEMORY_PREVIEW_MS,[4400,4800,5300,5750]);
+eq(MEMORY_RETRY_MS,3550);
+assert.equal(MEMORY_ROUTES.length,4);
+for(let i=1;i<4;i++){
+  assert.ok(MEMORY_ROUTES[i].length > MEMORY_ROUTES[i-1].length);
+  eq(MEMORY_ROUTES[i-1].at(-1),memoryRefuges[i-1]);
+}
 eq(memoryStart,[0,MEMORY_ROWS-1]);
 eq(memoryAltar,[MEMORY_COLUMNS-1,0]);
-eq(MEMORY_ROUTES[0].at(-1),memoryRefuge);
 for (const path of MEMORY_ROUTES) {
   assert.equal(new Set(path.map(memoryKey)).size,path.length);
   for(let i=1;i<path.length;i++){
@@ -37,12 +42,15 @@ function cross(s,path,end){
     eq(action.kind,i===path.length-1 ? end : 'step');
   }
 }
-cross(s,MEMORY_ROUTES[0],'refuge');
-assert.equal(s.stage,1); eq(memoryPosition(s),memoryRefuge);
-beginMemoryCrossing(s);
-assert.equal(moveMemoryPath(s,0,-1).kind,'fall');
-recoverMemoryFall(s); eq(memoryPosition(s),memoryRefuge);
-cross(s,MEMORY_ROUTES[1],'altar');
+for(let i=0;i<4;i++){
+  assert.equal(s.stage,i);
+  if(i===2){
+    beginMemoryCrossing(s);
+    assert.equal(moveMemoryPath(s,1,0).kind,'fall');
+    recoverMemoryFall(s); eq(memoryPosition(s),memoryRefuges[1]);
+  }
+  cross(s,MEMORY_ROUTES[i],i===3?'altar':'refuge');
+}
 eq(memoryPosition(s),memoryAltar); eq(s.tries,1);
 assert.equal(moveMemoryPath(s,0,1).kind,'ignored','altar remains available');
 
@@ -53,4 +61,4 @@ for(let i=0;i<3;i++){
   recoverMemoryFall(exhausted);
 }
 eq(exhausted.tries,0); eq(exhausted.phase,'lost');
-console.log('Dark Forest memory path: route length, adjacency, preview lock, no skipping, shared three tries, refuge restart and altar.');
+console.log('Dark Forest memory path: route length, adjacency, preview lock, no skipping, shared three tries, four stages, three refuges, stage restart and altar.');

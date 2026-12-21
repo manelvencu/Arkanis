@@ -12,6 +12,23 @@ export const SPIRIT_REFUGES:readonly SpiritPoint[]=[
   {x:3007,y:583},{x:3407,y:765},{x:3798,y:585},{x:4192,y:736}
 ];
 export const SPIRIT_ALTAR:SpiritPoint={x:4354,y:693};
+export const SPIRIT_ALTAR_REACH=74;
+export const SPIRIT_SCALE_REACH=30;
+export const SPIRIT_SPIKE_DAMAGE=15;
+/** Narrow pockets between pairs of teeth. Each has a clean approach from the ledge. */
+export const SPIRIT_SCALES=[
+  {x:543,y:548,label:'Escama de la cornisa'},
+  {x:2160,y:838,label:'Escama del velo'},
+  {x:3733,y:548,label:'Escama del manantial'}
+] as const;
+export type SpiritScaleIndex=0|1|2;
+export const SPIRIT_SPIKES=SPIRIT_SCALES.flatMap(({x,y},i)=>[
+  {x:x-39,y:y+(i===1?-5:5),radiusX:25,radiusY:24},
+  {x:x+40,y:y+(i===1?10:4),radiusX:25,radiusY:22}
+]);
+export const spiritTouchesSpike=(point:SpiritPoint):boolean=>SPIRIT_SPIKES.some(s=>
+  ((point.x-s.x)/s.radiusX)**2+((point.y-s.y)/s.radiusY)**2<=1);
+
 export const SPIRIT_BLOCKS:readonly SpiritBlock[]=[
   {x:395,y:656,width:70,height:239,kind:'pillar'},
   {x:797,y:511,width:76,height:191,kind:'pillar'},
@@ -52,11 +69,38 @@ export function spiritWalkable(point:SpiritPoint,time:number):boolean {
     (b.kind!=='curtain'||spiritCurtainIsThick(b,time)));
 }
 
-export type SpiritState={x:number;y:number;clock:number;gallery:SpiritGallery;safe:number;rescues:number;immobile:number;distance:number};
+export type SpiritState={x:number;y:number;clock:number;gallery:SpiritGallery;safe:number;rescues:number;immobile:number;distance:number;scales:number};
 export function newSpiritState():SpiritState {
-  return {...SPIRIT_REFUGES[0],clock:0,gallery:0,safe:0,rescues:0,immobile:0,distance:0};
+  return {...SPIRIT_REFUGES[0],clock:0,gallery:0,safe:0,rescues:0,immobile:0,distance:0,scales:0};
 }
-export function advanceSpirit(state:SpiritState,seconds:number,dx:number,dy:number):'stay'|'move'|'saved'|'caught' {
+export function spiritScaleCount(state:SpiritState):number {
+  return SPIRIT_SCALES.reduce((count,_,i)=>count+Number((state.scales & (1<<i))!==0),0);
+}
+export type SpiritTarget={kind:'scale';index:SpiritScaleIndex}|{kind:'sealed'}|{kind:'altar'};
+export function spiritTarget(state:SpiritState):SpiritTarget|undefined {
+  if(state.immobile>0)return undefined;
+  const scale=SPIRIT_SCALES.findIndex((point,i)=>
+    (state.scales&(1<<i))===0&&spiritDistance(state,point)<SPIRIT_SCALE_REACH);
+  if(scale>=0)return {kind:'scale',index:scale as SpiritScaleIndex};
+  if(spiritDistance(state,SPIRIT_ALTAR)<SPIRIT_ALTAR_REACH)return {
+    kind:spiritScaleCount(state)===SPIRIT_SCALES.length?'altar':'sealed'
+  };
+  return undefined;
+}
+export function collectSpiritScale(state:SpiritState):boolean {
+  const target=spiritTarget(state);
+  if(target?.kind!=='scale')return false;
+  state.scales|=1<<target.index;
+  return true;
+}
+/** A local retry only resets position and cadence; keeps secured scales. */
+export function returnToSpiritRefuge(state:SpiritState):void {
+  const point=SPIRIT_REFUGES[state.safe];
+  state.x=point.x;state.y=point.y;
+  state.gallery=spiritGallery(point.x);state.clock=0;
+  state.immobile=.45;
+}
+export function advanceSpirit(state:SpiritState,seconds:number,dx:number,dy:number):'stay'|'move'|'saved'|'caught'|'spike' {
   const dt=Math.max(0, Math.min(.058,seconds));
   state.clock+=dt;
   if(state.immobile>0){state.immobile=Math.max(0,state.immobile-dt);return 'stay';}
@@ -68,12 +112,14 @@ export function advanceSpirit(state:SpiritState,seconds:number,dx:number,dy:numb
   if(spiritWalkable({x:state.x,y:targetY},state.clock))state.y=targetY;
   const walked=Math.hypot(state.x-x0,state.y-y0);
   if(walked<.01)return 'stay';
+  if(spiritTouchesSpike(state)){
+    returnToSpiritRefuge(state);
+    return 'spike';
+  }
   const safe=spiritSafeIndex(state);
   if(safe<0&&spiritCycle(state.clock,state.gallery).phase==='awake'){
-    const returnPoint=SPIRIT_REFUGES[state.safe];
-    state.x=returnPoint.x;state.y=returnPoint.y;
-    state.gallery=spiritGallery(returnPoint.x);state.clock=0;
-    state.rescues++;state.immobile=.45;
+    returnToSpiritRefuge(state);
+    state.rescues++;
     return 'caught';
   }
   state.distance+=walked;

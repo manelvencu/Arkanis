@@ -866,6 +866,21 @@ export class MazeScene extends Phaser.Scene {
       { carpetOwned: hasUsableDesertCarpet() }
     );
     this.createEntryRenewalTotem();
+    const retry=()=>{
+      this.isGameOver=false;
+      this.player.body?.reset(PLAYER_START.x,PLAYER_START.y);
+      this.player.clearTint();
+      this.input.keyboard?.resetKeys();
+      for(const d of ['left','right','up','down'] as const)this.ui.touchDirections[d]=false;
+      this.ui.consumeShootRequest();
+      for(const shot of this.statueProjectiles) shot.destroy();
+      this.statueProjectiles=[];
+      this.nextStatueShotAt=this.time.now+1600;
+      this.cameras.main.centerOn(PLAYER_START.x,PLAYER_START.y);
+      this.ui.updateEnergy(getVillageProgress().energy);
+    };
+    this.events.on('adventure-retry',retry);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>this.events.off('adventure-retry',retry));
   }
 
   private createEntryRenewalTotem(): void {
@@ -1701,9 +1716,6 @@ export class MazeScene extends Phaser.Scene {
     this.player.anims.stop();
 
     this.time.delayedCall(220, () => {
-      // The exterior was put to sleep while entering the maze; abandon its
-      // state too instead of keeping a dead run allocated in the background.
-      if (this.scene.isSleeping('DesertScene')) this.scene.stop('DesertScene');
       this.scene.launch('GameOverScene', {
         characterId: this.characterId,
         sourceSceneKey: 'MazeScene'

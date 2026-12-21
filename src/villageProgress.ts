@@ -39,11 +39,19 @@ function initialVillageProgress(): VillageProgress {
 }
 
 let progress: VillageProgress = initialVillageProgress();
+const resetListeners = new Set<() => void>();
+
+export function observeVillageProgressReset(listener: () => void): () => void {
+  resetListeners.add(listener);
+  return () => { resetListeners.delete(listener); };
+}
+
 
 /** A character selection starts a new adventure (scene transitions do not). */
 export function resetVillageProgress(): void {
   progress = initialVillageProgress();
   resetCoinWallet();
+  for (const listener of resetListeners) listener();
 }
 
 export function getVillageProgress(): VillageProgress {

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+ <defs>
+  <linearGradient id="wood" x2="0.8" y2="1"><stop stop-color="#f0bd76"/><stop offset=".48" stop-color="#a96934"/><stop offset="1" stop-color="#55311d"/></linearGradient>
+  <radialGradient id="fruit" cx=".28" cy=".2" r=".72"><stop stop-color="#eeb27b"/><stop offset=".55" stop-color="#ad5848"/><stop offset="1" stop-color="#623344"/></radialGradient>
+ </defs>
+ <path d="M7 36c1-12 12-24 26-24 13 0 24 11 25 24" fill="none" stroke="#573d22" stroke-width="6"/>
+ <path d="M7 35c1-12 12-24 26-24 13 0 24 11 25 24" fill="none" stroke="#bd915c" stroke-width="2.8"/>
+ <path d="M18 37c-7-2-9-13-3-17 5-4 9 0 12 5 1-7 6-12 12-9 5 2 4 9 4 13 2-4 9-5 12 0l-2 12H15z" fill="#627c45"/>
+ <path d="M22 30c-2-6 2-12 8-12s10 6 8 13c-2 8-14 8-16-1zM40 31c2-7 11-7 13-1s-2 8-7 8-7-3-6-7z" fill="url(#fruit)" stroke="#4e2c29" stroke-width="1.6"/>
+ <path d="M11 35c0 3 3 14 7 19 3 3 27 4 31 0 5-6 8-17 8-20z" fill="url(#wood)" stroke="#53351e" stroke-width="2.7"/>
+ <path d="M13 44c11 4 30 4 42 0M16 50c9 3 25 3 35 0" fill="none" stroke="#71411f" stroke-width="2"/>
+ <path d="M10 36c10 6 37 6 47 0" fill="none" stroke="#f3cb83" stroke-width="3.3" stroke-linecap="round"/>
+</svg>

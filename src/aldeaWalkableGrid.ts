@@ -15,6 +15,19 @@ export const ALDEA_GRID_COLUMNS = 30;
 export const ALDEA_GRID_ROWS = 22;
 export const ALDEA_FOOT_OFFSET_Y = 20;
 
+/** Red-roof cabins: shared painted sill, trigger, NPC door and return point. */
+export const ALDEA_RED_CABINS = {
+  wine: { x: 672, baseY: 580, returnY: 596, npcY: 582 },
+  blessing: { x: 790, baseY: 396, returnY: 464, npcY: 410 }
+} as const;
+type AldeaRedCabin = keyof typeof ALDEA_RED_CABINS;
+function movedDoorFootPoint(key: AldeaRedCabin, x: number, y: number): boolean {
+  const door=ALDEA_RED_CABINS[key];
+  const feet=y+ALDEA_FOOT_OFFSET_Y;
+  return Math.abs(x-door.x)<=14 && feet>=door.baseY-5 && feet<=door.baseY+17;
+}
+
+
 function range(c1: number, f1: number, c2: number, f2: number): AldeaCellRange {
   return { c1, f1, c2, f2 };
 }
@@ -36,8 +49,8 @@ function buildCellSet(ranges: AldeaCellRange[]): ReadonlySet<string> {
  */
 export const ALDEA_ENTRANCE_CELLS = {
   church: buildCellSet([range(18, 7, 19, 7)]),
-  blessing: buildCellSet([range(26, 13, 26, 13)]),
-  wine: buildCellSet([range(22, 19, 22, 20)]),
+  blessing: buildCellSet([range(25, 13, 26, 13)]),
+  wine: buildCellSet([range(21, 18, 22, 19)]),
   coins: buildCellSet([range(7, 18, 7, 19)])
 } as const;
 
@@ -131,9 +144,9 @@ const ADDED_WALKABLE_RANGES: AldeaCellRange[] = [
 ];
 
 const walkableCells = new Set(buildCellSet(WALKABLE_RANGES));
-Object.values(ALDEA_ENTRANCE_CELLS).forEach((entranceCells) => {
-  entranceCells.forEach((cell) => walkableCells.add(cell));
-});
+for (const key of ['church','coins'] as const) {
+  ALDEA_ENTRANCE_CELLS[key].forEach(cell => walkableCells.add(cell));
+}
 buildCellSet(BLOCKED_RANGES).forEach((cell) => walkableCells.delete(cell));
 buildCellSet(ADDED_WALKABLE_RANGES).forEach((cell) => walkableCells.add(cell));
 
@@ -154,6 +167,7 @@ export function getAldeaFootCell(spriteX: number, spriteY: number): AldeaGridCel
 }
 
 export function isAldeaWalkableFootPoint(spriteX: number, spriteY: number): boolean {
+  if (movedDoorFootPoint('wine',spriteX,spriteY) || movedDoorFootPoint('blessing',spriteX,spriteY)) return true;
   const cell = getAldeaFootCell(spriteX, spriteY);
   return cell ? ALDEA_WALKABLE_CELLS.has(`${cell.c}:${cell.f}`) : false;
 }
@@ -163,6 +177,7 @@ export function isAldeaEntranceCell(
   spriteX: number,
   spriteY: number
 ): boolean {
+  if (entrance==='wine'||entrance==='blessing')return movedDoorFootPoint(entrance,spriteX,spriteY);
   const cell = getAldeaFootCell(spriteX, spriteY);
   return cell ? ALDEA_ENTRANCE_CELLS[entrance].has(`${cell.c}:${cell.f}`) : false;
 }

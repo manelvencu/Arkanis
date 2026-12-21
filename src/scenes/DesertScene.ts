@@ -458,6 +458,20 @@ export class DesertScene extends Phaser.Scene {
       this.time.delayedCall(5000, () => { if (!this.mazeEntranceHint) this.ui.updateStatus(''); });
     }
     this.registry.set('arkanis.player.desertCarpetPurchased', progress.desertCarpetPurchased);
+    const retry=()=>{
+      this.isGameOver=false;
+      this.player.body?.reset(PLAYER_START.x,PLAYER_START.y);
+      this.player.clearTint();
+      this.input.keyboard?.resetKeys();
+      for(const d of ['left','right','up','down'] as const)this.ui.touchDirections[d]=false;
+      this.ui.consumeShootRequest();
+      for(const shot of this.magicRays) shot.destroy();
+      this.magicRays=[];
+      this.cameras.main.centerOn(PLAYER_START.x,PLAYER_START.y);
+      this.ui.updateEnergy(getVillageProgress().energy);
+    };
+    this.events.on('adventure-retry',retry);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>this.events.off('adventure-retry',retry));
   }
 
   update(time: number, delta: number): void {

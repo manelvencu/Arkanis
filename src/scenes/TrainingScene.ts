@@ -1,5 +1,6 @@
 import { createMagicTouchButton, bindMagicTouchFeedback } from '../magicTouchControls';
 import { raisedTouchY } from '../touchControlLayout';
+import { onTouchControlsHidden, registerTouchControl } from '../touchControlVisibility';
 import * as Phaser from 'phaser';
 import { characters, type CharacterId } from '../gameData';
 import { getCharacterAssets, getCharacterDisplayScale, getCharacterTrainingActionAssets } from '../characterAssets';
@@ -82,6 +83,7 @@ export class TrainingScene extends Phaser.Scene {
   private gateOpen = false;
   private jumping?: Jump;
   private wantsJump = false;
+  private wantsTouchJump = false;
   private wantsShot = false;
   private facing: Facing = 'down';
   private direction = { x: 0, y: 1 };
@@ -109,7 +111,7 @@ export class TrainingScene extends Phaser.Scene {
     this.coins = []; this.pots = []; this.shots = [];
     this.solid = []; this.hazards = []; this.markerImages = []; this.worldRunes = [];
     this.jumping = undefined;
-    this.gateOpen = this.wantsJump = this.wantsShot = this.freeze = this.isExiting = false;
+    this.gateOpen = this.wantsJump = this.wantsTouchJump = this.wantsShot = this.freeze = this.isExiting = false;
     this.notice = ''; this.noticeUntil = 0;
   }
 
@@ -156,6 +158,19 @@ export class TrainingScene extends Phaser.Scene {
     this.events.on('prepare-development-menu', this.syncEnergy, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
       this.events.off('prepare-development-menu', this.syncEnergy, this));
+    const retry=()=>{
+      this.energy=100;
+      this.jumping=undefined;
+      this.player.setPosition(TRAINING_START.x,TRAINING_START.y).clearTint();
+      this.hurtAt=this.time.now;
+      this.input.keyboard?.resetKeys();
+      this.clearControlInputs();
+      this.placePlayer();
+      this.ui.updateEnergy(100);
+      this.syncEnergy();
+    };
+    this.events.on('adventure-retry',retry);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>this.events.off('adventure-retry',retry));
     this.refreshSkills();
     this.say('Campamento de aventureros · Gana cuatro runas para abrir el arco', 3700);
   }
@@ -185,11 +200,11 @@ export class TrainingScene extends Phaser.Scene {
       this.direction = { x: input.x / magnitude, y: input.y / magnitude };
       this.face(this.direction);
     }
-    if (this.wantsJump && !this.jumping) {
+    if ((this.wantsJump || this.wantsTouchJump) && !this.jumping) {
       this.jumping = { start: this.feet(), direction: this.direction, elapsed: 0, overLog: false };
       this.player.anims.stop();
     }
-    this.wantsJump = false;
+    this.wantsJump = this.wantsTouchJump = false;
     let pushed = false;
     if (this.jumping) this.stepJump(ms);
     else if (moving) {
@@ -215,7 +230,7 @@ export class TrainingScene extends Phaser.Scene {
     if (!this.ui) return;
     const directions = this.ui.touchDirections;
     directions.up = directions.down = directions.left = directions.right = false;
-    this.wantsJump = this.wantsShot = false;
+    this.wantsJump = this.wantsTouchJump = this.wantsShot = false;
     this.ui.consumeShootRequest();
   }
 
@@ -271,9 +286,11 @@ export class TrainingScene extends Phaser.Scene {
     const jump = createMagicTouchButton(this, 1543, raisedTouchY(871), 116, 'jump')
       .setScrollFactor(0).setDepth(1200);
     bindMagicTouchFeedback(jump, 'jump');
-    jump.on('pointerdown', () => { this.wantsJump = true; });
+    jump.on('pointerdown', () => { this.wantsTouchJump = true; });
+    onTouchControlsHidden(this, () => { this.wantsTouchJump = false; });
     const label = this.add.text(1543, raisedTouchY(944), 'SALTO', { fontFamily: 'Arial', fontSize: '22px', color: '#fff3d4', fontStyle: 'bold', stroke: '#211821', strokeThickness: 5 })
       .setOrigin(.5).setScrollFactor(0).setDepth(1201);
+    registerTouchControl(label);
     this.hint = this.add.text(960, 1002, '', {
       fontFamily: 'Georgia, serif', fontSize: '30px', color: '#fff2d6', align: 'center',
       backgroundColor: '#342818e8', padding: { x: 21, y: 9 }, wordWrap: { width: 1060 }

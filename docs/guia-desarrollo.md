@@ -269,3 +269,11 @@ El fragmento del laberinto del Desierto de Mil Soles restaura la energía
 al 100 % al ser obtenido por primera vez. El estado global, el indicador
 del HUD y la cinemática reflejan esa recompensa; reintentar la recogida
 o visitar el altar después no cura al personaje de nuevo.
+
+### Controles y ayuda visible
+
+La portada y la selección incluyen **Cómo jugar**. También se abre con `?`
+durante la partida y se cierra con `Esc`, sin que el mundo avance en segundo
+plano. `Ctrl + Alt + T` alterna los mandos táctiles en todo el juego y conserva
+la preferencia en el navegador; no modifica el teclado, el mando USB ni los
+botones de los menús y puzles.

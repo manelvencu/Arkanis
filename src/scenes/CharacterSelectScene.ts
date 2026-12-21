@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { helpButton } from '../playerHelp';
 import { characters } from '../gameData';
 import { portraitData } from '../assets/portraits';
 import { resetVillageProgress } from '../villageProgress';
@@ -112,6 +113,7 @@ export class CharacterSelectScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown',navigate);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>this.input.keyboard?.off('keydown',navigate));
 
+    helpButton(this, width - 113, height - 33);
     this.add.text(width / 2, height - 18, 'Toca un personaje o elige con la cruceta y pulsa A', {
       fontFamily: 'Arial',
       fontSize: '14px',

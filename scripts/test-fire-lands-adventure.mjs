@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {
-  FIRE_CACHES, FIRE_VOLCANO_ENTRY, FIRE_VOLCANO_RETURN, FIRE_ONWARD_PORTAL,
+  FIRE_CACHES, FIRE_GOLD_HEART, FIRE_VOLCANO_ENTRY, FIRE_VOLCANO_RETURN, FIRE_ONWARD_PORTAL,
   newFireAdventure, collectFireCache, hasFireCacheRecovery, useFireCacheRecovery, findFireTilePlacement, placeFireTile,
   damagingFireFissure, isFireLavaCrack, isOnFireFrostTile
 } from '../src/fireLandsAdventure.ts';
@@ -133,3 +133,10 @@ for (const [x,y] of [[435,265],[443,229],[414,276],[357,285],[368,296]]) {
   assert(damagingFireFissure(newFireAdventure(),x,y), `uncovered visible lava burns at ${x},${y}`);
 }
 assert(!walk(389,327), 'cliff remains impassable');
+
+// The optional life is supported by dry basalt, outside cache interactions.
+for(const [dx,dy] of [[0,0],[-4,0],[4,0],[0,-4],[0,4]]){
+  assert(walk(FIRE_GOLD_HEART.x+dx,FIRE_GOLD_HEART.y+dy));
+  assert(!isFireLavaCrack(FIRE_GOLD_HEART.x+dx,FIRE_GOLD_HEART.y+dy));
+}
+assert(FIRE_CACHES.every(c=>Math.hypot(c.x-FIRE_GOLD_HEART.x,c.y-FIRE_GOLD_HEART.y)>30));

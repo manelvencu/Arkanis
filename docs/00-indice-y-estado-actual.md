@@ -19,8 +19,8 @@ La Joya de Arkanis se rompe en ocho fragmentos. El objetivo narrativo es reunirl
 | La Isla Perdida | [Playas, selva, laguna, poblado y Gran Cascada](lost-island.md); combate animado con machete, maleza que rebrota y desprendimientos en la cascada. | Obtener el prisma, resolver el reto de dos rayos del Templo de la Luz y recoger el fragmento. |
 | Regreso por Mar Esmeralda | Travesía independiente de noroeste a sudeste tras obtener el fragmento insular. | Atracar en la costa y viajar por el mapa a Las Montañas Heladas. |
 | Las Montañas Heladas | [Siete plataformas de subida, caña e iglú, siete plataformas de descenso y saltos de precisión](frozen-mountains.md). | Pescar cinco peces, colocar el quinto fragmento y descender hacia el Bosque Oscuro. |
-| El Bosque Oscuro | [Exploración con lámpara, pantano, cuatro cuevas y gran guardián](dark-forest.md). | Recordar el sendero de la cueva, recuperar el sexto fragmento y llegar a la salida del bosque. |
-| El Río de los Cocodrilos | [Diez pantallas de nado, tres orillas, cascada y gruta del espíritu](crocodile-river.md). | Cruzar la gruta, recuperar el séptimo fragmento y volver al mapa. |
+| El Bosque Oscuro | [Exploración con lámpara, pantano, cuatro cuevas y el sendero del gran guardián](dark-forest.md). | Recordar los cuatro tramos de losas al aire libre, recuperar el sexto fragmento y llegar a la salida del bosque. |
+| El Río de los Cocodrilos | [Veinte pantallas de nado, orillas, cascada y galería del espíritu](crocodile-river.md). | Reunir tres escamas tras la cascada, recuperar el séptimo fragmento y volver al mapa. |
 | Resto de mundos / Castillo | Hay arte para el fragmento de las ruinas; disponer de arte no equivale a disponer de un mundo jugable. | Diseñar rutas y retos antes de conectarlos al flujo de juego. |
 
 **La Aldea y el entrenamiento son prólogos jugables**, no fragmentos adicionales. Los rótulos del menú de desarrollo agrupan pantallas y no son posiciones del portador. Los ocho motivos dibujados en la joya representan fuego, bosque, mar, desierto, ruinas, cocodrilos, isla y hielo; ese inventario de arte no fija por sí solo el orden futuro del mapa.
@@ -80,3 +80,14 @@ Se conservan los números repetidos `06` y `23` para no romper enlaces. Para un 
 - [Travesía marítima](emerald-voyage.md): controles, corrientes, sellos, refugios y salida.
 - [Santuario de las Mareas](emerald-sanctuary.md): custodios, mural deslizante y entrega de la joya.
 - [La Isla Perdida](lost-island.md): recorrido, arte, templo, cuarto fragmento y regreso por el mar.
+
+### Vidas de la aventura
+
+Tres vidas compartidas por todos los mundos, con corazón dorado y número en el
+HUD. Perder toda la energía cuesta una vida y repone la energía al 100 % en un
+punto seguro, sin perder el botín ni los fragmentos. Tras la última vida se
+aplica el Game Over de los tótems; el nuevo intento parte con tres.
+Los corazones ocultos (Fuego, Isla, Montañas y Río) recuperan una, solo una vez
+por aventura, y no se consumen al máximo. Los intentos de las losas no son
+vidas. Los objetos que siguen en uso se ven junto al HUD; solo llevan número
+si hay más de una unidad.

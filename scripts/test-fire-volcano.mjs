@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {
-  createVolcanoState, advanceVolcano, volcanoVentState, VOLCANO_VENTS,
+  createVolcanoState, retryVolcanoAtCheckpoint, advanceVolcano, volcanoVentState, VOLCANO_VENTS,
   VOLCANO_GATE, VOLCANO_CRATE, VOLCANO_JEWEL, VOLCANO_CHECKPOINTS, VOLCANO_WIDTH,
   VOLCANO_LIFTS, VOLCANO_COVERS, VOLCANO_FIRE_LANES, VOLCANO_SECTIONS, VOLCANO_FLOORS,
   volcanoLiftSolid, volcanoFireLaneX
@@ -122,3 +122,18 @@ assert.equal(course.checkpoint,VOLCANO_CHECKPOINTS.length-1);
 assert.equal(course.defeated,false);
 assert(course.gateOpen&&course.hearts>0);
 console.log(`Volcano: original challenge, new islands, unannounced vents, rising lift, fire lanes and movable basalt shield traversed (${course.clock.toFixed(1)} s; ${course.hitCount} hits, defeated: ${course.defeated}).`);
+
+for(let c=0;c<VOLCANO_CHECKPOINTS.length;c++){
+  const state=createVolcanoState();
+  Object.assign(state,{checkpoint:c,hearts:0,defeated:true,x:7400,feet:492,vx:120,vy:94,gateOpen:c>=2,crateX:1817,clock:19.2});
+  const covers=[...state.coverXs];covers[0]+=9;state.coverXs=covers;
+  retryVolcanoAtCheckpoint(state);
+  assert.equal(state.x,VOLCANO_CHECKPOINTS[c].x);
+  assert.equal(state.feet,VOLCANO_CHECKPOINTS[c].y);
+  assert.equal(state.checkpoint,c);
+  assert.equal(state.hearts,3);
+  assert(!state.defeated&&state.grounded&&state.invulnerable>1);
+  assert.deepEqual([state.vx,state.vy,state.gateOpen,state.crateX,state.coverXs,state.clock],[0,0,c>=2,1817,covers,19.2]);
+  tick(state,15);
+  assert(state.grounded&&!state.defeated,'every retry refuge has stable floor');
+}

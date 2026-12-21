@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { onTouchControlsHidden, registerTouchControl } from './touchControlVisibility';
 
 export type MagicTouchKind = 'left' | 'right' | 'up' | 'down' | 'action' | 'jump' | 'sail' | 'row';
 const common: MagicTouchKind[] = ['left', 'right', 'up', 'down', 'action', 'jump'];
@@ -20,7 +21,7 @@ export function createMagicTouchButton(scene: Phaser.Scene, x: number, y: number
   kind: MagicTouchKind, interactive = true): Phaser.GameObjects.Image {
   const button = scene.add.image(x, y, touchKey(kind)).setDisplaySize(diameter, diameter);
   if (interactive) button.setInteractive(new Phaser.Geom.Circle(128, 128, 128), Phaser.Geom.Circle.Contains);
-  return button;
+  return registerTouchControl(button);
 }
 
 export function setMagicTouchState(button: Phaser.GameObjects.Image, kind: MagicTouchKind, pressed: boolean): void {
@@ -32,4 +33,5 @@ export function bindMagicTouchFeedback(button: Phaser.GameObjects.Image, kind: M
   const restore = () => setMagicTouchState(button, kind, false);
   button.on('pointerdown', () => setMagicTouchState(button, kind, true));
   button.on('pointerup', restore).on('pointerupoutside', restore).on('pointerout', restore);
+  button.once('destroy', onTouchControlsHidden(button.scene, restore));
 }

@@ -1,3 +1,4 @@
+import { ALDEA_RED_CABINS } from '../aldeaWalkableGrid';
 import { getCharacterAssets } from '../characterAssets';
 import { getVillageProgress } from '../villageProgress';
 import * as Phaser from 'phaser';
@@ -70,16 +71,16 @@ const CABIN_THREE: CabinConfig = {
 };
 
 const CABIN_FOUR: CabinConfig = {
-  x: (22 - 0.5) * GRID,
-  baseY: 19 * GRID,
+  x: ALDEA_RED_CABINS.wine.x,
+  baseY: ALDEA_RED_CABINS.wine.baseY,
   width: 192,
   height: 144,
   texture: 'aldea-cabin-ivory'
 };
 
 const CABIN_FIVE: CabinConfig = {
-  x: (26 - 0.5) * GRID,
-  baseY: 13 * GRID,
+  x: ALDEA_RED_CABINS.blessing.x,
+  baseY: ALDEA_RED_CABINS.blessing.baseY,
   width: 192,
   height: 144,
   texture: 'aldea-cabin-ivory'

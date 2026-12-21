@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="112" height="88" viewBox="0 0 112 88">
+<defs><linearGradient id="stone" x2=".28" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#aeaa8a"/><stop offset=".48" stop-color="#777b66"/><stop offset="1" stop-color="#404947"/></linearGradient><filter id="grain"><feTurbulence baseFrequency=".125" numOctaves="3" seed="38" result="n"/><feComposite in="n" in2="SourceGraphic" operator="in" result="s"/><feBlend in="SourceGraphic" in2="s" mode="multiply"/></filter></defs>
+<ellipse cx="57" cy="68" rx="45" ry="15" fill="#262b20" opacity=".58"/>
+<path d="M12 43l9-15 18-11 34-4 23 10 5 18-6 21-24 13H40L17 65z" fill="#3e4438"/>
+<path d="M12 43l9-15 18-11 34-4 23 10 5 18-16 13-27 6-29-3z" fill="url(#stone)" filter="url(#grain)" stroke="#989d81" stroke-width="2"/>
+<path d="M22 30l14-6 18-1M78 20l12 6 6 11M22 51l17 4 14 2 24-5" fill="none" stroke="#ded5aa" opacity=".47" stroke-width="2.2"/>
+<path d="M26 30l11-3 6 1-3 4-9 4-8-2zm51 15l10-6 6 2-1 5-11 5-6-3z" fill="#596b40"/>
+<ellipse cx="57" cy="38" rx="26" ry="14" fill="none" stroke="#4b5346" stroke-width="2" opacity=".75"/></svg>

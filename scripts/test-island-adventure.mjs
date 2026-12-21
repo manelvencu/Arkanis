@@ -7,7 +7,7 @@ import {
   LAGOON_STEPS, STONE_START, STONE_END, JAGUAR_HOME, JAGUAR_PATROL, VILLAGE_NPCS, ISLAND_PLANTS, steadyStepCenter,
   SHORE_TOOL, SHORE_ARCH, SHORE_BOARD, EAST_ISLAND_GATE, FALLEN_CEIBA, inMacheteArc, ISLAND_THICKETS, thicketFrame, thicketDistance
 } from '../src/islandAdventure.ts';
-import { FALLS_START,FALLS_LOOKOUT,FALLS_REFUGE,FALLS_PRISM,FALLS_SHORTCUT,FALLS_CACHE,
+import { FALLS_START,FALLS_LOOKOUT,FALLS_REFUGE,FALLS_GOLD_HEART,FALLS_PRISM,FALLS_SHORTCUT,FALLS_CACHE,
   isFallsWalkable,FALLS_ROCKS,FALLS_ROCK_RADIUS,fallsRockState,fallingRockY } from '../src/islandWaterfall.ts';
 import { isLostIslandShore, LOST_ISLAND_LANDING } from '../src/lostIslandShore.ts';
 function reaches(start,end,ok){
@@ -136,3 +136,6 @@ for(const id of ['tiana','lupe','manel','cintia'])for(const facing of ['up','dow
   }
 }
 console.log('Machete: all 36 attack frames match standing character height and grounded feet.');
+
+assert(reaches(FALLS_START,FALLS_GOLD_HEART,isFallsWalkable),'optional lookout heart is reachable');
+assert(FALLS_ROCKS.every(r=>Math.hypot(r.x-FALLS_GOLD_HEART.x,(r.y-FALLS_GOLD_HEART.y)*1.36)>FALLS_ROCK_RADIUS+20),'golden heart is outside falling-rock lanes');

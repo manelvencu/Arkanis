@@ -100,6 +100,7 @@ export const MOUNTAIN_COVERS=[
   {x:at(11,1093),y:level(11)-68,r:43},{x:at(11,1479),y:level(11)-58,r:43},
   {x:at(12,695),y:level(12),r:57},{x:at(12,1160),y:level(12)-56,r:46},
 ] as const;
+export const MOUNTAIN_RECOVERY_HEART={id:'mountain',x:at(4,1570),y:level(4)} as const;
 export const MOUNTAIN_GUSTS=[
   {start:at(1,287),end:at(1,1480),direction:-1,offset:0},
   {start:at(9,454),end:at(9,1611),direction:1,offset:2.1},
@@ -168,7 +169,7 @@ export interface MountainState {
   grounded:boolean;surface:SnowMaterial;coyote:number;buffer:number;climb:number;climbCooldown:number; climbingMotion:boolean;
   logXs:number[];bridges:boolean[];pushing:boolean;parts:boolean[];rod:boolean;
   checkpoint:number;energy:number;invulnerable:number;clock:number;events:number;note:string;
-  enemies:MountainEnemy[];fragment:boolean;entry:boolean;completed:boolean;falls:number;
+  enemies:MountainEnemy[];fragment:boolean;entry:boolean;completed:boolean;falls:number;deaths:number;
   iceTouched:Record<string,number>;coinPickups:string[];
   snowballStart?:number;snowballHits:Record<string,number>;
 }
@@ -233,7 +234,7 @@ export function createMountainState(energy=100,fragment=false,fromIgloo=false,ha
     pushing:false,parts:Array<boolean>(3).fill(returning||hasRod),rod:returning||hasRod,
     checkpoint:returning?(fragment?SUMMIT_CHECKPOINT:6):0,
     energy:clamp(energy,1,100),invulnerable:returning?1:0,clock:0,events:0,note:'',
-    enemies:animals(),fragment,entry:false,completed:false,falls:0,iceTouched:{},coinPickups:[],snowballHits:{}};
+    enemies:animals(),fragment,entry:false,completed:false,falls:0,deaths:0,iceTouched:{},coinPickups:[],snowballHits:{}};
 }
 const announce=(s:MountainState,note:string):void=>{s.events++;s.note=note;};
 function respawn(s:MountainState):void {
@@ -248,7 +249,7 @@ function respawn(s:MountainState):void {
 function hurt(s:MountainState,amount:number,dir:number,note:string):void {
   if(s.invulnerable>0)return;
   s.energy=Math.max(0,s.energy-amount);
-  if(s.energy===0){respawn(s);return;}
+  if(s.energy===0){s.deaths++;respawn(s);return;}
   s.invulnerable=1.25;s.vx=dir;s.vy=-170;s.grounded=false;s.coyote=0;announce(s,note);
 }
 function updateAnimal(s:MountainState,e:MountainEnemy,dt:number):void {

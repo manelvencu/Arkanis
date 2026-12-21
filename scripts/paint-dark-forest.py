@@ -172,33 +172,7 @@ for _ in range(1600):
     z=rng.uniform(38,102)
     kind=rng.choices(['bush','rock','plant','log'],[65,22,10,3])[0]
     stamp(kind,x,y,z,rng.choice([0,1,2]),rng.random()<.5,rng.choice([0,0,0,9,-9]))
-# Ruined arch mouths are bespoke combinations of painted stone, moss and
-# hand-drawn gate shapes, anchored to their world-space interaction positions.
-def arch(x,y,width,index):
-    width=width*.94
-    height=width*.70
-    q1=x-width*.5; q2=x+width*.5
-    ellipse(ground,(x-width*.56,y-19,x+width*.62,y+25),(36,38,27,180))
-    sides=[(-.57,.14,.46),(-.49,.42,.50),(-.28,.63,.59),(.02,.91,.64),(.33,.63,.55),(.56,.48,.54),(.48,.12,.43)]
-    for i,(dx,dy,sw) in enumerate(sides):
-        stamp('rock',x+dx*width,y-dy*height,width*sw,1+(i%3==index%3),i%2==0,[-10,0,9][i%3],False)
-    mouth=[(-.29,.0),(-.27,.39),(-.21,.56),(-.11,.69),(0,.74),(.10,.71),(.19,.62),(.27,.44),(.31,.15),(.29,.0)]
-    coords=[(screen(x+dx*width),screen(y-dy*height)) for dx,dy in mouth]
-    ground.polygon(coords,fill=(14,23,22,255))
-    ground.line(coords[:-1],fill=(77,91,66,255),width=max(2,screen(width*.032)))
-    ground.line(coords[1:7],fill=(116,120,85,200),width=max(2,screen(width*.017)))
-    ground.line((screen(x-width*.29),screen(y),screen(x+width*.29),screen(y)),fill=(133,113,80,240),width=screen(3))
-    for side in (-1,1):
-        stamp('rock',x+side*width*.43,y+8,width*.40,0,side==1,side*7,False)
-        stamp('bush',x+side*width*.61,y+14,width*.29,0,side==-1,0,False)
-    # A thin vertical glimmer makes the entrance read at the lantern edge.
-    for j in range(12):
-        z=rng.randint(1,3)
-        xx=x+rng.uniform(-width*.22,width*.22); yy=y+rng.uniform(-height*.58,-height*.13)
-        ellipse(ground,(xx-z,yy-z,xx+z,yy+z),(128,140,83,rng.randint(65,145)))
-
-for i,c in enumerate(data['FOREST_CAVES']):arch(c['x'],c['y'],177,i)
-gate=data['FOREST_FINAL_GATE'];arch(gate['x'],gate['y'],333,2)
+# Cave mouths are separate painted, feet-sorted sprites; the guardian path remains open terrain.
 for x,y,size in [(3265,400,73),(3320,369,64),(3470,302,90),(3590,241,140),(3735,208,128),(3795,240,92),
                  (600,2040,82),(1040,1085,76),(3859,1010,67),(4018,1830,93)]:
     stamp('rock',x,y,size,1, x%2==0,-9,False)

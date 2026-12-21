@@ -3,6 +3,7 @@ import * as Phaser from 'phaser';
 import './style.css';
 import { installGamepadSupport } from './gamepadSupport';
 import { installHiddenDevMenu } from './hiddenDevMenu';
+import { installTouchControlsShortcut } from './touchControlVisibility';
 import { IntroScene } from './scenes/IntroScene';
 import { CharacterSelectScene } from './scenes/CharacterSelectScene';
 import { TrainingScene } from './scenes/TrainingScene';
@@ -75,6 +76,7 @@ const config: Phaser.Types.Core.GameConfig = {
   pixelArt: false,
   callbacks: {
     postBoot: game => {
+      installTouchControlsShortcut(game);
       installHiddenDevMenu(game);
       installGamepadSupport(game);
       // Compatibility projection only: no scene reads Registry to restore money.

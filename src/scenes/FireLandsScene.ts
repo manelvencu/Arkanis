@@ -1,10 +1,12 @@
+import { addAdventureHeart, collectAdventureHeart } from '../adventureLifeArt';
 import { fireUtilityItems } from '../utilityHudItems';
 import { raisedTouchY } from '../touchControlLayout';
+import { registerTouchControl } from '../touchControlVisibility';
 import * as Phaser from 'phaser';
 import { characters, type CharacterId } from '../gameData';
 import { getCharacterAssets, getCharacterDisplayScale } from '../characterAssets';
 import {
-  FIRE_CACHES, FIRE_VOLCANO_ENTRY, FIRE_VOLCANO_RETURN, FIRE_ONWARD_PORTAL,
+  FIRE_CACHES, FIRE_GOLD_HEART, FIRE_VOLCANO_ENTRY, FIRE_VOLCANO_RETURN, FIRE_ONWARD_PORTAL,
   FIRE_ADVENTURE_REGISTRY_PREFIX, newFireAdventure, collectFireCache, hasFireCacheRecovery, useFireCacheRecovery,
   findFireTilePlacement, placeFireTile, damagingFireFissure, isFireLavaCrack,
   type FireAdventureProgress, type FireFrostTile, type FireCache
@@ -99,6 +101,7 @@ export class FireLandsScene extends Phaser.Scene {
   private readonly mapMarkers: Phaser.GameObjects.GameObject[] = [];
   private villagers: FireVillager[] = [];
   private guardians: FireGuardian[] = [];
+  private goldenHeart?: Phaser.GameObjects.Image;
 
   constructor() {
     super('FireLandsScene');
@@ -122,6 +125,7 @@ export class FireLandsScene extends Phaser.Scene {
     this.status = '';
     this.notice = '';
     this.noticeUntil = 0;
+    this.goldenHeart = undefined;
     this.cacheSprites.clear();
     this.mapMarkers.length = 0;
     const registryKey = FIRE_ADVENTURE_REGISTRY_PREFIX + this.characterId;
@@ -214,6 +218,12 @@ export class FireLandsScene extends Phaser.Scene {
     );
     this.registry.set('arkanis.player.energy', progress.energy);
     this.createAdventureHud();
+    const heartY=FIRE_GOLD_HEART.y*WORLD_SCALE;
+    this.goldenHeart=addAdventureHeart(this,'fire',FIRE_GOLD_HEART.x*WORLD_SCALE,heartY-18,38)?.setDepth(heartY+2);
+    if(this.goldenHeart)this.ui.ignoreWorldObject(this.goldenHeart);
+    const retry=()=>this.retryAtCamp();
+    this.events.on('adventure-retry',retry);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>this.events.off('adventure-retry',retry));
     this.say(this.returning
       ? (progress.fireFragmentObtained
         ? 'El fragmento está a salvo. El portal del noreste se ha abierto.'
@@ -244,6 +254,11 @@ export class FireLandsScene extends Phaser.Scene {
     if (action || touchAction) this.performAction();
     if (this.transitioning) return;
     const feet = this.playerFeet();
+    if(this.goldenHeart && Math.hypot(feet.x-FIRE_GOLD_HEART.x,feet.y-FIRE_GOLD_HEART.y)<13
+        && collectAdventureHeart('fire',this.goldenHeart)){
+      this.goldenHeart=undefined;
+      this.say('Corazón dorado · Recuperas una vida',2400);
+    }
     const safeCache = FIRE_CACHES.some(cache => cache.rest && Math.hypot(cache.x - feet.x, cache.y - feet.y) <= CACHE_ACTION_DISTANCE);
     updateFireGuardians(this.guardians, feet, delta,
       () => this.takeWorldDamage(time, OBSIDIAN_GUARDIAN_DAMAGE, '¡Guardián de obsidiana! Aléjate de su territorio.'),
@@ -510,10 +525,10 @@ export class FireLandsScene extends Phaser.Scene {
       fontFamily: 'Arial', color: '#fff2f9', fontSize: '22px', align: 'center',
       backgroundColor: '#211821ee', padding: { x: 16, y: 8 }
     }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(1230).setVisible(false));
-    show(this.add.text(1710, raisedTouchY(964), 'ACCIÓN', {
+    show(registerTouchControl(this.add.text(1710, raisedTouchY(964), 'ACCIÓN', {
       fontFamily: 'Arial', color: '#ffead2', fontSize: '22px', fontStyle: 'bold',
       stroke: '#211821', strokeThickness: 5
-    }).setOrigin(0.5).setScrollFactor(0).setDepth(1201));
+    }).setOrigin(0.5).setScrollFactor(0).setDepth(1201)));
   }
 
   private rebuildOverviewMarkers(): void {
@@ -718,6 +733,32 @@ export class FireLandsScene extends Phaser.Scene {
     this.cameras.main.once('camerafadeoutcomplete', () =>
       this.scene.start(key, { characterId: this.characterId, ...options })
     );
+  }
+
+  private retryAtCamp(): void {
+    if(!this.gameOver)return;
+    const cache=FIRE_CACHES.find(c=>c.id===this.adventure.checkpoint&&c.rest);
+    const camp=cache&&this.isWalkableFootPoint(cache.x*WORLD_SCALE,cache.y*WORLD_SCALE-FOOT_OFFSET_Y)
+      && !isFireLavaCrack(cache.x,cache.y)
+      ? {x:cache.x*WORLD_SCALE,y:cache.y*WORLD_SCALE-FOOT_OFFSET_Y} : PLAYER_START;
+    this.gameOver=false;
+    this.transitioning=false;
+    this.mapRequested=this.actionRequested=false;
+    if(this.overviewEnabled)this.toggleOverview();
+    this.lastDamageAt=this.time.now+500;
+    Object.values(this.cursors).forEach(key=>key.reset());
+    for(const direction of ['left','right','up','down'] as const)this.ui.touchDirections[direction]=false;
+    this.ui.consumeShootRequest();
+    this.player.stop().clearTint().setTexture(this.playerTexture('side')).setFlipX(false);
+    this.facing='side';
+    (this.player.body as Phaser.Physics.Arcade.Body).reset(camp.x,camp.y);
+    this.player.setDepth(camp.y+FOOT_OFFSET_Y);
+    this.cameras.main.shakeEffect.reset();
+    this.cameras.main.fadeEffect.reset();
+    this.cameras.main.centerOn(camp.x,camp.y).fadeIn(340,38,19,10);
+    this.ui.updateEnergy(getVillageProgress().energy);
+    this.say(cache?'Has vuelto al último puesto seguro.':'Has vuelto a la entrada de las Tierras del Fuego.',2600);
+    this.updateAdventureHud();
   }
 
   private checkDamageTile(time: number): void {

@@ -1,17 +1,18 @@
 import * as Phaser from 'phaser';
+import { addAdventureHeart, collectAdventureHeart, preloadAdventureHeart } from '../adventureLifeArt';
 import { getCharacterAssets, getCharacterDisplayScale } from '../characterAssets';
 import { characters, type CharacterId } from '../gameData';
 import { createPlayableUi, preloadPlayableUiAssets, type PlayableUiController } from '../playableSceneUi';
 import { getVillageProgress, setVillageEnergy, type VillageProgress } from '../villageProgress';
 import {
   RIVER_WIDTH, RIVER_HEIGHT, RIVER_TILE_HEIGHT, RIVER_BACKGROUND_TILES, RIVER_SPAWN,
-  RIVER_WATERFALL, RIVER_FINISH_Y, RIVER_BANKS, RIVER_LOGS, RIVER_ROCKS, RIVER_CROCODILES,
-  RIVER_RAPIDS, riverChannelAt, riverGroundAt, riverCurrentAt
+  RIVER_WATERFALL, RIVER_FINISH_Y, RIVER_BANKS, RIVER_LIFE_REWARD, RIVER_LOGS, RIVER_ROCKS, RIVER_CROCODILES,
+  RIVER_RAPIDS, RIVER_WHIRLPOOLS, RIVER_SECTIONS, RIVER_SCREENS, riverChannelAt, riverGroundAt, riverCurrentAt
 } from '../crocodileRiverCourse';
 import {
   CROCODILE_ATTACK_MS, CROCODILE_CROSS_WAKE_MS, CROCODILE_RECOVERY_MS, CROCODILE_WAKE_MS,
   enterRiverBank, leaveRiverBank, newRiverSwim, riverChallengePads, riverDistance, riverHeadingRow,
-  riverRapidsStrength, stepRiverSwim, type RiverBank, type RiverPoint, type RiverSwimState, type RiverSwimTerrain
+  riverRapidsStrength, retryRiverSwim, stepRiverSwim, type RiverBank, type RiverPoint, type RiverSwimState, type RiverSwimTerrain
 } from '../crocodileSwim';
 
 const FONT='IM Fell English, Georgia, serif';
@@ -50,6 +51,7 @@ export class CrocodileRiverScene extends Phaser.Scene {
   private crocs:Crocodile[]=[];
   private logs:FloatingLog[]=[];
   private appleImages=new Map<string,WetActor>();
+  private heart?:Phaser.GameObjects.Image;
   private padGraphics:Phaser.GameObjects.Graphics[]=[];
   private markers:Phaser.GameObjects.GameObject[]=[];
   private background:WetActor[]=[];
@@ -61,6 +63,8 @@ export class CrocodileRiverScene extends Phaser.Scene {
   private wasd?:Record<string,Phaser.Input.Keyboard.Key>;
   private actionAsked=false;
   private lastLand?:string;
+  private lastDocked?:RiverBank;
+  private safeInputAt=0;
   private hitUntil=0;
   private noteUntil=0;
   private worldClock=0;
@@ -74,8 +78,8 @@ export class CrocodileRiverScene extends Phaser.Scene {
     this.characterId=characterId;
     this.state=newRiverSwim(RIVER_SPAWN);
     this.crocs=[];this.logs=[];this.appleImages.clear();this.padGraphics=[];this.markers=[];this.background=[];
-    this.lastLand=undefined;this.noteUntil=this.worldClock=this.hitUntil=0;this.lastPaint=-1;
-    this.finished=this.actionAsked=false;this.audio=undefined;
+    this.lastLand=undefined;this.lastDocked=undefined;this.noteUntil=this.worldClock=this.hitUntil=this.safeInputAt=0;this.lastPaint=-1;
+    this.finished=this.actionAsked=false;this.audio=undefined;this.heart=undefined;
     const run=getVillageProgress();
     this.run=progressByRun.get(run)??{apples:new Set(),pads:new Set()};
     progressByRun.set(run,this.run);
@@ -83,10 +87,14 @@ export class CrocodileRiverScene extends Phaser.Scene {
 
   preload():void {
     preloadPlayableUiAssets(this);
-    for(const tile of RIVER_BACKGROUND_TILES)if(!this.textures.exists(tile.key))this.load.image(tile.key,tile.path);
+    preloadAdventureHeart(this);
+    for(const tile of RIVER_BACKGROUND_TILES)if(!this.textures.exists(tile.key))this.load.image(tile.key,tile.path + '?v=river-twenty');
     for(const name of ['crocodile','crocodile-charge'])if(!this.textures.exists(art(name)))this.load.image(art(name),PATH+name+'.webp');
     if(!this.textures.exists(art('log')))this.load.image(art('log'),LOG);
     if(!this.textures.exists(art('apple')))this.load.svg(art('apple'),APPLE);
+    for(const name of ['shore-stone','shore-slot','shore-basket']){
+      if(!this.textures.exists(art(name)))this.load.svg(art(name),PATH+name+'.svg');
+    }
     if(!this.cache.audio.exists(art('current')))this.load.audio(art('current'),AUDIO);
     const sheet=art('swim-'+this.characterId);
     if(!this.textures.exists(sheet))this.load.spritesheet(sheet,PATH+'swim-'+this.characterId+'.webp',{frameWidth:192,frameHeight:192});
@@ -104,6 +112,9 @@ export class CrocodileRiverScene extends Phaser.Scene {
     this.wakes=this.add.graphics().setDepth(2);
     this.splash=this.add.graphics().setDepth(8);
     this.decorateBanks();
+    const heart=RIVER_LIFE_REWARD;
+    this.heart=addAdventureHeart(this,heart.id,heart.x,heart.y,42);
+    this.heart?.setDepth(6);
     this.logs=RIVER_LOGS.map((source,index)=>({
       source,index,lastHit:0,image:this.add.image(source.x,source.y,art('log')).setDisplaySize(source.rx*2.35,source.ry*2.42).setDepth(4)
     }));
@@ -134,9 +145,11 @@ export class CrocodileRiverScene extends Phaser.Scene {
       keyboard?.off('keydown-SPACE',action).off('keydown-ENTER',action).off('keydown',anyKey);
       this.input.off('pointerdown',anyKey);
       this.events.off(Phaser.Scenes.Events.PAUSE,pauseAudio).off(Phaser.Scenes.Events.RESUME,resumeAudio);
+      this.events.off('adventure-retry',this.retryAfterLife,this);
       this.audio?.destroy();
     });
     this.events.on(Phaser.Scenes.Events.PAUSE,pauseAudio).on(Phaser.Scenes.Events.RESUME,resumeAudio);
+    this.events.on('adventure-retry',this.retryAfterLife,this);
     this.ensureAudio();
     this.say('La corriente te lleva al sur. Usa la cruceta para esquivar los peligros; las orillas son refugios.',5650);
     this.cameras.main.fadeIn(550,12,28,28);
@@ -173,10 +186,11 @@ export class CrocodileRiverScene extends Phaser.Scene {
     if(this.finished)return;
     const seconds=Math.min(.052,delta/1000);this.worldClock+=seconds*1000;
     const s=this.state,d=this.ui.touchDirections,k=this.cursor,a=this.wasd;
-    const dx=Number(!!(d.right||k?.right.isDown||a?.D.isDown))-Number(!!(d.left||k?.left.isDown||a?.A.isDown));
-    const dy=Number(!!(d.down||k?.down.isDown||a?.S.isDown))-Number(!!(d.up||k?.up.isDown||a?.W.isDown));
+    const controlsReady=this.worldClock>=this.safeInputAt;
+    const dx=controlsReady?Number(!!(d.right||k?.right.isDown||a?.D.isDown))-Number(!!(d.left||k?.left.isDown||a?.A.isDown)):0;
+    const dy=controlsReady?Number(!!(d.down||k?.down.isDown||a?.S.isDown))-Number(!!(d.up||k?.up.isDown||a?.W.isDown)):0;
     const touch=this.ui.consumeShootRequest();
-    const act=touch||this.actionAsked;this.actionAsked=false;
+    const act=controlsReady&&(touch||this.actionAsked);this.actionAsked=false;
     const context=this.actionContext();
     if(act)context?.act();
     stepRiverSwim(s,terrain,dx,dy,seconds);
@@ -194,10 +208,11 @@ export class CrocodileRiverScene extends Phaser.Scene {
     if(s.landed?.id!==this.lastLand){
       this.lastLand=s.landed?.id;
       if(s.landed){
-        const index=RIVER_BANKS.findIndex(b=>b.id===s.landed!.id);
-        this.say(['Primer refugio · La manzana repone toda la energía.',
-          'Segundo refugio · Pisa las tres piedras numeradas para ganar energía.',
-          'Último refugio · Aquí el agua se calma. Descansa antes de los rápidos.'][index]??'Refugio de la corriente',4400);
+        this.lastDocked=s.landed;
+        const shore=RIVER_BANKS.find(b=>b.id===s.landed!.id);
+        this.say(shore?.challenge==='stones'?'Refugio · Pisa las tres piedras por orden para ganar energía.':
+          shore?.challenge==='logs'?'Refugio · Descansa antes de los rápidos.':
+          'Refugio · La manzana repone toda la energía.',4400);
       }else this.say('De vuelta a la corriente.',1900);
     }
     if(s.landed)this.updateChallenge(s.landed);
@@ -214,23 +229,26 @@ export class CrocodileRiverScene extends Phaser.Scene {
       const sign=this.add.graphics().setPosition(bank.x+side*bank.rx*.50,bank.y-bank.ry*.58).setDepth(4);
       sign.fillStyle(0x291e16,.93).fillRoundedRect(-22,-45,44,28,7)
         .fillRect(-3,-21,6,26).lineStyle(2,0xb2915b,.88).strokeRoundedRect(-22,-45,44,28,7);
-      const symbol=this.add.text(sign.x,sign.y-32,['I','II','III'][i]??'·',{fontFamily:FONT,fontSize:'19px',color:'#ecce8b'})
+      const symbol=this.add.text(sign.x,sign.y-32,['I','II','III','IV','V'][i]??'·',{fontFamily:FONT,fontSize:'19px',color:'#ecce8b'})
         .setOrigin(.5).setDepth(5);
       this.markers.push(sign,symbol);
-      if(i<2){
+      if(bank.challenge!=='logs'){
         const p=this.applePoint(bank);
         this.add.ellipse(p.x,p.y+5,28,11,0x0b2018,.54).setDepth(3);
-        const apple=this.add.image(p.x,p.y-11,art('apple')).setDisplaySize(38,38).setDepth(5);
+        this.add.image(p.x,p.y+1,art('shore-basket')).setDisplaySize(64,43).setDepth(4);
+        const apple=this.add.image(p.x,p.y-11,art('apple')).setDisplaySize(36,36).setDepth(5);
         this.appleImages.set(bank.id,apple);
       }
       if(i===1){
         this.padGraphics=riverChallengePads(bank).map(p=>this.add.graphics().setPosition(p.x,p.y).setDepth(3));
         riverChallengePads(bank).forEach((p,j)=>{
-          this.add.text(p.x,p.y-3,String(j+1),{fontFamily:FONT,fontSize:'18px',color:'#f4e4ae',stroke:'#343a30',strokeThickness:3})
+          this.add.image(p.x,p.y+2,art('shore-slot')).setDisplaySize(77,51).setDepth(2.6);
+          this.add.image(p.x,p.y-5,art('shore-stone')).setDisplaySize(56,44).setDepth(3.2).setAngle([-6,9,0][j]);
+          this.add.text(p.x,p.y-5,['ᛁ','ᛉ','ᚦ'][j],{fontFamily:FONT,fontSize:'18px',color:'#f4e4ae',stroke:'#343a30',strokeThickness:3})
             .setOrigin(.5).setDepth(4);
         });
       }
-      if(i===2){
+      if(bank.challenge==='logs'){
         const p=pos(bank.x+side*28,bank.y-42);
         for(let l=0;l<6;l++){
           const dot=this.add.circle(p.x+Math.sin(l*2.4)*34,p.y+Math.cos(l*1.7)*17,1.3,0xe9f58c,.77).setDepth(5);
@@ -257,10 +275,9 @@ export class CrocodileRiverScene extends Phaser.Scene {
     if(bank){
       this.padGraphics.forEach((g,i)=>{
         const reached=this.run.pads.has(i), next=this.run.pads.size===i;
-        g.clear().fillStyle(0x244136,.67).fillEllipse(0,3,49,26)
-          .fillStyle(reached?0x66865a:0x707768,1).fillEllipse(0,0,45,24)
-          .lineStyle(2,next?0xe8c973:reached?0x91b990:0x92a294,next?.95:.64).strokeEllipse(0,-1,43,23);
-        if(next)g.lineStyle(2,0xeccf86,.35+.24*Math.sin(this.worldClock*.006)).strokeEllipse(0,0,52,29);
+        g.clear().lineStyle(2,reached?0xa9d498:next?0xf0d28a:0x798869,reached||next?.74:.33)
+          .strokeEllipse(0,4,62,34);
+        if(next)g.lineStyle(2,0xeccf86,.40+.27*Math.sin(this.worldClock*.006)).strokeEllipse(0,4,69,39);
       });
     }
     this.appleImages.forEach((image,id)=>{
@@ -277,6 +294,18 @@ export class CrocodileRiverScene extends Phaser.Scene {
           act:()=>{enterRiverBank(s,terrain);}};
       }
       return undefined;
+    }
+    const heart=RIVER_LIFE_REWARD;
+    if(this.heart?.active&&b.id===heart.bank&&near(s,heart,43)){
+      return {text:'ACCIÓN / ESPACIO · Recoger corazón dorado',act:()=>{
+        if(!collectAdventureHeart(heart.id,this.heart)){
+          this.say('Ya tienes las tres vidas. Guarda este corazón para más tarde.');
+          return;
+        }
+        this.heart=undefined;
+        this.say('Corazón dorado · +1 vida');
+        this.cameras.main.flash(240,232,187,86,false);
+      }};
     }
     const apple=this.appleImages.get(b.id), where=this.applePoint(b);
     if(apple?.visible&&near(s,where,46)){
@@ -299,11 +328,15 @@ export class CrocodileRiverScene extends Phaser.Scene {
       log.image.setVisible(isVisible);
       if(!isVisible)continue;
       const phase=t*.78+log.index*1.52;
-      const x=o.x+Math.sin(phase)*46,y=o.y+Math.cos(phase*.88)*17;
-      log.image.setPosition(x,y).setAngle(Math.sin(phase*1.17)*18);
+      const swing='swing' in o?o.swing:18, displacement='swing' in o?24:46;
+      const y=o.y+Math.cos(phase*.88)*17, channel=riverChannelAt(y);
+      const x=Phaser.Math.Clamp(o.x+Math.sin(phase)*displacement,channel.left+33,channel.right-33);
+      const angle=Math.sin(phase*1.17)*swing, rad=Phaser.Math.DegToRad(angle);
+      log.image.setPosition(x,y).setAngle(angle);
       if(this.state.landed||t<log.lastHit||this.state.y>RIVER_FINISH_Y-156)continue;
       const dx=this.state.x-x,dy=this.state.y-y;
-      if((dx/(o.rx+3))**2+(dy/(o.ry+5))**2<1){
+      const along=dx*Math.cos(rad)+dy*Math.sin(rad), across=dy*Math.cos(rad)-dx*Math.sin(rad);
+      if((along/(o.rx+3))**2+(across/(o.ry+5))**2<1){
         log.lastHit=t+1.35;
         const sign=Math.sign(dx)||1,testX=this.state.x+sign*24;
         if(wet(testX,this.state.y))this.state.x=testX;
@@ -326,14 +359,16 @@ export class CrocodileRiverScene extends Phaser.Scene {
         const k=Math.floor(clock),p=points[k%points.length],q=points[(k+1)%points.length];
         const w=clock-k,at=blend(p,q,w), angle=Math.atan2(q.y-p.y,q.x-p.x);
         img.setPosition(at.x,at.y).setAngle(Phaser.Math.RadToDeg(angle)).setTexture(art('crocodile')).setDisplaySize(116,28);
+        const secluded=c.source.y<2950 && Math.min(img.x-riverChannelAt(img.y).left,riverChannelAt(img.y).right-img.x)<87;
+        img.setAlpha(secluded?.60:.92);
         c.direction=angle;
         if(!this.onCamera(img.y,-50)||s.y>RIVER_FINISH_Y-156||s.y<img.y-165||s.y>img.y+72||riverDistance(img,s)>242||now<c.until)continue;
         c.origin=pos(img.x,img.y);c.since=now;c.hit=false;c.phase='warning';
-        if(c.index>=4){
+        if('cross' in c.source){
           const y=img.y+(s.y<img.y-10?5:21),channel=riverChannelAt(y);
           const right=img.x<channel.center+(c.index%2?34:-27);
           c.target=pos(right?channel.right-52:channel.left+52,y);
-          // The opposite quarter is visibly empty and the approach line stays fixed.
+          // The patrol may reach either bank. Choose the most distant end of the lane.
           if(Math.abs(c.target.x-c.origin.x)<130)c.target.x=right?channel.left+56:channel.right-56;
           c.until=now+CROCODILE_CROSS_WAKE_MS;
         }else{
@@ -343,19 +378,28 @@ export class CrocodileRiverScene extends Phaser.Scene {
           c.target=pos(Phaser.Math.Clamp(img.x+(lead.x-img.x)*range/length,channel.left+20,channel.right-20),y);
           c.until=now+CROCODILE_WAKE_MS;
         }
+        const intended=c.target, intervals=Math.ceil(riverDistance(c.origin,intended)/5);
+        let clear=c.origin;
+        for(let i=1;i<=intervals;i++){
+          const next=blend(c.origin,intended,i/intervals);
+          if(!wet(next.x,next.y))break;
+          clear=next;
+        }
+        if(riverDistance(c.origin,clear)<62){c.phase='patrol';c.until=now+750;continue;}
+        c.target=clear;
         c.direction=Math.atan2(c.target.y-c.origin.y,c.target.x-c.origin.x);
       }else if(c.phase==='warning'){
-        img.setAngle(Phaser.Math.RadToDeg(c.direction)).setTexture(art('crocodile')).setDisplaySize(116,28);
+        img.setAlpha(.69).setTexture(art('crocodile')).setDisplaySize(116,28);
         if(now>=c.until){c.phase='charge';c.since=now;c.until=now+CROCODILE_ATTACK_MS;}
       }else if(c.phase==='charge'){
         const phase=Phaser.Math.Clamp((now-c.since)/CROCODILE_ATTACK_MS,0,1);
         const point=blend(c.origin,c.target,Phaser.Math.Easing.Cubic.Out(phase));
-        img.setPosition(point.x,point.y).setAngle(Phaser.Math.RadToDeg(c.direction))
+        img.setAlpha(1).setPosition(point.x,point.y).setAngle(Phaser.Math.RadToDeg(c.direction))
           .setTexture(art('crocodile-charge')).setDisplaySize(127,30);
         const jaw=pos(img.x+Math.cos(c.direction)*39,img.y+Math.sin(c.direction)*39);
         if(!c.hit&&s.y<RIVER_FINISH_Y-156&&near(s,jaw,37)){
           c.hit=true;
-          this.hurt(c.index>=4?25:20,'¡Cocodrilo! Cuando veas la estela, cambia de lado.');
+          this.hurt('cross' in c.source?25:20,'¡Cocodrilo! Aléjate del lomo antes de la embestida.');
         }
         if(now>=c.until){c.phase='rest';c.since=now;c.until=now+CROCODILE_RECOVERY_MS;}
       }else{
@@ -423,20 +467,35 @@ export class CrocodileRiverScene extends Phaser.Scene {
       foam.lineStyle(1.4,0xc0ebe5,pull*.45)
         .lineBetween(rock.x-13,y,rock.x-6,y+14).lineBetween(rock.x+15,y,rock.x+8,y+13);
     }
+    for(const eddy of RIVER_WHIRLPOOLS)if(this.onCamera(eddy.y,eddy.radius)){
+      for(let arm=0;arm<3;arm++){
+        for(let band=0;band<3;band++){
+          const spin=now*.92*eddy.rotation+arm*Math.PI*2/3+band*.69;
+          foam.lineStyle(1.7-band*.24,0xbbeade,.38-band*.073).beginPath();
+          let started=false;
+          for(let k=0;k<=14;k++){
+            const angle=spin+k*.105, rad=(.26+band*.21+k*.014)*eddy.radius;
+            const x=eddy.x+Math.cos(angle)*rad,y=eddy.y+Math.sin(angle)*rad*.73;
+            if(!wet(x,y)){if(started)foam.strokePath();started=false;continue;}
+            if(started)foam.lineTo(x,y);else{foam.beginPath().moveTo(x,y);started=true;}
+          }
+          if(started)foam.strokePath();
+        }
+      }
+      foam.lineStyle(1.6,0xc0ebe5,.43).strokeEllipse(eddy.x,eddy.y,17+Math.sin(now*3)*4,9);
+    }
     for(const log of this.logs)if(log.image.visible){
-      foam.lineStyle(1.4,0xc9f0e2,.22).strokeEllipse(log.image.x,log.image.y+5,log.source.rx*2.35,log.source.ry*1.96);
+      foam.lineStyle(1.4,0xc9f0e2,.22).strokeEllipse(log.image.x,log.image.y+5,28,12);
     }
     for(const c of this.crocs)if(c.image.visible&&this.onCamera(c.image.y,91)){
-      const x=c.image.x,y=c.image.y,a=c.direction;
-      const flicker=.54+.17*Math.sin(now*9.5+c.index);
-      this.drawWake(wakes,x,y,a,c.phase==='charge'?1.5:1.04,c.phase==='warning'?.69:flicker*.71);
-      if(c.phase==='warning'){
-        const range=riverDistance(c.origin,c.target);
-        // Three V-shaped crests propagate along the locked bite path before the animal moves.
-        for(let i=0;i<3;i++){
-          const q=((now*1.9+i*.33)%1)*.88+.04, at=blend(c.origin,c.target,q);
-          if(range>36)this.drawWake(wakes,at.x,at.y,a,.56+q*.40,(.47+.35*Math.sin(q*Math.PI))*.73);
-        }
+      const x=c.image.x,y=c.image.y, flicker=.54+.17*Math.sin(now*9.5+c.index);
+      if(c.phase==='charge'){
+        this.drawWake(wakes,x,y,c.direction,1.43,flicker*.71);
+      }else{
+        // Only local disturbance around the actual animal, never a projected attack path.
+        const pulse=c.phase==='warning'?1+.11*Math.sin(now*14):1;
+        wakes.lineStyle(1.05,0xc8e8d8,.22*flicker*pulse)
+          .strokeEllipse(x,y,48*pulse,20*pulse);
       }
     }
     if(!s.landed){
@@ -456,10 +515,11 @@ export class CrocodileRiverScene extends Phaser.Scene {
 
   private updateHud(){
     const s=this.state,bank=RIVER_BANKS.find(b=>b.id===s.landed?.id);
-    const step=Math.min(10,1+Math.floor(s.y/RIVER_TILE_HEIGHT));
+    const step=Math.min(RIVER_SCREENS,1+Math.floor(s.y/RIVER_TILE_HEIGHT));
+    const section=[...RIVER_SECTIONS].reverse().find(p=>s.y>=p.from)?.name??RIVER_SECTIONS[0].name;
     const rapid=riverRapidsStrength(s.y,RIVER_RAPIDS)>.36;
     const title=bank?bank.name+(bank.id===RIVER_BANKS[1]?.id?` · Piedras ${this.run.pads.size}/3`:''):
-      s.y>RIVER_FINISH_Y-171?'La gran catarata':`Tramo ${step}/10`+(rapid?' · Rápidos':'');
+      s.y>RIVER_FINISH_Y-171?'La gran catarata':`${section} · ${step}/${RIVER_SCREENS}`+(rapid?' · Rápidos':'');
     this.setText(this.segment,title);
     const act=this.actionContext()?.text;
     const warning=!s.landed&&s.drift>.15?'¡No te quedes arriba! La corriente sigue avanzando.':'';
@@ -475,11 +535,32 @@ export class CrocodileRiverScene extends Phaser.Scene {
     setVillageEnergy(getVillageProgress().energy-amount);this.syncEnergy();this.say(message,2900);
     this.cameras.main.shake(120,.0025);
     if(getVillageProgress().energy<=0){
-      this.finished=true;this.audio?.stop();
+      this.finished=true;
       this.scene.launch('GameOverScene',{characterId:this.characterId,sourceSceneKey:this.scene.key});
       this.scene.pause();
     }
   }
+  private retryAfterLife():void {
+    this.state=retryRiverSwim(RIVER_SPAWN,terrain,this.lastDocked);
+    this.finished=false;this.actionAsked=false;this.safeInputAt=this.worldClock+360;
+    this.hitUntil=this.worldClock+1850;
+    this.lastLand=this.state.landed?.id;this.lastPaint=-1;
+    this.input.keyboard?.resetKeys();
+    for(const dir of ['left','right','up','down'] as const)this.ui.touchDirections[dir]=false;
+    this.ui.consumeShootRequest();
+    for(const croc of this.crocs){
+      const at=pos(croc.source.x,croc.source.y);
+      croc.phase='patrol';croc.since=0;croc.until=2200;croc.hit=false;
+      croc.origin=croc.target=at;croc.direction=0;
+      croc.image.setPosition(at.x,at.y).setAngle(0).setAlpha(.92)
+        .setTexture(art('crocodile')).setDisplaySize(116,28);
+    }
+    for(const log of this.logs)log.lastHit=1.85;
+    this.syncEnergy();
+    this.centerCamera();this.paintHero(false);this.paintWater();this.updateBankModels();this.updateHud();
+    this.say(this.state.landed?'Vuelves al último refugio con toda la energía.':'Vuelves al inicio del río con toda la energía.',3100);
+  }
+
   private finishFlow(){
     this.finished=true;
     this.setText(this.prompt,'');this.setText(this.notice,'La corriente se precipita por la catarata.');

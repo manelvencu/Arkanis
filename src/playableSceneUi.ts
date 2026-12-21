@@ -1,7 +1,9 @@
 import { createMagicTouchButton, preloadMagicTouchControls, setMagicTouchState, bindMagicTouchFeedback } from './magicTouchControls';
 import { raisedTouchY } from './touchControlLayout';
+import { onTouchControlsHidden, touchControlsVisible } from './touchControlVisibility';
 import * as Phaser from 'phaser';
 import { bindCoinCounter, preloadCoinIcon } from './coinWalletHud';
+import { createAdventureLivesBadge, preloadAdventureHeart } from './adventureLifeArt';
 import type { CharacterId } from './gameData';
 import { getCollectedFragmentCount, getVillageProgress } from './villageProgress';
 import { createUtilityItemStrip, preloadUtilityIcons } from './utilityItemStrip';
@@ -70,6 +72,7 @@ export function preloadPlayableUiAssets(scene: Phaser.Scene, maritime = false): 
     );
   });
   preloadCoinIcon(scene);
+  preloadAdventureHeart(scene);
   preloadUtilityIcons(scene);
   scene.load.image('playable-magicRayGold', './assets/effects/magic-ray-gold-01.png');
 }
@@ -140,6 +143,7 @@ export function createPlayableUi(
   }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(1005));
 
   bindCoinCounter(coinCounter);
+  remember(createAdventureLivesBadge(scene, PHYSICAL_WIDTH - 193, 82, 1, true));
 
   const statusText = remember(scene.add.text((LOGICAL_WIDTH / 2) * HD_SCALE, 44 * HD_SCALE, '', {
     fontFamily: 'Arial',
@@ -220,13 +224,13 @@ export function createPlayableUi(
 
   scene.input.addPointer(2);
   scene.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-    if (controlsEnabled && Phaser.Math.Distance.Between(pointer.x, pointer.y, DPAD_CENTER_X, DPAD_CENTER_Y) <= 200) {
+    if (controlsEnabled && touchControlsVisible() && Phaser.Math.Distance.Between(pointer.x, pointer.y, DPAD_CENTER_X, DPAD_CENTER_Y) <= 200) {
       dpadPointerId = pointer.id;
       updateDirectionFromPointer(pointer);
     }
   });
   scene.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
-    if (pointer.id !== dpadPointerId || !pointer.isDown) return;
+    if (!touchControlsVisible() || pointer.id !== dpadPointerId || !pointer.isDown) return;
     updateDirectionFromPointer(pointer);
   });
   const releaseDpad = (pointer: Phaser.Input.Pointer): void => {
@@ -238,6 +242,7 @@ export function createPlayableUi(
   scene.input.on('pointerupoutside', releaseDpad);
   scene.input.on('gameout', clearDirections);
   const clearOnSleep = (): void => { dpadPointerId = null; clearDirections(); shootRequested = false; };
+  onTouchControlsHidden(scene, clearOnSleep);
   scene.events.on(Phaser.Scenes.Events.SLEEP, clearOnSleep);
   scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.events.off(Phaser.Scenes.Events.SLEEP, clearOnSleep));
 

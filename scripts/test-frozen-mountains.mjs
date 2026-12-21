@@ -3,7 +3,7 @@ import {
   createMountainState,advanceMountain,mountainWind,mountainGustMode,mountainSection,mountainHazardView,
   MOUNTAIN_CAMERA_WIDTH,MOUNTAIN_WIDTH,MOUNTAIN_TERRAIN,MOUNTAIN_SECTIONS,MOUNTAIN_CLIMBS,
   MOUNTAIN_LOGS,MOUNTAIN_COVERS,MOUNTAIN_IGLOO,MOUNTAIN_GATE,MOUNTAIN_CHECKPOINTS,
-  MOUNTAIN_HAZARDS,MOUNTAIN_BONUS_COINS,ROD_PARTS
+  MOUNTAIN_HAZARDS,MOUNTAIN_BONUS_COINS,MOUNTAIN_RECOVERY_HEART,ROD_PARTS
 } from '../src/frozenMountainCourse.ts';
 
 const tick=(s,n,input={})=>{
@@ -22,6 +22,22 @@ const jump=(s,input={move:1})=>{
 const at=(i,x)=>MOUNTAIN_SECTIONS[i].start+x;
 const level=i=>MOUNTAIN_SECTIONS[i].y;
 const sample=(i,x,extra={})=>Object.assign(createMountainState(),{x:at(i,x),feet:level(i),checkpoint:i,...extra});
+const lethal=sample(4,736,{energy:1});
+Object.assign(lethal.enemies[0],{mode:'charge',timer:1,x:lethal.x,y:lethal.feet});
+tick(lethal,1);
+assert.equal(lethal.deaths,1,'energy depletion increments the life-charge counter');
+assert.equal(lethal.energy,100,'the local refuge is prepared for the remaining-life retry');
+const nonLethal=sample(4,736,{energy:100});
+Object.assign(nonLethal.enemies[0],{mode:'charge',timer:1,x:nonLethal.x,y:nonLethal.feet});
+tick(nonLethal,1);
+assert.equal(nonLethal.deaths,0,'ordinary damage does not spend a life');
+assert.equal(nonLethal.energy,76);
+const fall=sample(0,790,{feet:1925,vy:350,energy:55});
+tick(fall,1);
+assert.equal(fall.falls,1);
+assert.equal(fall.deaths,0,'a nonlethal fall can return to the local refuge without spending a life');
+assert(MOUNTAIN_COVERS.some(p=>p.x===MOUNTAIN_RECOVERY_HEART.x&&p.y===MOUNTAIN_RECOVERY_HEART.y),
+  'the recovery heart is inside the safe shelter after the bear');
 const stairs=(s,i)=>{
   for(const off of [1730,1874,2017]){to(s,at(i,off)-16);jump(s);}
   to(s,at(i+1,125));

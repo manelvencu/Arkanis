@@ -177,6 +177,23 @@ export function createVolcanoState(): VolcanoState {
     clock: 0, completed: false };
 }
 
+/** Consume the scene's defeat latch without rebuilding cleared machinery. */
+export function retryVolcanoAtCheckpoint(state: VolcanoState): void {
+  const marker = VOLCANO_CHECKPOINTS[state.checkpoint] ?? VOLCANO_CHECKPOINTS[0];
+  state.x = marker.x;
+  state.feet = marker.y;
+  state.vx = state.vy = 0;
+  state.face = 1;
+  state.grounded = true;
+  state.coyote = COYOTE;
+  state.jumpBuffer = 0;
+  state.pushing = false;
+  state.hearts = 3;
+  state.invulnerable = 1.65;
+  state.defeated = false;
+  state.completed = false;
+}
+
 const clamp = (x: number, min: number, max: number): number => Math.min(max, Math.max(min, x));
 const moveToward = (x: number, goal: number, maxDelta: number): number =>
   x + clamp(goal - x, -maxDelta, maxDelta);

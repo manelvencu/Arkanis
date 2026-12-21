@@ -86,7 +86,7 @@ export class ChurchInteriorScene extends Phaser.Scene {
       frameWidth: 384,
       frameHeight: 384
     });
-    this.load.image(JEWEL_HOLDER_TEXTURE, './assets/story/contenedor-joya-arkanis.png');
+    this.load.image(JEWEL_HOLDER_TEXTURE, './assets/story/contenedor-joya-arkanis-alpha.webp');
     Object.entries(getCharacterAssets(this.animatedCharacter)).forEach(([key, path]) => {
       this.load.image(`church-player-${this.animatedCharacter}-${key}`, path);
     });

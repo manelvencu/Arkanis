@@ -15,5 +15,7 @@ assert.deepEqual(tiles(),[]);
 assert.deepEqual(visibleUtilityItems(fireUtilityItems({tiles:0,forgePulseOwned:true})), []);
 assert.deepEqual(visibleUtilityItems({carpet:false,prism:0,whip:-1,lamp:NaN}),[]);
 assert.deepEqual(visibleUtilityItems({carpet:true}).map(o=>o.label),['']);
+assert.deepEqual(visibleUtilityItems({'forest-offerings':1,'raft-fiber':0,'basalt-scale':3}).map(o=>[o.id,o.label]),
+  [['forest-offerings',''],['basalt-scale','×3']]);
 for (const [asset] of Object.values(UTILITY_ART)) assert(existsSync(new URL('../public/'+asset.slice(2), import.meta.url)),asset);
 console.log('Utility HUD: zero hidden, one unnumbered, stacked quantities, scope projections and all artwork.');

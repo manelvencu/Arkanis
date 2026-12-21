@@ -1,6 +1,7 @@
 import { addJewelShard, preloadJewelShard } from '../jewelShardArt';
 import { createMagicTouchButton, preloadMagicTouchControls, bindMagicTouchFeedback, type MagicTouchKind } from '../magicTouchControls';
 import { raisedTouchY } from '../touchControlLayout';
+import { onTouchControlsHidden } from '../touchControlVisibility';
 import * as Phaser from 'phaser';
 import { getCharacterAssets, getCharacterDisplayScale } from '../characterAssets';
 import type { CharacterId } from '../gameData';
@@ -382,6 +383,7 @@ export class EmeraldSanctuaryScene extends Phaser.Scene {
     }
     const release = (p:Phaser.Input.Pointer) => { this.touch.delete(p.id); };
     const clear = () => { this.touch.clear(); this.buffered.clear(); this.touchAction = false; };
+    onTouchControlsHidden(this, () => { this.touch.clear(); this.touchAction = false; });
     this.input.on('pointerup',release);
     this.input.on('pointerupoutside',release);
     this.game.events.on(Phaser.Core.Events.BLUR,clear);

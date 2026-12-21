@@ -1,3 +1,4 @@
+import { ALDEA_RED_CABINS } from './aldeaWalkableGrid';
 import * as Phaser from 'phaser';
 import { AldeaScene } from './scenes/AldeaScene';
 import { getVillageProgress, takeNextNpcMessage, type VillageCabinKind } from './villageProgress';
@@ -61,8 +62,8 @@ const CABIN_DOORS = [
   new Phaser.Math.Vector2(208, 590),
   new Phaser.Math.Vector2(176, 320),
   new Phaser.Math.Vector2(368, 206),
-  new Phaser.Math.Vector2(688, 610),
-  new Phaser.Math.Vector2(816, 430)
+  new Phaser.Math.Vector2(ALDEA_RED_CABINS.wine.x, ALDEA_RED_CABINS.wine.npcY),
+  new Phaser.Math.Vector2(ALDEA_RED_CABINS.blessing.x, ALDEA_RED_CABINS.blessing.npcY)
 ] as const;
 
 // Recorridos ortogonales que siguen los caminos dibujados en AldeaScene.
@@ -73,9 +74,9 @@ const CABIN_ROUTES: Phaser.Math.Vector2[][] = [
   [new Phaser.Math.Vector2(176, 320), new Phaser.Math.Vector2(352, 320), new Phaser.Math.Vector2(352, 400)],
   [new Phaser.Math.Vector2(368, 220), new Phaser.Math.Vector2(368, 224)],
   // La fila F21-F22 está bloqueada; los NPC cruzan por F20 hasta C17.
-  [new Phaser.Math.Vector2(688, 610), new Phaser.Math.Vector2(528, 610), new Phaser.Math.Vector2(528, 400)],
-  // Cabaña C26/F13: baja por C26 hasta F20, cruza por C20-C24 y sube por C17.
-  [new Phaser.Math.Vector2(816, 446), new Phaser.Math.Vector2(816, 610), new Phaser.Math.Vector2(528, 610), new Phaser.Math.Vector2(528, 400)]
+  [new Phaser.Math.Vector2(ALDEA_RED_CABINS.wine.x, 610), new Phaser.Math.Vector2(528, 610), new Phaser.Math.Vector2(528, 400)],
+  // Sal de la puerta nueva, toma el camino de C26 y sube a la plaza por C17.
+  [new Phaser.Math.Vector2(ALDEA_RED_CABINS.blessing.x, 455), new Phaser.Math.Vector2(816, 455), new Phaser.Math.Vector2(816, 610), new Phaser.Math.Vector2(528, 610), new Phaser.Math.Vector2(528, 400)]
 ];
 
 const PLAZA_ENTRIES = [
@@ -107,15 +108,15 @@ const NPC_ASSETS = {
     up2: './assets/characters/npcs/npc-boy-explorer-walk-up-02.png'
   },
   girl: {
-    down: './assets/characters/npcs/npc-girl-braids-idle-down.png',
-    down1: './assets/characters/npcs/npc-girl-braids-walk-down-01.png',
-    down2: './assets/characters/npcs/npc-girl-braids-walk-down-02.png',
-    side: './assets/characters/npcs/npc-girl-braids-idle-right.png',
-    side1: './assets/characters/npcs/npc-girl-braids-walk-right-01.png',
-    side2: './assets/characters/npcs/npc-girl-braids-walk-right-02.png',
-    up: './assets/characters/npcs/npc-girl-braids-idle-up.png',
-    up1: './assets/characters/npcs/npc-girl-braids-walk-up-01.png',
-    up2: './assets/characters/npcs/npc-girl-braids-walk-up-02.png'
+    down: './assets/characters/npcs/npc-girl-villager-idle-down.webp',
+    down1: './assets/characters/npcs/npc-girl-villager-walk-down-01.webp',
+    down2: './assets/characters/npcs/npc-girl-villager-walk-down-02.webp',
+    side: './assets/characters/npcs/npc-girl-villager-idle-right.webp',
+    side1: './assets/characters/npcs/npc-girl-villager-walk-right-01.webp',
+    side2: './assets/characters/npcs/npc-girl-villager-walk-right-02.webp',
+    up: './assets/characters/npcs/npc-girl-villager-idle-up.webp',
+    up1: './assets/characters/npcs/npc-girl-villager-walk-up-01.webp',
+    up2: './assets/characters/npcs/npc-girl-villager-walk-up-02.webp'
   }
 } as const;
 
@@ -128,11 +129,9 @@ function createNpcAnimations(scene: AldeaRuntime): void {
     };
     for (const facing of ['down', 'up'] as const) {
       const idle = `aldea-npc-${kind}-${facing}`;
-      // Use the neutral pose as a passing step on the explorer's aligned canvas.
-      // Keep the existing timing and poses of the girl.
-      create(facing, kind === 'boy'
-        ? [`${idle}1`, idle, `${idle}2`, idle]
-        : [`${idle}1`, `${idle}2`], kind === 'boy' ? 8 : 6);
+      // The neutral pose doubles as a passing step. All villager canvases
+      // share the same ground anchor instead of bobbing with the sprite swap.
+      create(facing, [`${idle}1`, idle, `${idle}2`, idle], 8);
     }
     create('side', [`aldea-npc-${kind}-side1`, `aldea-npc-${kind}-side`, `aldea-npc-${kind}-side2`, `aldea-npc-${kind}-side`], 8);
   });
@@ -214,15 +213,11 @@ function createVillageNpcs(scene: AldeaRuntime): void {
     // Los NPC se desplazan por rutas programadas y no deben ser empujados.
     const body = sprite.body as Phaser.Physics.Arcade.Body;
     body.setAllowGravity(false).setImmovable(true);
-    if (kind === 'boy') {
-      // The feet line is at 94% of the aligned square used by every explorer
-      // frame. Arcade uses source-image pixels for body dimensions and offsets.
-      const sourcePerWorldPixel = sprite.height / NPC_SIZE;
-      body.setSize(14 * sourcePerWorldPixel, 10 * sourcePerWorldPixel)
-        .setOffset((NPC_SIZE / 2 - 7) * sourcePerWorldPixel, (NPC_SIZE * 0.94 - 10) * sourcePerWorldPixel);
-    } else {
-      body.setSize(26, 22).setOffset(19, 38);
-    }
+    // The feet line is at 94% of both aligned square sprite sheets.
+    // Arcade uses source-image pixels for body dimensions and offsets.
+    const sourcePerWorldPixel = sprite.height / NPC_SIZE;
+    body.setSize(14 * sourcePerWorldPixel, 10 * sourcePerWorldPixel)
+      .setOffset((NPC_SIZE / 2 - 7) * sourcePerWorldPixel, (NPC_SIZE * 0.94 - 10) * sourcePerWorldPixel);
     body.enable = false; // Un NPC dentro de la cabaña no bloquea el camino.
     scene.physics.add.collider(scene.player, sprite);
     return {

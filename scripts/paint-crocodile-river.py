@@ -1,4 +1,4 @@
-"""Generate the ten aligned river backdrop tiles from authored course geometry.
+"""Generate the twenty aligned river backdrop tiles from authored course geometry.
 Run from the root with Node 24, Python 3, Pillow, and NumPy.
 """
 from pathlib import Path
@@ -40,7 +40,8 @@ rapid=np.zeros_like(y)
 for zone in data['RIVER_RAPIDS']:
     phase=np.clip((y-zone['from'])/(zone['to']-zone['from']),0,1)
     rapid=np.maximum(rapid,np.maximum(np.sin(np.pi*phase),0)**.7)
-drop=np.clip((y-4960)/192,0,1)
+fall_y=data["RIVER_FINISH_Y"]
+drop=np.clip((y-(fall_y-158))/192,0,1)
 aqueous=noise(47,113)*5+np.sin((x-center)*.032+np.sin(y*.025)*.8+y*.023)*2.7
 ripple=np.clip((np.sin((x-center)*.19+np.sin(y*.062)*.62+np.sin(y*.018)*1.3)+.2)*.8,0,1)
 bed=Image.open(asset_dir/'environment/grass-tile-01.png').convert('L').resize((210,210),L)
@@ -49,11 +50,17 @@ texture=np.concatenate((texture,np.flip(texture,1)),axis=1)
 texture=np.concatenate((texture,np.flip(texture,0)),axis=0)
 texture=np.tile(texture,(math.ceil(H/420),math.ceil(W/420)))[:H,:W]
 grain=(texture-texture.mean())*.20
+# Gentle lighting changes mark the jungle, gorge, deep pools and floodway.
+gorge=np.clip(1-np.abs(y-4300)/1350,0,1)
+pools=np.clip(1-np.abs(y-6600)/1550,0,1)
+flood=np.clip((y-8100)/1500,0,1)
 planes=[]
 for woody,mud,sand,deep,shelf,foam in [(43,79,157,24,71,81),(64,78,138,88,131,164),(38,50,82,82,109,158)]:
     ground=(woody+grain+harmonics*.68)*treefloor+(mud+harmonics*.56+grain)*(1-treefloor)
     ground=ground*(1-near*.32)+(mud+13+harmonics*.77)*near*.32
+    ground=ground*(1-.18*gorge)+gorge*(mud+16)*.14
     water=deep*(1-shallow)+shelf*shallow+aqueous+speckle*1.7
+    water=water*(1-.19*pools-.12*gorge)+flood*(shelf+20)*.09
     white=ripple*(rapid*.36+drop*.60)
     water=water*(1-white)+foam*white
     mix=(ground*(1-wet)+water*wet)*(1-bank)+(sand+harmonics*.8+grain)*bank
@@ -69,12 +76,12 @@ def channel(j):
 def in_dry_bank(a,b,padding=1):
     return any(((a-v['x'])/(v['rx']*padding))**2+((b-v['y'])/(v['ry']*padding))**2<1 for v in data['RIVER_BANKS'])
 def line(points,color,width=1):brush.line(points,fill=color,width=width)
-for _ in range(3100):
+for _ in range(round(3100*H/5400)):
     yy=rng.randrange(5,H-5); ch=channel(yy)
     xx=rng.uniform(ch['left']+2,ch['right']-2)
     if in_dry_bank(xx,yy): continue
     inrapid=any(z['from']<yy<z['to'] for z in data['RIVER_RAPIDS'])
-    isfall=yy>5000
+    isfall=yy>fall_y-118
     size=rng.uniform(3,14 if inrapid else 9)
     length=rng.uniform(22,72 if isfall else 53 if inrapid else 23)
     alpha=rng.randint(22,102) if inrapid or isfall else rng.randint(8,28)
@@ -97,7 +104,7 @@ for j in range(30,H-30,11):
         for k in range(rng.randrange(1,5)):
             zz=a+rng.uniform(-10,10); rad=rng.uniform(1,4); yy=b+rng.uniform(-4,4)
             brush.ellipse((zz-rad,yy-rad*.56,zz+rad,yy+rad*.56),fill=(81,99,66,rng.randint(68,200)))
-        if rng.random()<.28:
+        if rng.random()<(.48 if j<2950 else .19 if j<5250 else .28):
             for k in range(3):
                 zz=a+rng.uniform(-8,8);stem=rng.uniform(8,23)
                 line([(zz,b),(zz+rng.uniform(-8,7),b-stem)],(147,154,75,rng.randint(102,211)),rng.choice([1,1,2]))
@@ -168,13 +175,12 @@ for j in range(48,H,31):
         stamp(kind,xx,yy,rng.uniform(38,101),rng.choice([0,1,2]),side==1,rng.choice([-14,-8,0,8]))
 # Replayable coastal landmarks at the outside of each clearing.
 for i,b in enumerate(data['RIVER_BANKS']):
-    side=-1 if i!=1 else 1
+    side=-1 if b['x']<b['water']['x'] else 1
     xx=b['x']+side*(b['rx']+18);yy=b['y']-18
-    stamp(['tree','rock','roots'][i],xx,yy,[200,129,150][i],0,side==1)
+    stamp(['tree','rock','rock','tree','roots'][i%5],xx,yy,[200,129,152,132,150][i%5],0,side==1)
     for k in range(5):
-        a=(-1 if i!=1 else 1)
-        xd=b['x']+a*(b['rx']*.78+rng.uniform(-12,11))
-        stamp('bush',xd,b['y']-b['ry']*.64+k*42,48,1,i==1)
+        xd=b['x']+side*(b['rx']*.78+rng.uniform(-12,11))
+        stamp('bush',xd,b['y']-b['ry']*.64+k*42,48,1,side==1)
 # Boulders match the oval footprint: the actual blocking bases sit in water.
 ripples=Image.new('RGBA',(W,H))
 rd=ImageDraw.Draw(ripples)
@@ -190,8 +196,8 @@ for i,r in enumerate(data['RIVER_ROCKS']):
 # Caves and the waterfall scene need a memorable visual edge; no false land
 # is painted here. The glowing rapids reflect the pale mineral in the gorge.
 falls=Image.new('RGBA',(W,H)); f=ImageDraw.Draw(falls)
-for j in range(4950,5400):
-    ch=channel(j);edge=min(1,(j-4950)/125)
+for j in range(fall_y-168,H):
+    ch=channel(j);edge=min(1,(j-(fall_y-168))/125)
     for side in (-1,1):
         xx=ch['left'] if side<0 else ch['right']
         f.line((xx, j,xx+side*(35+j%5),j),fill=(69,80,68,round(edge*155)),width=1)
@@ -214,8 +220,8 @@ for tile in data['RIVER_BACKGROUND_TILES']:
         fragment.save(p,'WEBP',method=4,quality=quality)
         if p.stat().st_size<=92000:break
     print(p,fragment.size,round(p.stat().st_size/1024),'KiB',quality)
-left=world.crop((0,0,W,H//2)).resize((240,675),L)
-right=world.crop((0,H//2,W,H)).resize((240,675),L)
-thumb=Image.new('RGB',(480,675))
-thumb.paste(left,(0,0));thumb.paste(right,(240,0))
+thumb=Image.new('RGB',(960,675))
+for section in range(4):
+    fragment=world.crop((0,section*H//4,W,(section+1)*H//4)).resize((240,675),L)
+    thumb.paste(fragment,(section*240,0))
 thumb.save('/tmp/arkanis-crocodile-river-overview.jpg',quality=90)
