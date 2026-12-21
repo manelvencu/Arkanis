@@ -1,6 +1,6 @@
 import * as Phaser from 'phaser';
 import { AldeaScene } from './scenes/AldeaScene';
-import { isAldeaEntranceCell, isAldeaWalkableFootPoint, type AldeaEntranceKey } from './aldeaWalkableGrid';
+import { ALDEA_RED_CABINS, isAldeaEntranceCell, isAldeaWalkableFootPoint, type AldeaEntranceKey } from './aldeaWalkableGrid';
 import type { CharacterId } from './gameData';
 
 type AldeaRuntime = Phaser.Scene & {
@@ -35,8 +35,8 @@ type EntranceSpec =
 
 const ENTRANCE_SPECS: EntranceSpec[] = [
   { key: 'church', scene: 'church' },
-  { key: 'blessing', scene: 'village', kind: 'blessing', returnX: 816, returnY: 498 },
-  { key: 'wine', scene: 'village', kind: 'wine', returnX: 688, returnY: 610 },
+  { key: 'blessing', scene: 'village', kind: 'blessing', returnX: ALDEA_RED_CABINS.blessing.x, returnY: ALDEA_RED_CABINS.blessing.returnY },
+  { key: 'wine', scene: 'village', kind: 'wine', returnX: ALDEA_RED_CABINS.wine.x, returnY: ALDEA_RED_CABINS.wine.returnY },
   { key: 'coins', scene: 'village', kind: 'coins', returnX: 208, returnY: 610 }
 ];
 
@@ -105,7 +105,7 @@ function triggerExactEntrance(scene: AldeaRuntime): void {
  * Exterior de La Aldea:
  * - área jugable positiva por celdas de 32 px;
  * - autoridad = centro entre los pies;
- * - entradas de edificios definidas por celdas exactas;
+ * - las entradas de las dos cabañas rojas siguen exactamente sus umbrales; las demás usan celdas;
  * - toda celda de entrada es jugable por construcción;
  * - la transición se dispara al estar en la celda y avanzar hacia arriba.
  */

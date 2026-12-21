@@ -1,3 +1,4 @@
+import { ALDEA_RED_CABINS } from './aldeaWalkableGrid';
 import * as Phaser from 'phaser';
 import { AldeaScene } from './scenes/AldeaScene';
 import { VillageCabinScene } from './scenes/VillageCabinScene';
@@ -32,7 +33,7 @@ type CabinPrototype = {
   checkCoinCollection: (this: CabinRuntime) => void;
 };
 
-const C26_DOOR = new Phaser.Math.Vector2(816, 456);
+const C26_DOOR = new Phaser.Math.Vector2(ALDEA_RED_CABINS.blessing.x, ALDEA_RED_CABINS.blessing.baseY + 40);
 const C26_TRIGGER_RADIUS = 74;
 
 function installAldeaNpcAndAccessFix(): void {
@@ -81,7 +82,7 @@ function installAldeaNpcAndAccessFix(): void {
         characterId: this.characterId,
         kind: 'blessing',
         returnX: C26_DOOR.x,
-        returnY: C26_DOOR.y + 42
+        returnY: ALDEA_RED_CABINS.blessing.returnY
       });
     });
   };

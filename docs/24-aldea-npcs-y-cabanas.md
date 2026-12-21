@@ -55,12 +55,11 @@ Entradas:
 
 ### Cabaña derecha superior / blessing
 
-- `C26F13`
+- Umbral subido y desplazado hacia la izquierda: x790, y396; retorno x790, y464.
 
 ### Tienda de vino / wine
 
-- `C22F19`
-- `C22F20`
+- Umbral subido y desplazado hacia la izquierda: x672, y580; retorno x672, y596.
 
 ### Cabaña inferior izquierda / coins
 

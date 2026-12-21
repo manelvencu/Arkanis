@@ -1,3 +1,4 @@
+import { ALDEA_RED_CABINS } from './aldeaWalkableGrid';
 import * as Phaser from 'phaser';
 import { AldeaScene } from './scenes/AldeaScene';
 import { getVillageProgress, takeNextNpcMessage, type VillageCabinKind } from './villageProgress';
@@ -61,8 +62,8 @@ const CABIN_DOORS = [
   new Phaser.Math.Vector2(208, 590),
   new Phaser.Math.Vector2(176, 320),
   new Phaser.Math.Vector2(368, 206),
-  new Phaser.Math.Vector2(688, 610),
-  new Phaser.Math.Vector2(816, 430)
+  new Phaser.Math.Vector2(ALDEA_RED_CABINS.wine.x, ALDEA_RED_CABINS.wine.npcY),
+  new Phaser.Math.Vector2(ALDEA_RED_CABINS.blessing.x, ALDEA_RED_CABINS.blessing.npcY)
 ] as const;
 
 // Recorridos ortogonales que siguen los caminos dibujados en AldeaScene.
@@ -73,9 +74,9 @@ const CABIN_ROUTES: Phaser.Math.Vector2[][] = [
   [new Phaser.Math.Vector2(176, 320), new Phaser.Math.Vector2(352, 320), new Phaser.Math.Vector2(352, 400)],
   [new Phaser.Math.Vector2(368, 220), new Phaser.Math.Vector2(368, 224)],
   // La fila F21-F22 está bloqueada; los NPC cruzan por F20 hasta C17.
-  [new Phaser.Math.Vector2(688, 610), new Phaser.Math.Vector2(528, 610), new Phaser.Math.Vector2(528, 400)],
-  // Cabaña C26/F13: baja por C26 hasta F20, cruza por C20-C24 y sube por C17.
-  [new Phaser.Math.Vector2(816, 446), new Phaser.Math.Vector2(816, 610), new Phaser.Math.Vector2(528, 610), new Phaser.Math.Vector2(528, 400)]
+  [new Phaser.Math.Vector2(ALDEA_RED_CABINS.wine.x, 610), new Phaser.Math.Vector2(528, 610), new Phaser.Math.Vector2(528, 400)],
+  // Sal de la puerta nueva, toma el camino de C26 y sube a la plaza por C17.
+  [new Phaser.Math.Vector2(ALDEA_RED_CABINS.blessing.x, 455), new Phaser.Math.Vector2(816, 455), new Phaser.Math.Vector2(816, 610), new Phaser.Math.Vector2(528, 610), new Phaser.Math.Vector2(528, 400)]
 ];
 
 const PLAZA_ENTRIES = [
