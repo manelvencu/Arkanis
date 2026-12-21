@@ -1,4 +1,5 @@
 import { getMachetePoseLayout } from '../machetePoseLayout';
+import { registerAdventureMapPosition } from '../adventurePause';
 import * as Phaser from 'phaser';
 import { activateSaveTotem, getActiveSaveTotem } from '../adventureSaveTotem';
 import { getCharacterAssets, getCharacterDisplayScale, getCharacterTrainingActionAssets } from '../characterAssets';
@@ -199,6 +200,7 @@ export class DarkForestScene extends Phaser.Scene {
     this.paintHero(false);
     this.cameras.main.startFollow(this.shadow, true, .14, .14).centerOn(spawn.x, spawn.y);
     const name = characters.find(c => c.id === this.characterId)?.name ?? characters[0].name;
+    registerAdventureMapPosition(this,()=>({x:this.pos.x/WORLD_W,y:this.pos.y/WORLD_H}));
     this.ui = createPlayableUi(this, this.characterId, name, getVillageProgress().energy, { carpetOwned: false });
     this.ui.updateStatus('EL BOSQUE OSCURO');
     this.fogCanvas = (this.textures.exists(FOG_KEY) ? this.textures.get(FOG_KEY) :

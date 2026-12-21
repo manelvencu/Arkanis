@@ -12,7 +12,7 @@ El juego es una aplicación estática: **Phaser 4.2.1, TypeScript y Vite**, sin 
 | `src/scenes/` | Escenas Phaser. Reciben `{ characterId }` y, cuando hace falta, datos explícitos de retorno o destino. |
 | `src/*Refinement.ts` | Correcciones históricas que se instalan al arrancar. Si una escena no se comporta como su clase base, revisa qué refinamientos modifica `main.ts`; no añadas un segundo parche sin identificar el primero. |
 | `src/gameData.ts`, `src/characterAssets.ts` | IDs de personajes, catálogo de recursos y escala visual. |
-| `src/playableSceneUi.ts` | HUD compartido: nombre, energía, monedas, avisos, portajoyas, cruceta y acción; la cámara fija ignora el mundo. El volcán tiene interfaz lateral propia. |
+| `src/playableSceneUi.ts` | HUD compartido: vidas, nombre, título, objetos, monedas, menú; la cámara fija ignora el mundo. La energía y los avisos se dibujan por separado. |
 | `src/coinWallet.ts`, `src/coinWalletHud.ts` | Saldo único de la aventura, cobros por identificador y sincronización de contadores. |
 | `src/villageProgress.ts`, `src/trainingProgress.ts` | Estado mutable de aventura y persistencia limitada a cofres de entrenamiento. |
 | `src/jewelHolder.ts` | Selección de la textura del portador según los fragmentos efectivamente obtenidos. |
@@ -211,7 +211,8 @@ mando en el navegador. Se puede recalibrar desde el mismo botón.
 - A: acción, interacción, disparo y confirmación de menús.
 - B: salto (ZE y Cámara del Fuego).
 - X: vela/remo; Y: mapa cuando la pantalla lo ofrece.
-- START: portajoyas; SELECT: volver de paneles con Escape o reiniciar el reto
+- START: menú de pausa (también P o el icono del HUD); SELECT: volver de paneles con Escape o reiniciar el reto.
+- En el menú, cruceta para elegir y A para confirmar. Cómo se juega vuelve al menú sin reanudar la aventura. M / Y abre el mismo mapa que el menú; no hay mapa en ZE ni en La Aldea o sus interiores. J o tocar el título abre el portajoyas cuando esté disponible. La calibración USB existente conserva el mismo botón físico START.
   de empuje en ZE / herrería (no abandona la Cámara del Fuego).
 - En selección de personaje, cruceta y A.
 - Se liberan las teclas virtuales al desconectar, perder foco, calibrar o cambiar

@@ -1,5 +1,6 @@
 import { claimCoins, hasCoinClaim } from '../coinWallet';
 import { getCharacterAssets } from '../characterAssets';
+import { registerAdventureMapPosition } from '../adventurePause';
 import * as Phaser from 'phaser';
 import { characters, type CharacterId } from '../gameData';
 import {
@@ -443,6 +444,7 @@ export class DesertScene extends Phaser.Scene {
     const progress = getVillageProgress();
     const character = characters.find((item) => item.id === this.characterId) ?? characters[0];
 
+    registerAdventureMapPosition(this,()=>({x:this.player.x/WORLD_WIDTH,y:this.player.y/WORLD_HEIGHT}));
     this.ui = createPlayableUi(
       this,
       this.characterId,

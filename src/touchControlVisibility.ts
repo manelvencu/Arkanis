@@ -56,7 +56,10 @@ export function registerTouchControl<T extends Visible>(object: T): T {
 export function onTouchControlsHidden(scene: Phaser.Scene, reset: () => void): () => void {
   const listener = (controlsVisible: boolean): void => { if (!controlsVisible) reset(); };
   listeners.add(listener);
-  const stop = (): void => { listeners.delete(listener); scene.events.off('shutdown', stop); };
+  scene.events.on('adventure-pause-input-clear',reset);
+  const stop = (): void => {
+    listeners.delete(listener);scene.events.off('adventure-pause-input-clear',reset);scene.events.off('shutdown',stop);
+  };
   scene.events.once('shutdown', stop);
   return stop;
 }

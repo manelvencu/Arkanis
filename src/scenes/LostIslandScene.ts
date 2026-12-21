@@ -1,4 +1,5 @@
 import { addAdventureHeart, collectAdventureHeart } from '../adventureLifeArt';
+import { registerAdventureMap } from '../adventurePause';
 import * as Phaser from 'phaser';
 import { getCharacterAssets, getCharacterDisplayScale } from '../characterAssets';
 import { characters, type CharacterId } from '../gameData';
@@ -56,7 +57,7 @@ export class LostIslandScene extends Phaser.Scene {
   private shadow!:Phaser.GameObjects.Ellipse;
   private ui!:PlayableUiController;
   private cursors?:Phaser.Types.Input.Keyboard.CursorKeys;
-  private keyboard?:Record<'space'|'w'|'a'|'s'|'d'|'m'|'esc',Phaser.Input.Keyboard.Key>;
+  private keyboard?:Record<'space'|'w'|'a'|'s'|'d',Phaser.Input.Keyboard.Key>;
   private prompt!:Phaser.GameObjects.Text;
   private toast!:Phaser.GameObjects.Text;
   private toastUntil=0;
@@ -173,11 +174,8 @@ export class LostIslandScene extends Phaser.Scene {
     this.prompt=this.label(960,1006,'',29,1250);
     this.toast=this.label(960,910,'',31,1251).setWordWrapWidth(1180);
     this.cursors=this.input.keyboard?.createCursorKeys();
-    this.keyboard=this.input.keyboard?.addKeys({space:'SPACE',w:'W',a:'A',s:'S',d:'D',m:'M',esc:'ESC'}) as typeof this.keyboard;
-    if(!shore){
-      const map=this.label(1580,147,'MAPA · M',22,1252).setInteractive({useHandCursor:true});
-      map.on('pointerdown',()=>this.toggleMap());
-    }
+    this.keyboard=this.input.keyboard?.addKeys({space:'SPACE',w:'W',a:'A',s:'S',d:'D'}) as typeof this.keyboard;
+    registerAdventureMap(this,{toggle:()=>this.toggleMap(),isOpen:()=>!!this.map,allowed:()=>!this.movingAway});
     if(this.returnFromTemple&&getVillageProgress().islandFragmentObtained) {
       this.progress.checkpoint='village';
       this.say('El sendero de la guardiana lleva de vuelta a la balsa.');
@@ -189,8 +187,6 @@ export class LostIslandScene extends Phaser.Scene {
   update(_time:number,delta:number):void{
     if(this.movingAway)return;
     const keys=this.keyboard;
-    if((keys?.m&&Phaser.Input.Keyboard.JustDown(keys.m)&&this.stage!=='shore')||
-      (this.map&&keys?.esc&&Phaser.Input.Keyboard.JustDown(keys.esc)))this.toggleMap();
     if(this.map){this.ui.consumeShootRequest();return;}
     this.timeMs+=Math.min(50,delta);
     this.progress.activeTime+=Math.min(50,delta);
@@ -672,8 +668,9 @@ export class LostIslandScene extends Phaser.Scene {
     if(this.map){this.map.destroy(true);this.map=undefined;return;}
     const folder=this.add.container(960,542).setScrollFactor(0).setDepth(1290);
     const backdrop=this.add.rectangle(0,0,1210,892,0x14271f,.98).setStrokeStyle(2,0xbc9b5b,.94).setInteractive();
-    const image=this.add.image(0,10,this.stage==='falls'?FALLS_ART:INTERIOR_ART).setDisplaySize(1068,712).setAlpha(.88);
-    const hero=this.add.circle((this.player.x/ISLAND_WIDTH-.5)*1068,(this.player.y/ISLAND_HEIGHT-.5)*712+10,
+    const image=this.add.image(0,10,this.stage==='shore'?SHORE_ART:this.stage==='falls'?FALLS_ART:INTERIOR_ART).setDisplaySize(1068,712).setAlpha(.88);
+    const bounds=this.cameras.main.getBounds();
+    const hero=this.add.circle((this.player.x/bounds.width-.5)*1068,(this.player.y/bounds.height-.5)*712+10,
       10,0xffec94,1).setStrokeStyle(4,0x493514,.95);
     const title=this.add.text(0,-401,'CARTA DE LA ISLA PERDIDA',{fontFamily:'Georgia',fontSize:'35px',color:'#f9e3a9'})
       .setOrigin(.5);

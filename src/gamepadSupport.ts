@@ -1,11 +1,12 @@
 import type * as Phaser from 'phaser';
+import { handleAdventurePad } from './adventurePause';
 import { PAD_COMMANDS, copyPad, detectBinding, padIsNeutral, readPad, sameBinding, standardSnesProfile, validProfile,
   type PadCommand,type PadProfile,type PadSnapshot } from './gamepadBindings';
 
 const labels:Record<PadCommand,string> = {
   up:'Cruceta · arriba',down:'Cruceta · abajo',left:'Cruceta · izquierda',right:'Cruceta · derecha',
   action:'A · acción / disparo',jump:'B · salto',sail:'X · vela / remo',map:'Y · mapa',
-  jewel:'START · portajoyas',back:'SELECT · volver / reiniciar'
+  jewel:'START · menú de pausa',back:'SELECT · volver / reiniciar'
 };
 type KeySpec={key:string;code:string;keyCode:number};
 const keys:Record<string,KeySpec> = {
@@ -33,6 +34,7 @@ export function installGamepadSupport(game:Phaser.Game):void{
   if(typeof navigator.getGamepads!=='function')return;
   let pad:Gamepad|undefined,profile:PadProfile|undefined,padIdentity='',sceneKey='',raf=0,armed=false;
   const virtual=new Map<number,KeySpec>(),physical=new Set<number>();
+  let previous=new Set<PadCommand>(),modalInput=false;
   let calibrating=false,pausedByUs=false,step=-1,neutral:PadSnapshot|undefined;
   let draft:PadProfile={},waitRelease=false;
 
@@ -46,7 +48,7 @@ export function installGamepadSupport(game:Phaser.Game):void{
   const title=document.createElement('h2');title.textContent='Mando de Arkanis';
   const info=document.createElement('p');info.className='gamepad-device';
   const prompt=document.createElement('p');prompt.className='gamepad-step';prompt.setAttribute('aria-live','polite');
-  const legend=document.createElement('p');legend.textContent='A acción · B salto · X vela/remo · Y mapa · START portajoyas · SELECT volver/reiniciar';
+  const legend=document.createElement('p');legend.textContent='A acción · B salto · X vela/remo · Y mapa · START pausa · SELECT volver/reiniciar';
   const buttons=document.createElement('div');buttons.className='gamepad-dialog-buttons';
   const start=document.createElement('button');start.type='button';start.textContent='Empezar calibración';
   const skip=document.createElement('button');skip.type='button';skip.textContent='Omitir';skip.hidden=true;
@@ -67,7 +69,7 @@ export function installGamepadSupport(game:Phaser.Game):void{
     for(const spec of virtual.values())if(!physical.has(spec.keyCode))window.dispatchEvent(keyboardEvent(spec,false));
     virtual.clear();
   }
-  function disarm():void{releaseVirtual();armed=false;}
+  function disarm():void{releaseVirtual();armed=false;previous.clear();modalInput=false;}
   function showStep():void{
     if(step<0){
       prompt.textContent='Suelta todos los botones y la cruceta. Después pulsa Empezar calibración.';
@@ -77,7 +79,7 @@ export function installGamepadSupport(game:Phaser.Game):void{
     prompt.textContent=waitRelease?'Bien. Suelta el control para continuar.':`Paso ${step+1}/${PAD_COMMANDS.length}: pulsa ${labels[PAD_COMMANDS[step]]}.`;
   }
   function openDialog():void{
-    if(calibrating||!pad)return;
+    if(calibrating||!pad||game.isPaused)return;
     disarm();calibrating=true;draft={};step=-1;neutral=undefined;waitRelease=false;
     pausedByUs=!game.isPaused;if(pausedByUs)game.pause();
     info.textContent=pad.id;overlay.hidden=false;close.textContent='Cerrar';
@@ -131,14 +133,25 @@ export function installGamepadSupport(game:Phaser.Game):void{
     pad=current;
     if(!current)return;
     if(calibrating){calibrate(current);return;}
-    if(!profile||document.hidden||!document.hasFocus()||game.isPaused){disarm();return;}
+    if(!profile||document.hidden||!document.hasFocus()){disarm();return;}
     const active=game.scene.getScenes(true,true)[0]?.scene.key??'';
     const pressed=readPad(current,profile,profile===standardSnesProfile);
     if(active!==sceneKey){sceneKey=active;disarm();}
     // Never carry an action through a scene change, a modal or reconnection.
     if(!armed){if(!pressed.size)armed=true;return;}
+    const consumed=handleAdventurePad(game,pressed,previous);
+    previous=pressed;
+    if(consumed||game.isPaused){
+      releaseVirtual();modalInput=true;return;
+    }
+    if(modalInput){
+      if(!pressed.size)modalInput=false;
+      return;
+    }
     const next=new Map<number,KeySpec>();
     for(const command of pressed){
+      // 'jewel' is the stored v1 START slot. Keep it to preserve USB calibrations.
+      if(command==='jewel')continue;
       let name:string=command;
       if(command==='action'&&active==='DesertMarketScene')name='confirm';
       if(command==='action'&&active==='JewelInventoryScene')name='jewel';

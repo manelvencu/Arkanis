@@ -2,6 +2,8 @@ import { addJewelShard, preloadJewelShard } from '../jewelShardArt';
 import { createMagicTouchButton, preloadMagicTouchControls, bindMagicTouchFeedback, type MagicTouchKind } from '../magicTouchControls';
 import { raisedTouchY } from '../touchControlLayout';
 import { onTouchControlsHidden } from '../touchControlVisibility';
+import { createAdventureHeader, preloadAdventureHeader } from '../adventureHud';
+import { characters } from '../gameData';
 import * as Phaser from 'phaser';
 import { getCharacterAssets, getCharacterDisplayScale } from '../characterAssets';
 import type { CharacterId } from '../gameData';
@@ -84,6 +86,7 @@ export class EmeraldSanctuaryScene extends Phaser.Scene {
   }
 
   preload(): void {
+    preloadAdventureHeader(this);
     preloadMagicTouchControls(this);
     for (const texture of TEXTURES) {
       this.load.image(`sanctuary-${texture}`, `${PATH}/${texture}.webp`);
@@ -330,20 +333,17 @@ export class EmeraldSanctuaryScene extends Phaser.Scene {
 
   private buildHud(): void {
     const hud = this.add.graphics().setDepth(4000);
-    hud.fillStyle(0x071c20,0.96).fillRoundedRect(32,20,W-64,99,19);
-    hud.lineStyle(2,FRAME,0.81).strokeRoundedRect(32,20,W-64,99,19);
+    const header = createAdventureHeader(this,characters.find(c=>c.id===this.characterId)?.name??'');
+    header.updateStatus('TEMPLO DE LAS MAREAS');
     hud.fillStyle(0x071c20,0.99).fillRoundedRect(219,1000,1482,60,14);
     hud.lineStyle(2,FRAME,0.56).strokeRoundedRect(219,1000,1482,60,14);
     const text = (x:number,y:number,value:string,size:number,color='#f5e1b4') => this.add.text(x,y,value,{
       fontFamily:'Georgia, serif', fontSize:`${size}px`, color, resolution:1
     }).setDepth(4001);
-    text(63,32,'MAR ESMERALDA',16,'#9ccfc2');
-    text(62,55,'Templo de las Mareas',39);
-    text(W/2,69,'SANTUARIO DE LOS GUARDIANES',23,'#83ebd4').setOrigin(0.5);
     this.status = text(W/2,1028,'',24).setOrigin(0.5).setAlign('center');
     this.actionLabel = text(W/2,970,'',25,'#b3fae5').setOrigin(0.5)
       .setBackgroundColor('#102c30').setPadding(13,5,13,5);
-    const returnButton = text(W-57,60,'←  Volver a la balsa',24).setOrigin(1,0.5)
+    const returnButton = text(W-155,134,'←  Volver a la balsa',24).setOrigin(1,0.5)
       .setBackgroundColor('#21403c').setPadding(15,9,15,9).setInteractive({useHandCursor:true});
     returnButton.on('pointerdown',() => { if(!this.board?.isOpen)this.returnToVoyage(); });
   }

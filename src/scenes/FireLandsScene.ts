@@ -2,6 +2,7 @@ import { addAdventureHeart, collectAdventureHeart } from '../adventureLifeArt';
 import { fireUtilityItems } from '../utilityHudItems';
 import { raisedTouchY } from '../touchControlLayout';
 import { registerTouchControl } from '../touchControlVisibility';
+import { registerAdventureMap } from '../adventurePause';
 import * as Phaser from 'phaser';
 import { characters, type CharacterId } from '../gameData';
 import { getCharacterAssets, getCharacterDisplayScale } from '../characterAssets';
@@ -77,7 +78,6 @@ export class FireLandsScene extends Phaser.Scene {
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
   private facing: Facing = 'side';
   private ui!: PlayableUiController;
-  private mapRequested = false;
   private damageViewEnabled = false;
   private damageViewRevision = -1;
   private damageViewLayer?: Phaser.GameObjects.Image;
@@ -98,6 +98,7 @@ export class FireLandsScene extends Phaser.Scene {
   private noticeUntil = 0;
   private notice = '';
   private readonly cacheSprites = new Map<string, Phaser.GameObjects.Image>();
+  private mapBack?:Phaser.GameObjects.Text;
   private readonly mapMarkers: Phaser.GameObjects.GameObject[] = [];
   private villagers: FireVillager[] = [];
   private guardians: FireGuardian[] = [];
@@ -111,7 +112,6 @@ export class FireLandsScene extends Phaser.Scene {
     this.characterId = data.characterId ?? 'tiana';
     this.facing = 'side';
     this.overviewEnabled = false;
-    this.mapRequested = false;
     this.damageViewEnabled = false;
     this.damageViewRevision = -1;
     this.damageViewLayer = undefined;
@@ -196,14 +196,12 @@ export class FireLandsScene extends Phaser.Scene {
     this.cursors = this.input.keyboard!.createCursorKeys();
     const keyboard = this.input.keyboard!;
     const askAction = (event: KeyboardEvent): void => { if (!event.repeat) this.actionRequested = true; };
-    const askMap = (event: KeyboardEvent): void => { if (!event.repeat) this.mapRequested = true; };
     keyboard.on('keydown-SPACE', askAction);
     const askDamageView = (event: KeyboardEvent): void => { if (!event.repeat) this.toggleDamageView(); };
-    keyboard.on('keydown-M', askMap);
+    registerAdventureMap(this,{toggle:()=>this.toggleOverview(),isOpen:()=>this.overviewEnabled,allowed:()=>!this.gameOver&&!this.transitioning});
     keyboard.on('keydown-G', askDamageView);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       keyboard.off('keydown-SPACE', askAction);
-      keyboard.off('keydown-M', askMap);
       keyboard.off('keydown-G', askDamageView);
     });
 
@@ -234,17 +232,15 @@ export class FireLandsScene extends Phaser.Scene {
   }
 
   update(time: number, delta: number): void {
-    const map = this.mapRequested;
     const action = this.actionRequested;
-    this.mapRequested = this.actionRequested = false;
+    this.actionRequested = false;
     const touchAction = this.ui.consumeShootRequest();
     if (this.gameOver || this.transitioning) return;
-    updateFireVillagers(this.villagers, delta);
-    if (map) this.toggleOverview();
     if (this.overviewEnabled) {
       this.updateAdventureHud();
       return;
     }
+    updateFireVillagers(this.villagers, delta);
     let x = 0;
     let y = 0;
     if (this.cursors.left.isDown || this.ui.touchDirections.left) x -= 1;
@@ -316,6 +312,7 @@ export class FireLandsScene extends Phaser.Scene {
 
   private toggleOverview(): void {
     this.overviewEnabled = !this.overviewEnabled;
+    this.mapBack?.setVisible(this.overviewEnabled);
     if (this.overviewEnabled) {
       this.cameras.main.stopFollow();
       this.cameras.main.removeBounds();
@@ -511,12 +508,11 @@ export class FireLandsScene extends Phaser.Scene {
       backgroundColor: '#17101bee', align: 'center', padding: { x: 24, y: 12 },
       wordWrap: { width: 1030 }
     }).setOrigin(0.5).setScrollFactor(0).setDepth(1250));
-    const mapButton = show(this.add.text(931, 140, 'MAPA  ·  M', {
-      fontFamily: 'Arial', color: '#fff0c8', fontSize: '24px', fontStyle: 'bold',
-      backgroundColor: '#211821', padding: { x: 17, y: 9 }
-    }).setOrigin(0.5).setScrollFactor(0).setDepth(1230).setInteractive({ useHandCursor: true }));
-    mapButton.on('pointerdown', () => { if (!this.gameOver && !this.transitioning) this.toggleOverview(); });
-    this.damageViewButton = show(this.add.text(1140, 140, 'DAÑO  ·  G', {
+    this.mapBack = show(this.add.text(1485,170,'Cerrar mapa · M',{
+      fontFamily:'Georgia',fontSize:'25px',color:'#ffe9b0',backgroundColor:'#221821',padding:{x:18,y:8}
+    }).setOrigin(.5).setScrollFactor(0).setDepth(1251).setInteractive({useHandCursor:true}).setVisible(false));
+    this.mapBack.on('pointerup',()=>this.toggleOverview());
+    this.damageViewButton = show(this.add.text(960, 167, 'DAÑO  ·  G', {
       fontFamily: 'Arial', color: '#fff0f8', fontSize: '24px', fontStyle: 'bold',
       backgroundColor: '#211821', padding: { x: 17, y: 9 }
     }).setOrigin(0.5).setScrollFactor(0).setDepth(1230).setInteractive({ useHandCursor: true }));
@@ -712,7 +708,7 @@ export class FireLandsScene extends Phaser.Scene {
       // opened/safe caches and all of the exterior's state are left in place.
       this.events.once(Phaser.Scenes.Events.WAKE, () => {
         this.transitioning = false;
-        this.mapRequested = this.actionRequested = false;
+        this.actionRequested = false;
         Object.values(this.cursors).forEach(key => key.reset());
         for (const d of ['left','right','up','down'] as const) this.ui.touchDirections[d] = false;
         this.ui.consumeShootRequest();
@@ -743,7 +739,7 @@ export class FireLandsScene extends Phaser.Scene {
       ? {x:cache.x*WORLD_SCALE,y:cache.y*WORLD_SCALE-FOOT_OFFSET_Y} : PLAYER_START;
     this.gameOver=false;
     this.transitioning=false;
-    this.mapRequested=this.actionRequested=false;
+    this.actionRequested=false;
     if(this.overviewEnabled)this.toggleOverview();
     this.lastDamageAt=this.time.now+500;
     Object.values(this.cursors).forEach(key=>key.reset());

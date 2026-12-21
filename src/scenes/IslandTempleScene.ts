@@ -1,8 +1,8 @@
-import { createAdventureLivesBadge, preloadAdventureHeart } from '../adventureLifeArt';
+import { createAdventureHeader, preloadAdventureHeader } from '../adventureHud';
+import { characters } from '../gameData';
 import { addJewelShard, preloadJewelShard } from '../jewelShardArt';
 import * as Phaser from 'phaser';
 import type { CharacterId } from '../gameData';
-import { createCoinBadge, preloadCoinIcon } from '../coinWalletHud';
 import {
   LIGHT_INITIAL, LIGHT_MIRRORS, LIGHT_SEALS, LIGHT_STONES, SUN_ALTAR, SUN_SOURCE, SUN_PRISM,
   moveLightSelection, rotateLightMirror, traceTempleLight, type LightCell, type MirrorFacing
@@ -55,23 +55,19 @@ export class IslandTempleScene extends Phaser.Scene {
     this.load.image(TEMPLE_ART,'./assets/world/island-temple/temple-of-light.webp');
     this.load.image(DAIS_ART,'./assets/world/island-temple/mirror-dais.webp');
     preloadJewelShard(this, 'island');
-    preloadCoinIcon(this);
-    preloadAdventureHeart(this);
+    preloadAdventureHeader(this);
   }
 
   create():void {
     this.cameras.main.setBackgroundColor('#192b23').fadeIn(620,10,26,21);
     this.add.image(960,540,TEMPLE_ART).setDisplaySize(1920,1080);
     const frame = this.add.graphics();
-    frame.fillStyle(0x0b201a,.84).fillRoundedRect(478,34,964,138,20);
-    frame.lineStyle(2,0xae915d,.85).strokeRoundedRect(478,34,964,138,20);
+    const header = createAdventureHeader(this,characters.find(c=>c.id===this.characterId)?.name??'');
+    header.updateStatus('TEMPLO DE LA LUZ');
     frame.fillStyle(0x10201a,.39).fillRoundedRect(344,202,1236,683,30);
     frame.lineStyle(3,0xbfa977,.77).strokeRoundedRect(344,202,1236,683,30);
     frame.lineStyle(1,0xdec991,.50).strokeRoundedRect(356,214,1212,659,23);
-    this.center(960,82,'TEMPLO DE LA LUZ',53,'#fae3a7');
     this.center(960,136,'Ilumina el prisma. Lleva cada rayo a su sello y el dorado hasta el altar.',26,'#e5e3c9');
-    createCoinBadge(this,1670,63,.93);
-    createAdventureLivesBadge(this, 1540, 63, .92);
     for (const cell of [...LIGHT_MIRRORS,...LIGHT_SEALS,SUN_SOURCE,SUN_ALTAR,SUN_PRISM]) {
       const {x,y}=screenPoint(cell), big=cell===SUN_SOURCE||cell===SUN_ALTAR;
       this.add.ellipse(x,y+8,big?95:82,big?72:62,0x0b1911,.66);

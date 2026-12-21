@@ -2,11 +2,9 @@ import { createMagicTouchButton, preloadMagicTouchControls, setMagicTouchState, 
 import { raisedTouchY } from './touchControlLayout';
 import { onTouchControlsHidden, touchControlsVisible } from './touchControlVisibility';
 import * as Phaser from 'phaser';
-import { bindCoinCounter, preloadCoinIcon } from './coinWalletHud';
-import { createAdventureLivesBadge, preloadAdventureHeart } from './adventureLifeArt';
+import { createAdventureHeader, preloadAdventureHeader } from './adventureHud';
 import type { CharacterId } from './gameData';
 import { getCollectedFragmentCount, getVillageProgress } from './villageProgress';
-import { createUtilityItemStrip, preloadUtilityIcons } from './utilityItemStrip';
 import type { UtilityItem, UtilityItems } from './utilityHudItems';
 
 const HD_SCALE = 2;
@@ -64,16 +62,13 @@ function fitEnergySprite(image: Phaser.GameObjects.Image): void {
 
 export function preloadPlayableUiAssets(scene: Phaser.Scene, maritime = false): void {
   preloadMagicTouchControls(scene, maritime);
-  scene.load.image('playable-hudFrame', './assets/environment/hud-frame.png');
+  preloadAdventureHeader(scene);
   ENERGY_LEVELS.forEach((level) => {
     scene.load.image(
       energyTextureKey(level),
       `./assets/ui/hud/energy/energy-bar-frame-${level}.png`
     );
   });
-  preloadCoinIcon(scene);
-  preloadAdventureHeart(scene);
-  preloadUtilityIcons(scene);
   scene.load.image('playable-magicRayGold', './assets/effects/magic-ray-gold-01.png');
 }
 
@@ -101,19 +96,7 @@ export function createPlayableUi(
     return object;
   };
 
-  remember(scene.add.image(PHYSICAL_WIDTH / 2, 45 * HD_SCALE, 'playable-hudFrame')
-    .setDisplaySize((LOGICAL_WIDTH - 20) * HD_SCALE, 82 * HD_SCALE)
-    .setScrollFactor(0)
-    .setDepth(1000));
-
-  remember(scene.add.text(185 * HD_SCALE, 44 * HD_SCALE, characterName, {
-    fontFamily: 'Georgia, Times New Roman, serif',
-    fontSize: `${19 * HD_SCALE}px`,
-    color: '#2a1808',
-    fontStyle: 'bold',
-    stroke: '#f4e0a8',
-    strokeThickness: 2 * HD_SCALE
-  }).setOrigin(0.5).setScrollFactor(0).setDepth(1005));
+  const {strip,status,updateStatus,updateItems,pulseCoins} = createAdventureHeader(scene,characterName,remember);
 
   const initialLevel = energyLevelFor(initialEnergy);
   const energyImage = remember(scene.add.image(
@@ -126,43 +109,21 @@ export function createPlayableUi(
     .setDepth(1004));
   fitEnergySprite(energyImage);
 
-  const strip = createUtilityItemStrip(scene, PHYSICAL_WIDTH);
-  remember(strip.group);
-  const syncItems = () => strip.render({ ...utilityItems, carpet: carpetOwned });
-  syncItems();
-
-  const coinImage = remember(scene.add.image((LOGICAL_WIDTH - 190) * HD_SCALE, 41 * HD_SCALE, 'playable-coin')
-    .setDisplaySize(25 * HD_SCALE, 25 * HD_SCALE)
-    .setScrollFactor(0)
-    .setDepth(1004));
-  const coinCounter = remember(scene.add.text((LOGICAL_WIDTH - 165) * HD_SCALE, 41 * HD_SCALE, '', {
-    fontFamily: 'Arial',
-    fontSize: `${20 * HD_SCALE}px`,
-    color: '#2a1808',
-    fontStyle: 'bold'
-  }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(1005));
-
-  bindCoinCounter(coinCounter);
-  remember(createAdventureLivesBadge(scene, PHYSICAL_WIDTH - 193, 82, 1, true));
-
-  const statusText = remember(scene.add.text((LOGICAL_WIDTH / 2) * HD_SCALE, 44 * HD_SCALE, '', {
-    fontFamily: 'Arial',
-    fontSize: `${15 * HD_SCALE}px`,
-    color: '#2a1808',
-    fontStyle: 'bold',
-    align: 'center'
-  }).setOrigin(0.5).setScrollFactor(0).setDepth(1005));
-
   const jewelAvailable = () => getVillageProgress().fragmentHolderReceived || getCollectedFragmentCount() > 0;
   // The holder is an on-demand panel, not a permanent HUD badge. A generous
   // hit area over the existing world title keeps it available on tablets.
-  const titleTarget = remember(scene.add.zone(PHYSICAL_WIDTH / 2, 44 * HD_SCALE, 540, 92)
+  const titleTarget = remember(scene.add.zone(status.x, 86, 600, 86)
     .setScrollFactor(0).setDepth(1006));
   const openJewel = () => {
     if (!jewelAvailable() || !scene.scene.isActive() || scene.scene.isActive('JewelInventoryScene')) return;
     scene.scene.launch('JewelInventoryScene', { sourceSceneKey: scene.scene.key });
     scene.scene.pause();
   };
+  const syncItems = () => {
+    updateItems({ ...utilityItems, carpet: carpetOwned });
+    titleTarget.setX(status.x);
+  };
+  syncItems();
   const syncTitleTarget = () => {
     if (jewelAvailable()) titleTarget.setInteractive({ useHandCursor: true });
     else titleTarget.disableInteractive();
@@ -269,25 +230,12 @@ export function createPlayableUi(
       return requested;
     },
     updateEnergy,
-    pulseCoins: () => {
-      scene.tweens.killTweensOf([coinImage, coinCounter]);
-      coinImage.setPosition((LOGICAL_WIDTH - 190) * HD_SCALE, 41 * HD_SCALE);
-      coinCounter.setPosition((LOGICAL_WIDTH - 165) * HD_SCALE, 41 * HD_SCALE);
-
-      scene.tweens.add({
-        targets: [coinImage, coinCounter],
-        x: '+=8',
-        duration: 55,
-        yoyo: true,
-        repeat: 3,
-        ease: 'Sine.easeInOut'
-      });
-    },
+    pulseCoins,
     updateCarpetOwned: owned => { carpetOwned=owned;syncItems(); },
     updateUtilityItems: items => { utilityItems=items;syncItems(); },
     utilityItemCenter: strip.pointFor,
     pulseUtilityItem: strip.pulse,
-    updateStatus: (text: string) => statusText.setText(text),
+    updateStatus: text=>{updateStatus(text);titleTarget.setX(status.x);},
     ignoreWorldObject: (object: Phaser.GameObjects.GameObject) => uiCamera.ignore(object),
     showOnUiCamera: (object: Phaser.GameObjects.GameObject) => {
       scene.cameras.main.ignore(object);
