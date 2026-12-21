@@ -82,7 +82,7 @@ export class VillageCabinScene extends Phaser.Scene {
     this.load.image('village-cabin-wine', `${CABIN_ASSET_ROOT}cabin-interior-wine-shop-01.png`);
     this.load.image('village-cabin-coin', './assets/environment/coin-gold-01.png');
     this.load.image('village-cabin-boy', './assets/characters/npcs/npc-boy-explorer-idle-down.png');
-    this.load.image('village-cabin-girl', './assets/characters/npcs/npc-girl-braids-idle-down.png');
+    this.load.image('village-cabin-girl', './assets/characters/npcs/npc-girl-villager-idle-down.webp');
 
     const character = this.characterId;
     Object.entries(getCharacterAssets(character)).forEach(([key, path]) => {

@@ -185,3 +185,11 @@ La próxima salida narrativa de La Aldea debe volver a mostrar el mapa general d
 Al recibir una pulsación/clic/toque se realizará zoom hacia **Las Tierras del Fuego**, terminando con el nombre de esa zona centrado antes de continuar al siguiente nivel.
 
 Esta transición está definida como próximo bloque de trabajo, no como funcionalidad cerrada.
+
+## Plaza: aldeana y fuente
+
+La aldeana de la fuente mantiene sus recorridos, diálogos y huella. Sus poses
+laterales tienen zancadas diferenciadas y comparte su identidad con el interior
+correspondiente. La fuente conserva tamaño y colisión; las cintas de agua,
+las gotas y las ondas del pilón se animan sobre la piedra sin alternar imágenes
+completas de la fuente.

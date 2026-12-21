@@ -88,7 +88,7 @@ export class CrocodileRiverScene extends Phaser.Scene {
   preload():void {
     preloadPlayableUiAssets(this);
     preloadAdventureHeart(this);
-    for(const tile of RIVER_BACKGROUND_TILES)if(!this.textures.exists(tile.key))this.load.image(tile.key,tile.path);
+    for(const tile of RIVER_BACKGROUND_TILES)if(!this.textures.exists(tile.key))this.load.image(tile.key,tile.path + '?v=river-twenty');
     for(const name of ['crocodile','crocodile-charge'])if(!this.textures.exists(art(name)))this.load.image(art(name),PATH+name+'.webp');
     if(!this.textures.exists(art('log')))this.load.image(art('log'),LOG);
     if(!this.textures.exists(art('apple')))this.load.svg(art('apple'),APPLE);

@@ -151,7 +151,7 @@ export class DarkForestScene extends Phaser.Scene {
   preload(): void {
     preloadPlayableUiAssets(this);
     for (const { key, path } of FOREST_BACKGROUND_TILES) {
-      if (!this.textures.exists(key)) this.load.image(key, path);
+      if (!this.textures.exists(key)) this.load.image(key, path + '?v=forest-cave-mouths');
     }
     for (const a of ASSETS) {
       if (!this.textures.exists(variant(a))) this.load.image(variant(a), './assets/world/dark-forest/' + a + '.webp');
