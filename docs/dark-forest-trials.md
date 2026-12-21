@@ -1,6 +1,6 @@
 # Cuevas del Bosque Oscuro
 
-Cada cámara se puede abandonar con el botón **Volver al bosque**, con Escape o
+Entra en una cámara pisando la boca de la cueva. Cada cámara se puede abandonar con el botón **Volver al bosque**, con Escape o
 con el botón correspondiente del mando. La cruceta selecciona y Acción/Espacio
 confirma; también se pueden tocar las piezas directamente. Los alimentos se
 guardan al ganar y solo se obtienen una vez; tras una derrota con pérdida de

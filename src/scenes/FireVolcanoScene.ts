@@ -1,6 +1,7 @@
 import { addJewelShard, preloadJewelShard } from '../jewelShardArt';
 import { createMagicTouchButton, preloadMagicTouchControls, bindMagicTouchFeedback, type MagicTouchKind } from '../magicTouchControls';
 import { raisedTouchY } from '../touchControlLayout';
+import { onTouchControlsHidden } from '../touchControlVisibility';
 import * as Phaser from 'phaser';
 import { createCoinBadge, preloadCoinIcon } from '../coinWalletHud';
 import { getCharacterPlatformAssets, getCharacterDisplayScale } from '../characterAssets';
@@ -187,6 +188,7 @@ export class FireVolcanoScene extends Phaser.Scene {
       this.touchR.clear();
       this.touchJump = false;
     };
+    onTouchControlsHidden(this, clear);
     this.events.on(Phaser.Scenes.Events.SLEEP, clear);
     this.input.on('pointerup', release);
     this.input.on('pointerupoutside', release);

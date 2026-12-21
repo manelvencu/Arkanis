@@ -1,3 +1,4 @@
+import { registerTouchControl } from '../touchControlVisibility';
 import { getCharacterAssets } from '../characterAssets';
 import * as Phaser from 'phaser';
 import { characters, type CharacterId } from '../gameData';
@@ -317,6 +318,7 @@ export class DesertMarketScene extends Phaser.Scene {
           { fontFamily: 'Arial', fontSize: '34px', color: '#ffe7a0', fontStyle: 'bold' }
         ).setOrigin(0.5).setDepth(20003).setInteractive({ useHandCursor: true });
         arrow.on('pointerdown', () => moveSelection(direction));
+        registerTouchControl(arrow);
         this.dialogObjects.push(arrow);
         this.ui.showOnUiCamera(arrow);
       });

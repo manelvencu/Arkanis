@@ -6,7 +6,7 @@ export const FOREST_BOAR_HEALTH = 3;
 export const FOREST_MONKEY_WARNING_MS = 520;
 export const FOREST_MONKEY_FLIGHT_MS = 570;
 // Deadline is set at release, so the next warning is part of the interval.
-export const FOREST_MONKEY_RELEASE_INTERVAL_MS = (2900 + FOREST_MONKEY_WARNING_MS) / 1.20;
+export const FOREST_MONKEY_RELEASE_INTERVAL_MS = 1500;
 export const FOREST_MONKEY_RECOVERY_MS = FOREST_MONKEY_RELEASE_INTERVAL_MS - FOREST_MONKEY_WARNING_MS;
 export const forestDistance = (a: ForestPosition, b: ForestPosition): number => Math.hypot(a.x - b.x, a.y - b.y);
 export function forestUnit(x: number, y: number): ForestPosition {
@@ -31,4 +31,20 @@ export function pickForestJump<T extends ForestPosition>(from: ForestPosition, d
 export function forestBladeReaches(hero: ForestPosition, enemy: ForestPosition, direction: ForestPosition): boolean {
   const d = forestDistance(hero, enemy);
   return d <= 102 && (d < 25 || (enemy.x - hero.x) * direction.x + (enemy.y - hero.y) * direction.y > d * .48);
+}
+
+/** Touch only the cave floor at the mouth, not its visible outer walls. */
+export function forestCaveSillTouched(p: ForestPosition, mouth: ForestPosition): boolean {
+  return Math.abs(p.x-mouth.x) <= 35 && p.y >= mouth.y-22 && p.y <= mouth.y+16;
+}
+export function forestCaveReturn(mouth: ForestPosition, approach: ForestPosition): ForestPosition {
+  const away=forestUnit(approach.x-mouth.x,approach.y-mouth.y);
+  return {x:mouth.x+away.x*56,y:mouth.y+away.y*56};
+}
+/** The canopy's northeast trail only opens once the guardian has moved aside. */
+export function forestGuardianTrailBlocked(p: ForestPosition, open: boolean): boolean {
+  return !open && p.y<625 && p.x>=3525;
+}
+export function forestMemoryTrailTouched(p: ForestPosition, open: boolean, completed: boolean): boolean {
+  return open && !completed && p.y<625 && p.x>=3620;
 }

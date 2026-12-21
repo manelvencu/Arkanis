@@ -4,6 +4,7 @@ import { createPlayableUi, preloadPlayableUiAssets, type PlayableUiController } 
 import { characters, type CharacterId } from '../gameData';
 import { createMagicTouchButton, bindMagicTouchFeedback, type MagicTouchKind } from '../magicTouchControls';
 import { raisedTouchY } from '../touchControlLayout';
+import { onTouchControlsHidden, registerTouchControl } from '../touchControlVisibility';
 import { claimCoins, hasCoinClaim } from '../coinWallet';
 import { getVillageProgress, setVillageEnergy } from '../villageProgress';
 import { paintIcicle, paintLooseIce, paintMountainCairn, paintRollingSnow, paintRopeBridge } from '../frozenMountainVisuals';
@@ -122,6 +123,7 @@ export class FrozenMountainsScene extends Phaser.Scene {
     for(const object of this.children.getAll())if(!before.has(object))this.ui.showOnUiCamera(object);
     const release=(pointer:Phaser.Input.Pointer)=>{for(const ids of this.touch.values())ids.delete(pointer.id);};
     const clear=()=>{for(const ids of this.touch.values())ids.clear();this.touchAction=this.touchJump=false;};
+    onTouchControlsHidden(this, clear);
     this.input.on('pointerup',release).on('pointerupoutside',release);
     this.game.events.on(Phaser.Core.Events.BLUR,clear);
     this.events.on(Phaser.Scenes.Events.RESUME,clear);
@@ -400,8 +402,8 @@ export class FrozenMountainsScene extends Phaser.Scene {
     button('left',48,y,56);button('right',151,y,56);
     button('up',99,y-43*k,50);button('down',99,y+43*k,50);
     button('jump',900,y-34*k,71);button('action',826,y+8*k,64);
-    this.add.text(900*k,y+6*k,'SALTO',{...label,fontSize:11*k,stroke:'#13263e',strokeThickness:k*3}).setOrigin(.5);
-    this.add.text(826*k,y+45*k,'ACCIÓN',{...label,fontSize:11*k,stroke:'#13263e',strokeThickness:k*3}).setOrigin(.5);
+    registerTouchControl(this.add.text(900*k,y+6*k,'SALTO',{...label,fontSize:11*k,stroke:'#13263e',strokeThickness:k*3}).setOrigin(.5));
+    registerTouchControl(this.add.text(826*k,y+45*k,'ACCIÓN',{...label,fontSize:11*k,stroke:'#13263e',strokeThickness:k*3}).setOrigin(.5));
   }
 
   private render():void{

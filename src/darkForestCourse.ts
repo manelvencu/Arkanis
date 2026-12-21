@@ -23,11 +23,11 @@ export const FOREST_GUARDIAN=p(3440,440);
 export const FOREST_FINAL_GATE=p(3630,360);
 export const FOREST_EXIT=p(3830,315);
 export const FOREST_CAVES=[
-  {id:'goblin',x:495,y:2050,label:'Gruta de las Vasijas',clue:'Frente a la roca hay vasijas rotas.'},
-  {id:'balance',x:3810,y:1730,label:'Cueva de la Balanza',clue:'Piedras apiladas señalan una grieta.'},
-  {id:'melody',x:880,y:1085,label:'Gruta del Árbol Cantor',clue:'Se oye el mismo canto entre los helechos.'},
-  {id:'pairs',x:3700,y:990,label:'Cueva de las Huellas',clue:'En la piedra hay dos huellas iguales.'},
-] as const satisfies readonly (ForestPoint & {id:DarkForestCave;label:string;clue:string})[];
+  {id:'goblin',x:495,y:2050,approach:p(560,2220),label:'Gruta de las Vasijas',clue:'Frente a la roca hay vasijas rotas.'},
+  {id:'balance',x:3810,y:1730,approach:p(3780,1860),label:'Cueva de la Balanza',clue:'Piedras apiladas señalan una grieta.'},
+  {id:'melody',x:880,y:1085,approach:p(940,1220),label:'Gruta del Árbol Cantor',clue:'Se oye el mismo canto entre los helechos.'},
+  {id:'pairs',x:3700,y:990,approach:p(3590,1000),label:'Cueva de las Huellas',clue:'En la piedra hay dos huellas iguales.'},
+] as const satisfies readonly (ForestPoint & {id:DarkForestCave;approach:ForestPoint;label:string;clue:string})[];
 
 export const FOREST_SWAMP_BANKS=[p(1790,2440), p(2610,2200)] as const;
 export const FOREST_SWAMP_STONES=[

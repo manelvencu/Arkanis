@@ -13,12 +13,14 @@ import { FOREST_FOOD_NAMES, getDarkForestProgress, guardianCanOpenCave, type For
 import {
   FOREST_BOAR_HEALTH, FOREST_MONKEY_FLIGHT_MS, FOREST_MONKEY_RECOVERY_MS, FOREST_MONKEY_WARNING_MS,
   FOREST_TORCH_DURATION_MS, forestBladeReaches,
+  forestCaveSillTouched, forestCaveReturn, forestGuardianTrailBlocked, forestMemoryTrailTouched,
   forestDistance as distance, forestUnit as unit, pickForestJump, type ForestPosition as Point
 } from '../darkForestSurfaceRules';
 import { characters, type CharacterId } from '../gameData';
 import { bindMagicTouchFeedback, createMagicTouchButton } from '../magicTouchControls';
 import { createPlayableUi, preloadPlayableUiAssets, type PlayableUiController } from '../playableSceneUi';
 import { raisedTouchY } from '../touchControlLayout';
+import { onTouchControlsHidden } from '../touchControlVisibility';
 import { getVillageProgress, setVillageEnergy } from '../villageProgress';
 
 const FONT = 'IM Fell English, Georgia, serif';
@@ -37,7 +39,11 @@ const OFFERINGS: readonly { id: ForestFood; name: string; glyph: string }[] = [
   { id: 'duende', name: FOREST_FOOD_NAMES.duende, glyph: '◉' }, { id: 'balanza', name: FOREST_FOOD_NAMES.balanza, glyph: '◇' },
   { id: 'melodia', name: FOREST_FOOD_NAMES.melodia, glyph: '✦' }, { id: 'parejas', name: FOREST_FOOD_NAMES.parejas, glyph: '◆' }
 ];
-const RUNE = ['◉', '◇', '✦', '◆'];
+const FOREST_PAINT = './assets/world/dark-forest/';
+const GORILLA_ASIDE = {x:3376,y:365};
+const GORILLA_OPEN = 'guardian:trail-open';
+const MEMORY_TRAIL_RETURN = {x:3557,y:392};
+const GUARDIAN_TRAIL_RETURN = {x:3491,y:408};
 const DESIGN_W = 1920, DESIGN_H = 1080;
 const FOG_W = 480, FOG_H = 270, FOG_KEY = 'dark-forest-vision-mask';
 const WALK = 198;
@@ -84,7 +90,10 @@ export class DarkForestScene extends Phaser.Scene {
   private totemLight!: Phaser.GameObjects.Arc;
   private whipArt?: Phaser.GameObjects.Graphics;
   private pickups = new Map<string, Phaser.GameObjects.Container>();
-  private caves = new Map<ForestFood, { x: number; y: number; clue: string; label: string }>();
+  private caves = new Map<ForestFood, typeof FOREST_CAVES[number]>();
+  private guardian?: Phaser.GameObjects.Image;
+  private guardianShadow?: Phaser.GameObjects.Ellipse;
+  private guardianMoving = false;
   private ui!: PlayableUiController;
   private hint!: Phaser.GameObjects.Text;
   private note!: Phaser.GameObjects.Text;
@@ -131,6 +140,7 @@ export class DarkForestScene extends Phaser.Scene {
     this.stonesStarted.clear();
     this.monkeys = []; this.bananas = []; this.boars = []; this.birds = [];
     this.pickups.clear(); this.caves.clear(); this.whipArt = undefined;
+    this.guardian = undefined; this.guardianShadow = undefined; this.guardianMoving = false;
     this.jump = undefined; this.sand = undefined; this.rescued = undefined; this.panel = undefined;
     this.airborne = this.walkClock = this.hitGuard = this.sandImmuneUntil = this.toastUntil = 0;
     this.touchJump = this.actionDown = this.jumpDown = this.leave = this.swingHit = false;
@@ -145,6 +155,14 @@ export class DarkForestScene extends Phaser.Scene {
     }
     for (const a of ASSETS) {
       if (!this.textures.exists(variant(a))) this.load.image(variant(a), './assets/world/dark-forest/' + a + '.webp');
+    }
+    for (const { id } of FOREST_CAVES) {
+      const key = variant('mouth-' + id);
+      if (!this.textures.exists(key)) this.load.image(key, FOREST_PAINT + 'mouth-' + id + '.webp');
+    }
+    for (const step of [1,2,3]) {
+      const key = variant('gorilla-step-' + step);
+      if (!this.textures.exists(key)) this.load.image(key, FOREST_PAINT + 'gorilla-step-' + step + '.webp');
     }
     if (!this.textures.exists(variant('stone'))) this.load.image(variant('stone'), PROPS.stone);
     if (!this.textures.exists(variant('tree'))) this.load.image(variant('tree'), PROPS.tree);
@@ -167,8 +185,9 @@ export class DarkForestScene extends Phaser.Scene {
     for (const p of FOREST_BACKGROUND_TILES) this.add.image(p.x, p.y, p.key).setOrigin(0).setDepth(-100);
     FOREST_CAVES.forEach(c => { const key = CAVES[c.id]; if (key) this.caves.set(key, c); });
     const cave = this.fromTrial ? this.caves.get(this.fromTrial) : undefined;
-    const spawn = this.returning ? FOREST_SAVE_RETURN : cave ? cave :
-      this.fromFinal ? FOREST_FINAL_GATE : FOREST_SPAWN;
+    const completed = getVillageProgress().darkForestFragmentObtained;
+    const spawn = this.returning ? FOREST_SAVE_RETURN : cave ? forestCaveReturn(cave,cave.approach) :
+      this.fromFinal ? (completed ? FOREST_FINAL_GATE : this.guardianTrailOpen() ? MEMORY_TRAIL_RETURN : GUARDIAN_TRAIL_RETURN) : FOREST_SPAWN;
     this.pos = patient(spawn); this.safe = patient(spawn); this.bank = patient(spawn);
     this.decorate();
     this.shadow = this.add.ellipse(spawn.x, spawn.y, 52, 18, 0x091a14, .58);
@@ -194,6 +213,7 @@ export class DarkForestScene extends Phaser.Scene {
     this.ui.showOnUiCamera(jump);
     bindMagicTouchFeedback(jump, 'jump');
     jump.on('pointerdown', () => { this.touchJump = true; });
+    onTouchControlsHidden(this, () => { this.touchJump = false; });
     this.cursors = this.input.keyboard?.createCursorKeys();
     this.extra = this.input.keyboard?.addKeys('W,A,S,D,ENTER,ESC') as Record<string, Phaser.Input.Keyboard.Key> | undefined;
     this.paintFog(true);
@@ -236,23 +256,12 @@ export class DarkForestScene extends Phaser.Scene {
       return rock;
     });
     this.caves.forEach((c, key) => {
-      const i = OFFERINGS.findIndex(f => f.id === key);
-      const mark = this.add.text(c.x + 45, c.y - 27, RUNE[i], { fontFamily: FONT, fontSize: '24px',
-        color: this.progress.foods.has(key) ? '#99dfaf' : '#e8b477', stroke: '#273025', strokeThickness: 4 })
-        .setOrigin(.5).setDepth(c.y+1);
-      this.add.ellipse(c.x,c.y+2,57,20,0xa4ad74,.12).setDepth(c.y-1);
-      // The floor decals give a clue even when the passage's glyph is out of the lamp.
-      const g = this.add.graphics().setPosition(c.x-45,c.y+3).setDepth(c.y+1);
-      if (key === 'duende') {
-        [-12,3,17].forEach((x,j)=>g.fillStyle(j===1?0x925339:0x704734).fillEllipse(x,-j*3,13,9)
-          .lineStyle(2,0xce9661,.78).lineBetween(x-5,-j*3-3,x+4,-j*3+2));
-      } else if (key === 'balanza') {
-        [0,1,2].forEach((j)=>g.fillStyle(0x9ca487-j*0x14150b).fillEllipse(0,-j*5,30-j*7,9-j));
-      } else {
-        [-10,13].forEach((x)=>g.fillStyle(key==='melodia'?0xacb382:0x524438).fillEllipse(x,-2,10,17)
-          .fillCircle(x-4,-11,2.4).fillCircle(x+2,-12,2.4));
-      }
-      mark.setAlpha(.85);
+      this.add.ellipse(c.x,c.y+3,151,31,0x101b12,.55).setDepth(c.y-3);
+      this.prop('mouth-'+c.id,c,key==='melodia'?173:158,.965).setDepth(c.y-1);
+      const done = this.progress.foods.has(key);
+      this.add.ellipse(c.x,c.y+3,53,15,done?0x87ca92:0xd9a46c,done?.12:.08).setDepth(c.y);
+      if (done) this.add.text(c.x+43,c.y-15,'✓',{fontFamily:FONT,fontSize:'22px',
+        color:'#b6e3a7',stroke:'#182c23',strokeThickness:4}).setOrigin(.5).setDepth(c.y+1);
     });
     for (const q of FOREST_QUICKSAND) {
       this.drawAnchorTree(q.tree, q.id === 'deep' ? -1 : 1);
@@ -273,11 +282,14 @@ export class DarkForestScene extends Phaser.Scene {
       .setBlendMode(Phaser.BlendModes.ADD).setDepth(FOREST_SAVE_TOTEM.y+1)
       .setVisible(getActiveSaveTotem() === 'dark-forest');
     this.tweens.add({targets:this.totemLight,scale:1.26,alpha:.24,duration:910,yoyo:true,repeat:-1});
-    const gorilla=this.prop('gorilla',FOREST_GUARDIAN,176);
-    this.add.ellipse(gorilla.x,gorilla.y-1,132,34,0x0c1814,.57).setDepth(gorilla.y-1);
-    this.tweens.add({targets:gorilla,scaleY:gorilla.scaleY*.976,duration:1200,ease:'Sine.easeInOut',yoyo:true,repeat:-1});
+    const alreadyOpen=this.guardianTrailOpen();
+    const guardPosition=alreadyOpen?GORILLA_ASIDE:FOREST_GUARDIAN;
+    this.guardian=this.prop('gorilla',guardPosition,176,.997);
+    this.guardianShadow=this.add.ellipse(guardPosition.x,guardPosition.y,130,33,0x0c1814,.57).setDepth(guardPosition.y-1);
+    if(alreadyOpen)this.guardianPose(3,guardPosition.x,guardPosition.y);
+    else this.tweens.add({targets:this.guardian,scaleY:this.guardian.scaleY*.976,duration:1200,ease:'Sine.easeInOut',yoyo:true,repeat:-1});
     OFFERINGS.forEach((f,i)=>{
-      const x=gorilla.x - 66 + i*44,y=gorilla.y+28;
+      const x=FOREST_GUARDIAN.x-66+i*44,y=FOREST_GUARDIAN.y+28;
       this.add.ellipse(x,y,31,20,0x1e2d24,.94).setStrokeStyle(2,0x9d8b63,.87).setDepth(y-1);
       if(this.progress.foods.has(f.id))this.add.text(x,y-2,f.glyph,{fontFamily:FONT,fontSize:'21px',color:'#b8e4a6'})
         .setOrigin(.5).setDepth(y);
@@ -356,13 +368,6 @@ export class DarkForestScene extends Phaser.Scene {
     if(near(FOREST_SAVE_TOTEM,68))return action(
       getActiveSaveTotem()==='dark-forest'?'Tótem de la Memoria · Activo':'Activar el Tótem de la Memoria',
       ()=>this.saveAtTotem());
-    for(const [key,cave] of this.caves)if(near(cave,69)){
-      const found=this.progress.foods.has(key);
-      return action(found?cave.label+' · Ofrenda conseguida':cave.label,()=>{
-        if(found){this.say('La ofrenda de esta cueva ya está en tu bolsa.');return;}
-        this.fadeTo('DarkForestTrialScene',{characterId:this.characterId,trial:key});
-      });
-    }
     for(const fruit of FOREST_FRUIT)if(near(fruit,55)&&this.pickups.has('fruit:'+fruit.id))
       return action('Comer manzana · Recuperar energía',()=>{
         if(getVillageProgress().energy>=100){this.say('Ya tienes toda la energía. Deja esta manzana para más tarde.');return;}
@@ -378,12 +383,8 @@ export class DarkForestScene extends Phaser.Scene {
         this.say(`Durante ${FOREST_TORCH_DURATION_MS/1000} segundos puedes ver todo lo que hay en pantalla.`);
       });
     const completed=getVillageProgress().darkForestFragmentObtained;
-    if(near(FOREST_GUARDIAN,118))return action('Hablar con el gran guardián',()=>this.talkGuard());
-    if(near(FOREST_FINAL_GATE,73))return action(completed?'Fragmento recuperado':guardianCanOpenCave(this.progress)?'Entrar en la gran cueva':'El guardián pide cuatro ofrendas',()=>{
-      if(completed){this.say('La cueva ya ha entregado su fragmento. Sigue hacia la salida.');return;}
-      if(!guardianCanOpenCave(this.progress)){this.talkGuard();return;}
-      this.fadeTo('DarkForestFinalScene',{characterId:this.characterId});
-    });
+    if(!this.guardianMoving && near(this.guardianTrailOpen()?GORILLA_ASIDE:FOREST_GUARDIAN,118))
+      return action('Hablar con el gran guardián',()=>this.talkGuard());
     if(near(FOREST_EXIT,87))return action(completed?'Seguir hacia el Río de los Cocodrilos':'El paso está custodiado',()=>{
       if(completed)this.fadeTo('WorldMapScene',{characterId:this.characterId,startAtMap:true,destination:'crocodileRiver'});
       else this.talkGuard();
@@ -400,16 +401,66 @@ export class DarkForestScene extends Phaser.Scene {
     this.cameras.main.flash(300,85,157,120,false);
     this.say('Tótem de la Memoria activado · Volverás aquí si caes.',4150);
   }
+  private guardianTrailOpen():boolean {
+    return getVillageProgress().darkForestFragmentObtained || this.progress.collected.has(GORILLA_OPEN);
+  }
+  private guardianPose(frame:number,x:number,y:number):void {
+    const actor=this.guardian;
+    if(!actor)return;
+    const key=variant('gorilla-step-'+frame);
+    if(this.textures.exists(key))actor.setTexture(key);
+    actor.setOrigin(.5,.997).setPosition(x,y).setDepth(y+.5);
+    const height=frame===3?191:frame===2?187:182;
+    actor.setDisplaySize(height*(actor.width/actor.height),height);
+    this.guardianShadow?.setPosition(x,y).setDepth(y-1);
+  }
+  private releaseGuardianTrail():void {
+    if(this.guardianMoving||this.guardianTrailOpen())return;
+    if(!this.guardian)return;
+    this.guardianMoving=true;
+    this.tweens.killTweensOf(this.guardian);
+    const step={phase:0};
+    this.tweens.add({targets:step,phase:1,duration:1160,ease:'Linear',
+      onUpdate:()=>{
+        const t=step.phase;
+        const walk=Math.max(0,Math.min(1,(t-.15)/.78));
+        const frame=t<.30?1:t<.78?2:3;
+        const x=Phaser.Math.Linear(FOREST_GUARDIAN.x,GORILLA_ASIDE.x,walk);
+        const y=Phaser.Math.Linear(FOREST_GUARDIAN.y,GORILLA_ASIDE.y,walk);
+        this.guardianPose(frame,x,y-Math.sin(walk*Math.PI*2)**2*4);
+        this.guardianShadow?.setPosition(x,y).setDepth(y-1);
+      },
+      onComplete:()=>{
+        this.guardianPose(3,GORILLA_ASIDE.x,GORILLA_ASIDE.y);
+        this.progress.collected.add(GORILLA_OPEN);
+        this.guardianMoving=false;
+        this.say('El guardián abrió el paso. Sigue el sendero de las losas.',4100);
+      }});
+  }
   private talkGuard() {
     if(getVillageProgress().darkForestFragmentObtained){
-      this.showPanel('EL GRAN GUARDIÁN','Has ganado el fragmento. Ahora puedes tomar el sendero de salida.');
+      this.say('La salida está más adelante. Que el río te lleve lejos.',3600);
       return;
     }
-    const passed=guardianCanOpenCave(this.progress);
-    const title=passed?'EL GRAN GUARDIÁN ABRE EL PASO':'LAS CUATRO OFRENDAS';
+    if(guardianCanOpenCave(this.progress)){
+      if(this.guardianTrailOpen())this.say('Sigue el sendero de las losas; ya está libre.');
+      else this.releaseGuardianTrail();
+      return;
+    }
     const rows=OFFERINGS.map(f=>(this.progress.foods.has(f.id)?'✓':'○')+'  '+f.name);
-    this.showPanel(title,(passed?'Has reunido todas las ofrendas. Entra por la gran cueva.':
-      'Trae una ofrenda de cada cueva y te dejaré entrar.')+'\n\n'+rows.join('\n'));
+    this.showPanel('LAS CUATRO OFRENDAS','Trae una ofrenda de cada cueva y te abriré el sendero.\n\n'+rows.join('\n'));
+  }
+  private touchTrail():boolean {
+    if(this.sand||this.jump)return false;
+    for(const [key,cave] of this.caves)if(forestCaveSillTouched(this.pos,cave)){
+      this.fadeTo('DarkForestTrialScene',{characterId:this.characterId,trial:key});
+      return true;
+    }
+    if(forestMemoryTrailTouched(this.pos,this.guardianTrailOpen(),getVillageProgress().darkForestFragmentObtained)){
+      this.fadeTo('DarkForestFinalScene',{characterId:this.characterId});
+      return true;
+    }
+    return false;
   }
   private showPanel(title:string,message:string) {
     if(this.panel)return;
@@ -466,6 +517,7 @@ export class DarkForestScene extends Phaser.Scene {
       this.walk(move,dt);
       this.walkClock+=dt;
     }
+    if(this.touchTrail())return;
     this.updateSand();
     if(this.leave)return;
     this.updateStones();
@@ -490,6 +542,8 @@ export class DarkForestScene extends Phaser.Scene {
   }
   private solidAt(p:Point, allowStoneChange:boolean) {
     if(!forestWalkable(p.x,p.y))return false;
+    if(forestGuardianTrailBlocked(p,this.guardianTrailOpen()))return false;
+    if(!this.guardianMoving && this.guardian && distance(p,this.guardian)<39)return false;
     if(!getVillageProgress().darkForestFragmentObtained&&distance(p,FOREST_EXIT)<104)return false;
     const to=this.stoneIndex(p),from=this.stoneIndex(this.pos);
     return allowStoneChange||to===from||(to<0&&from<0);

@@ -8,6 +8,10 @@ import {
 } from '../darkForestTrials';
 
 const W=1920,H=1080,CX=W/2, FONT='IM Fell English, Georgia, serif';
+const PAINT_ROOT='./assets/world/dark-forest/';
+const trialPaint=(item:string)=>'forest-trial-paint-'+item;
+const trialProps=['pot','scale','branch','card','duende'] as const;
+const KNOTS=[[602,530],[858,435],[1029,548],[1403,505]] as const;
 const FIGURES=['❧','☾','♣','❦','♠','◈'] as const;
 const trialInfo:Record<ForestFood,{ title:string; food:string; hint:string; color:number; flavor:number }> = {
   duende:{title:'El escondite del duende',food:'Higos dorados',hint:'Mira bajo qué vasija se esconde. Síguela mientras cambia de sitio.',color:0xe9a878,flavor:0},
@@ -16,7 +20,7 @@ const trialInfo:Record<ForestFood,{ title:string; food:string; hint:string; colo
   parejas:{title:'Los sellos gemelos',food:'Nueces negras',hint:'Destapa dos sellos. Recuerda su dibujo y encuentra las seis parejas.',color:0xe2bfdd,flavor:3}
 };
 const plateColors=[0x9c8b70,0xb6a084,0x49847b,0x637b84,0x84708a,0x9f775e];
-type Hotkey={node:Phaser.GameObjects.Rectangle;label:Phaser.GameObjects.Text; press:()=>void; mode:'front'|'piece'; enabled:()=>boolean;};
+type Hotkey={art?:Phaser.GameObjects.Image;node:Phaser.GameObjects.Rectangle;label:Phaser.GameObjects.Text; press:()=>void; mode:'front'|'piece'; enabled:()=>boolean;};
 type Jar = {root:Phaser.GameObjects.Container; slot:number};
 
 export class DarkForestTrialScene extends Phaser.Scene {
@@ -40,6 +44,7 @@ export class DarkForestTrialScene extends Phaser.Scene {
   private jarPhase:'ready'|'moving'|'choice'|'result'='ready';
   private tokenSet=new Set<number>();
   private scaleBeam?:Phaser.GameObjects.Graphics;
+  private scales?:Phaser.GameObjects.Image;
   private weightScene?:Phaser.GameObjects.Graphics;
   private weightText?:Phaser.GameObjects.Text;
   private rack:Hotkey[]=[];
@@ -49,6 +54,7 @@ export class DarkForestTrialScene extends Phaser.Scene {
   private notes:number[]=[];
   private played:number[]=[];
   private branches:Hotkey[]=[];
+  private knotLights:Phaser.GameObjects.Arc[]=[];
   private birdNote?:Phaser.GameObjects.Text;
   private echoTrail?:Phaser.GameObjects.Text;
   private singing=false;
@@ -61,22 +67,36 @@ export class DarkForestTrialScene extends Phaser.Scene {
   constructor(){super('DarkForestTrialScene');}
   init({characterId='tiana',trial='duende'}:{characterId?:CharacterId;trial?:ForestFood}={}):void{
     this.characterId=characterId;this.trial=trial;this.info=trialInfo[trial];
-    this.buttons=[];this.jars=[];this.rack=[];this.branches=[];this.cardButtons=[];
-    this.goblin=undefined;this.scaleBeam=undefined;this.weightScene=undefined;this.weightText=undefined;this.birdNote=undefined;this.echoTrail=undefined;
+    this.buttons=[];this.jars=[];this.rack=[];this.branches=[];this.cardButtons=[];this.knotLights=[];
+    this.goblin=undefined;this.scaleBeam=undefined;this.scales=undefined;this.weightScene=undefined;this.weightText=undefined;this.birdNote=undefined;this.echoTrail=undefined;
     this.focus=0;this.round=0;this.done=false;this.leaving=false;this.epoch++;
     this.jarPhase='ready';this.answer=0;this.tokenSet.clear();this.balanceLock=false;
     this.scaleAngle=0;this.scaleTarget=0;this.notes=[];this.played=[];this.singing=false;this.hasHeard=false;this.songLock=false;
     this.cards=createForestPairs();
   }
+  preload():void {
+    const loadPaint=(item:string,path=PAINT_ROOT+'trial-'+item+'.webp')=>{
+      if(!this.textures.exists(trialPaint(item)))this.load.image(trialPaint(item),path);
+    };
+    loadPaint('room-'+this.trial);
+    if(this.trial==='duende'){loadPaint(trialProps[0]);loadPaint(trialProps[4]);}
+    if(this.trial==='balanza'){
+      loadPaint(trialProps[1]);loadPaint('weight','./assets/world/frozen-mountains/rock.webp');
+    }
+    if(this.trial==='melodia')loadPaint(trialProps[2]);
+    if(this.trial==='parejas')loadPaint(trialProps[3]);
+  }
   create():void{
     const ink=this.add.graphics();
-    const bg='forest-trial-backdrop-'+this.trial;
-    forestTrialBackdrop(this,bg,this.info.flavor);
+    const painted=trialPaint('room-'+this.trial);
+    const bg=this.textures.exists(painted)?painted:'forest-trial-backdrop-'+this.trial;
+    if(bg!==painted)forestTrialBackdrop(this,bg,this.info.flavor);
     this.add.image(CX,H/2,bg).setDisplaySize(W,H).setDepth(-10);
+    this.add.rectangle(CX,H/2,W,H,0x08100d,.13).setDepth(-9);
     this.cameras.main.setBackgroundColor('#0b1520');
     // Stone jewel-frame, with more contrast around controls than behind the room.
-    this.frame(ink,55,43,1810,174,0x15222a,.94);
-    this.frame(ink,255,850,1410,165,0x101b23,.92);
+    this.frame(ink,513,43,894,174,0x1b251e,.91);
+    this.frame(ink,255,850,1410,165,0x182319,.92);
     this.label(CX,81,'BOSQUE OSCURO  ·  CUEVA DE LAS OFRENDAS',24,'#c7cbb0');
     this.label(CX,135,this.info.title,56,'#ffe8b1');
     this.rounds=this.label(CX,186,'',26,'#d7e5d6');
@@ -171,8 +191,10 @@ export class DarkForestTrialScene extends Phaser.Scene {
       const active=b.enabled();
       const selected=i===this.focus&&active;
       const emphasized=b.label.name==='marked';
-      b.node.setStrokeStyle(selected?4:2,selected?0xffdc83:emphasized?this.info.color:0xb29466,selected?1:active?.82:.35);
-      b.node.setFillStyle(emphasized?0x365450:b.mode==='piece'?0x202c34:0x273b3a,active||emphasized?.98:.56);
+      b.node.setStrokeStyle(selected?4:2,selected?0xffdc83:emphasized?this.info.color:0xb29466,selected?1:b.art?0:active?.82:.35);
+      b.node.setFillStyle(emphasized?0x304c37:b.mode==='piece'?0x272b1a:0x34412c,b.art?(emphasized?.46:.02):active||emphasized?.98:.56);
+      if(b.art)b.art.setTint(emphasized?0x92ad7f:0xffffff);
+
       b.label.setAlpha(active||emphasized?1:.58);
     });
   }
@@ -184,8 +206,10 @@ export class DarkForestTrialScene extends Phaser.Scene {
   }
 
   private createDuende():void{
-    const art=forestTrialPot(this);
-    this.goblin=this.add.image(0,0,forestTrialGoblin(this)).setDisplaySize(137,155).setVisible(false).setDepth(3);
+    const art=this.textures.exists(trialPaint('pot'))?trialPaint('pot'):forestTrialPot(this);
+    const goblin=this.textures.exists(trialPaint('duende'))?trialPaint('duende'):forestTrialGoblin(this);
+    this.goblin=this.add.image(0,0,goblin).setVisible(false).setDepth(3);
+    this.goblin.setScale(154/this.goblin.height);
     for(let i=0;i<3;i++){
       const mask=this.add.ellipse(0,101,252,31,0x081010,.67);
       const pot=this.add.image(0,0,art).setDisplaySize(243,272);
@@ -209,7 +233,7 @@ export class DarkForestTrialScene extends Phaser.Scene {
     this.answer=planned.answer;
     this.jarPhase='moving';
     this.jars.forEach((j,i)=>{j.slot=i;j.root.setPosition(this.jarX(i),533);});
-    this.goblin?.setPosition(this.jarX(planned.start),390).setVisible(true).setScale(.9);
+    this.goblin?.setPosition(this.jarX(planned.start),390).setVisible(true);
     this.tell('¡Mira bien al duende! Ahora se esconde.');
     this.setPrimary('Observa las vasijas');
     this.decorateButtons();
@@ -254,13 +278,23 @@ export class DarkForestTrialScene extends Phaser.Scene {
   }
 
   private createBalance():void{
-    this.scaleBeam=this.add.graphics();
-    this.weightScene=this.add.graphics();
+    this.scaleBeam=this.add.graphics().setDepth(-1);
+    if(this.textures.exists(trialPaint('scale')))this.scales=this.add.image(CX,386,trialPaint('scale'))
+      .setOrigin(.5,.22).setDisplaySize(850,375).setDepth(1);
+
+    this.weightScene=this.add.graphics().setDepth(2);
     this.weightText=this.label(CX,623,'',31,'#dce8c9');
-    for(let i=0;i<6;i++)this.rack.push(this.button(410+i*220,750,174,115,'',()=>{
-      if(this.tokenSet.has(i))this.tokenSet.delete(i);else this.tokenSet.add(i);
-      this.refreshBalance();
-    },()=>!this.balanceLock&&!this.done,'piece'));
+    for(let i=0;i<6;i++){
+      const x=410+i*220;
+      const weight=this.textures.exists(trialPaint('weight'))?this.add.image(x,752,trialPaint('weight'))
+        .setDisplaySize(140,113).setAngle(i%2?-6:4):undefined;
+      const button=this.button(x,750,174,115,'',()=>{
+        if(this.tokenSet.has(i))this.tokenSet.delete(i);else this.tokenSet.add(i);
+        this.refreshBalance();
+      },()=>!this.balanceLock&&!this.done,'piece');
+      button.art=weight;
+      this.rack.push(button);
+    }
     this.primary.enabled=()=>this.done||(!this.balanceLock&&this.tokenSet.size>0);
     this.setPrimary('Comprobar el peso');
     this.refreshBalance();
@@ -271,7 +305,7 @@ export class DarkForestTrialScene extends Phaser.Scene {
     this.scaleTarget=Phaser.Math.Clamp((b.target-current)*.008,-.15,.15);
     this.status('BALANZA '+(this.round+1)+' / '+BALANCE_ROUNDS.length);
     this.rack.forEach((btn,i)=>{
-      btn.label.setText('⬡  '+b.weights[i]);
+      btn.label.setText(String(b.weights[i]));
       btn.label.setName(this.tokenSet.has(i)?'marked':'');
     });
     this.weightText?.setText('Tu plato: '+current+'       ◇       Contrapeso: '+b.target);
@@ -280,31 +314,33 @@ export class DarkForestTrialScene extends Phaser.Scene {
   private paintBalance():void{
     const g=this.scaleBeam,b=this.weightScene;if(!g||!b)return;
     g.clear();b.clear();
-    const x0=612,x1=1308,ym=393,y0=ym-Math.sin(this.scaleAngle)*348,y1=ym+Math.sin(this.scaleAngle)*348;
-    g.fillStyle(0x0b1214,.8).fillEllipse(960,605,470,40);
-    g.fillStyle(0x72583f,1).fillTriangle(883,597,960,373,1037,597);
-    g.lineStyle(4,0xbe9b65,1).strokeTriangle(883,597,960,373,1037,597);
-    g.lineStyle(20,0x362b24,1).lineBetween(x0,y0+4,x1,y1+4);
-    g.lineStyle(13,0xb89564,1).lineBetween(x0,y0,x1,y1);
-    g.fillStyle(0xf3cb84,1).fillCircle(960,ym,13);
-    for(const [x,y] of [[x0,y0],[x1,y1]]){
-      for(const d of [-112,112]){
-        g.lineStyle(5,0x8eae99,.9).lineBetween(x,y,x+d,y+133);
-        g.lineStyle(1,0xe7d59c,.68).lineBetween(x+2,y,x+d+2,y+133);
+    const swing=this.scales?this.scaleAngle*.56:this.scaleAngle;
+    const x0=this.scales?691:612,x1=this.scales?1229:1308,ym=386;
+    const y0=ym-Math.sin(swing)*(CX-x0),y1=ym+Math.sin(swing)*(x1-CX);
+    g.fillStyle(0x0b1214,.8).fillEllipse(960,676,540,36);
+    if(this.scales)this.scales.setRotation(swing);
+    else {
+      g.fillStyle(0x72583f,1).fillTriangle(883,597,960,373,1037,597);
+      g.lineStyle(4,0xbe9b65,1).strokeTriangle(883,597,960,373,1037,597);
+      g.lineStyle(13,0xb89564,1).lineBetween(x0,y0,x1,y1);
+      g.fillStyle(0xf3cb84,1).fillCircle(960,ym,13);
+      for(const [x,y] of [[x0,y0],[x1,y1]]){
+        for(const d of [-112,112])g.lineStyle(5,0xa8804d,.92).lineBetween(x,y,x+d,y+133);
+        g.fillStyle(0x483a28,1).fillEllipse(x,y+143,248,45);
+        g.fillStyle(0x8b7250,1).fillEllipse(x,y+134,251,31);
+        g.lineStyle(2,0xe8c98c,1).strokeEllipse(x,y+134,250,30);
       }
-      g.fillStyle(0x483a28,1).fillEllipse(x,y+143,248,45);
-      g.fillStyle(0x8b7250,1).fillEllipse(x,y+134,251,31);
-      g.lineStyle(2,0xe8c98c,1).strokeEllipse(x,y+134,250,30);
     }
     const moving=[...this.tokenSet].sort((a,b)=>a-b);
     moving.forEach((token,i)=>{
-      const xx=x0+((i%3)-1)*54,yy=y0+111-Math.floor(i/3)*36;
+      const xx=x0+((i%3)-1)*54,yy=y0+(this.scales?156:111)-Math.floor(i/3)*33;
       b.fillStyle(plateColors[token],1).fillRoundedRect(xx-24,yy-24,48,42,10);
       b.lineStyle(2,0xe4ddbb,.76).strokeRoundedRect(xx-24,yy-24,48,42,10);
     });
-    b.fillStyle(0x728479,1).fillRoundedRect(x1-66,y1+56,132,79,20);
-    b.lineStyle(3,0xbcd3b5,.8).strokeRoundedRect(x1-66,y1+56,132,79,20);
-    b.lineStyle(4,0x3f584c,1).strokeCircle(x1,y1+91,21);
+    const fixedY=y1+(this.scales?91:56);
+    b.fillStyle(0x627359,1).fillRoundedRect(x1-58,fixedY,116,69,20);
+    b.lineStyle(3,0xb5b797,.8).strokeRoundedRect(x1-58,fixedY,116,69,20);
+    b.lineStyle(4,0x364535,1).strokeCircle(x1,fixedY+34,19);
   }
   private weigh():void{
     if(this.balanceLock||this.done||!this.tokenSet.size)return;
@@ -321,17 +357,15 @@ export class DarkForestTrialScene extends Phaser.Scene {
   }
 
   private createMelody():void{
-    const g=this.add.graphics();
-    // The branch reaches into the cave through an opening; terminals are visible tone/symbol buttons.
-    g.lineStyle(64,0x292a23,1).lineBetween(959,421,959,672);
-    g.lineStyle(21,0x9d8b63,.9).lineBetween(970,425,970,674);
-    g.fillStyle(0x2d4535,.72).fillEllipse(CX,482,1190,225);
+    const painted=this.textures.exists(trialPaint('branch'));
+    if(painted)this.add.image(CX,531,trialPaint('branch')).setDisplaySize(1200,361);
+    else this.add.graphics().lineStyle(44,0x514735,1).lineBetween(445,590,1475,495);
     for(let i=0;i<4;i++){
-      const x=456+i*336;
-      g.lineStyle(27,0x635236,1).lineBetween(CX,571,x,515);
-      g.lineStyle(4,0x9b9662,1).lineBetween(CX,565,x,510);
-      const n=FOREST_NOTES[i];
-      this.branches.push(this.button(x,631,246,117,n.symbol+'  '+n.name,()=>this.playBranch(i),
+      const [x,y]=KNOTS[i], n=FOREST_NOTES[i];
+      const light=this.add.circle(x,y,33,0x9fe5ca,0).setBlendMode(Phaser.BlendModes.ADD);
+      this.knotLights.push(light);
+      this.label(x,y-48,n.symbol,31,'#def0be');
+      this.branches.push(this.button(456+i*336,675,232,90,n.symbol+'  '+n.name,()=>this.playBranch(i),
         ()=>!this.done&&!this.singing&&this.hasHeard&&!this.songLock,'piece'));
     }
     this.birdNote=this.label(CX,370,'',98,'#e1f4dd');
@@ -340,6 +374,13 @@ export class DarkForestTrialScene extends Phaser.Scene {
     this.primary.enabled=()=>this.done||(!this.singing&&!this.songLock);
     this.setPrimary('Oír / ver la melodía');
     this.melodyStatus();
+  }
+  private lightKnot(i:number):void {
+    const light=this.knotLights[i];
+    if(!light)return;
+    this.tweens.killTweensOf(light);
+    light.setScale(.78).setAlpha(.82).setFillStyle(0x9fe5ca,1);
+    this.tweens.add({targets:light,scale:1.55,alpha:0,duration:450,ease:'Sine.easeOut'});
   }
   private melodyStatus():void{
     this.status('MELODÍA '+(this.round+1)+' / '+MELODY_LENGTHS.length);
@@ -369,7 +410,7 @@ export class DarkForestTrialScene extends Phaser.Scene {
     this.setPrimary('El pájaro está cantando');
     this.melodyStatus();
     this.notes.forEach((i,k)=>{
-      this.later(350+k*680,()=>{this.tone(i,'bird');this.birdNote?.setText(FOREST_NOTES[i].symbol).setColor('#f6e2ad');});
+      this.later(350+k*680,()=>{this.tone(i,'bird');this.lightKnot(i);this.birdNote?.setText(FOREST_NOTES[i].symbol).setColor('#f6e2ad');});
       this.later(795+k*680,()=>this.birdNote?.setText('').setColor('#b2c5bd'));
     });
     this.later(350+this.notes.length*680,()=>{
@@ -380,7 +421,7 @@ export class DarkForestTrialScene extends Phaser.Scene {
   }
   private playBranch(i:number):void{
     if(this.singing||!this.hasHeard||this.songLock||this.done)return;
-    this.warmSound();this.tone(i,'branch');
+    this.warmSound();this.tone(i,'branch');this.lightKnot(i);
     if(i!==this.notes[this.played.length]){
       this.played=[];this.melodyStatus();this.tell('Ese símbolo no va ahí. Repite desde el principio o vuelve a oír la melodía.');return;
     }
@@ -396,11 +437,15 @@ export class DarkForestTrialScene extends Phaser.Scene {
   }
 
   private createPairs():void{
-    const g=this.add.graphics();
-    this.frame(g,459,245,1002,570,0x24312b,.72);
-    for(let i=0;i<12;i++)
-      this.cardButtons.push(this.button(598+(i%4)*241,353+Math.floor(i/4)*176,197,143,'',()=>this.revealCard(i),()=>
-        !this.done&&!this.cards.matched.has(i)&&!this.cards.showing.includes(i)&&this.cards.showing.length<2,'piece'));
+    for(let i=0;i<12;i++){
+      const x=600+(i%4)*240,y=347+Math.floor(i/4)*176;
+      const art=this.textures.exists(trialPaint('card'))?this.add.image(x,y,trialPaint('card'))
+        .setDisplaySize(112,155):undefined;
+      const button=this.button(x,y,119,155,'',()=>this.revealCard(i),()=>
+        !this.done&&!this.cards.matched.has(i)&&!this.cards.showing.includes(i)&&this.cards.showing.length<2,'piece');
+      button.art=art;
+      this.cardButtons.push(button);
+    }
     this.setPrimary('Barajar de nuevo');
     this.primary.enabled=()=>this.done||this.cards.showing.length===1||(!this.cards.showing.length&&!this.cards.matched.size);
     this.refreshCards();
@@ -412,7 +457,7 @@ export class DarkForestTrialScene extends Phaser.Scene {
     this.cardButtons.forEach((b,i)=>{
       const open=s.matched.has(i)||s.showing.includes(i);
       const f=s.values[i];
-      b.label.setName(open?'marked':'').setText(open?FIGURES[f]+'\n'+FOREST_PAIR_NAMES[f]:'◇').setFontSize(open?35:53);
+      b.label.setName(open?'marked':'').setText(open?FIGURES[f]+'\n'+FOREST_PAIR_NAMES[f]:b.art?'':'◇').setFontSize(open?28:51);
     });
     this.decorateButtons();
   }

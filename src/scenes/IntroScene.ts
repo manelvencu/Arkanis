@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { helpButton, installPlayerHelp } from '../playerHelp';
 
 const LOGICAL_WIDTH = 960;
 const LOGICAL_HEIGHT = 540;
@@ -71,7 +72,14 @@ export class IntroScene extends Phaser.Scene {
       });
     };
 
+    installPlayerHelp(this.game);
+    const help = helpButton(this, width - 113, height - 33);
     this.input.keyboard?.once('keydown', leaveIntro);
-    this.input.once('pointerdown', leaveIntro);
+    const continueOnPointer = (_pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
+      if (over.includes(help)) return;
+      this.input.off('pointerdown', continueOnPointer);
+      leaveIntro();
+    };
+    this.input.on('pointerdown', continueOnPointer);
   }
 }

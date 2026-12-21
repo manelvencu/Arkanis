@@ -4,6 +4,7 @@ import { createPlayableUi, preloadPlayableUiAssets, type PlayableUiController } 
 import { createEmeraldRaft, preloadEmeraldRaft } from '../emeraldRaftVisual';
 import { createMagicTouchButton, setMagicTouchState } from '../magicTouchControls';
 import { raisedTouchY } from '../touchControlLayout';
+import { onTouchControlsHidden, registerTouchControl } from '../touchControlVisibility';
 import { paintLitBuoy } from '../voyageMarkers';
 import { getVillageProgress, setVillageEnergy } from '../villageProgress';
 import type { BoatState, SeaEnemy, SeaPoint } from '../emeraldVoyage';
@@ -262,9 +263,10 @@ export class IslandReturnVoyageScene extends Phaser.Scene {
       .setScrollFactor(0).setDepth(1250));
     this.sailButton.on('pointerdown',()=>{if(!this.map&&!this.busy){this.sailPressed=true;this.toggleSail();}});
     const release=()=>{this.sailPressed=false;setMagicTouchState(this.sailButton,this.boat.sail?'sail':'row',false);};
+    onTouchControlsHidden(this, release);
     this.sailButton.on('pointerup',release).on('pointerout',release).on('pointerupoutside',release);
-    this.sailLabel=text(1690,raisedTouchY(751),'',23);
-    text(1710,raisedTouchY(955),'ACCIÓN',23);
+    this.sailLabel=registerTouchControl(text(1690,raisedTouchY(751),'',23));
+    registerTouchControl(text(1710,raisedTouchY(955),'ACCIÓN',23));
   }
   private refreshUI():void{
     const dx=RETURN_LANDING.x-this.boat.x,dy=RETURN_LANDING.y-this.boat.y;

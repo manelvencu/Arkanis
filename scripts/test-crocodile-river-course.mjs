@@ -2,13 +2,13 @@ import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { RIVER_WIDTH,RIVER_HEIGHT,RIVER_VIEWPORT_HEIGHT,RIVER_BACKGROUND_TILES,RIVER_BANKS,
   RIVER_CROCODILES,RIVER_LOGS,RIVER_ROCKS,RIVER_SPAWN,RIVER_WATERFALL,RIVER_FINISH_Y,RIVER_EXIT,
-  RIVER_RAPIDS,riverChannelAt,riverGroundAt,riverCurrentAt } from '../src/crocodileRiverCourse.ts';
+  RIVER_RAPIDS,RIVER_WHIRLPOOLS,RIVER_SECTIONS,riverChannelAt,riverGroundAt,riverCurrentAt } from '../src/crocodileRiverCourse.ts';
 
 assert.equal(RIVER_WIDTH,960);
-assert(RIVER_HEIGHT>=10*RIVER_VIEWPORT_HEIGHT);
-assert.equal(RIVER_BACKGROUND_TILES.length,10);
-assert.equal(RIVER_BANKS.length,3);
-assert.equal(RIVER_RAPIDS.length,2);
+assert(RIVER_HEIGHT===20*RIVER_VIEWPORT_HEIGHT);
+assert.equal(RIVER_BACKGROUND_TILES.length,20);
+assert.equal(RIVER_BANKS.length,5);
+assert.equal(RIVER_RAPIDS.length,4);
 assert.equal(RIVER_WATERFALL.y,RIVER_FINISH_Y);
 assert(RIVER_EXIT.y>RIVER_FINISH_Y);
 for(const [i,tile] of RIVER_BACKGROUND_TILES.entries()){
@@ -51,6 +51,15 @@ for(const rapid of RIVER_RAPIDS){
   assert(Math.max(...current)>130,'Each rapid must materially change the flow');
 }
 assert(riverCurrentAt(RIVER_SPAWN.x,RIVER_SPAWN.y).y<45);
+assert.equal(RIVER_SECTIONS.length,4);
+assert(RIVER_CROCODILES.length>=16);
+assert(RIVER_LOGS.filter(l=>l.swing>=60).length>=4);
+for(const vortex of RIVER_WHIRLPOOLS){
+  for(const sign of [-1,1]){
+    assert(wet(vortex.x+sign*44,vortex.y));
+    assert(sign*riverCurrentAt(vortex.x+sign*44,vortex.y).x< -24,'each vortex really pulls inward from both sides');
+  }
+}
 
 // Flood-fill only the genuinely reachable water and bank cells from the
 // entrance. A route pawn must be able to reach every pullout and the falls.
@@ -71,5 +80,5 @@ for(let i=0;i<q.length;i++){
   }
 }
 for(const target of [...RIVER_BANKS,RIVER_WATERFALL,RIVER_EXIT]) assert(seen[index(target)],`Unreachable: ${JSON.stringify(target)}`);
-assert(q.length>20000,'The course should stay comfortably swimmable');
-console.log(`River: 10 screens, two high-flow runs, 3 reachable pullouts, underwater hazards and end-to-end route (${q.length} reachable cells).`);
+assert(q.length>50000,'The course should stay comfortably swimmable');
+console.log(`River: 20 screens, four high-flow runs, five reachable pullouts, underwater hazards and end-to-end route (${q.length} reachable cells).`);

@@ -1,5 +1,6 @@
 import { createMagicTouchButton, setMagicTouchState } from '../magicTouchControls';
 import { raisedTouchY } from '../touchControlLayout';
+import { onTouchControlsHidden, registerTouchControl } from '../touchControlVisibility';
 import { paintLitBuoy } from '../voyageMarkers';
 import * as Phaser from 'phaser';
 import { characters, type CharacterId } from '../gameData';
@@ -56,6 +57,7 @@ export class EmeraldVoyageScene extends Phaser.Scene {
   private askedAction=false;
   private askedMap=false;
   private askedSail=false;
+  private askedTouchSail=false;
   private mapOpen=false;
   private ending=false;
   private returning=false;
@@ -75,7 +77,7 @@ export class EmeraldVoyageScene extends Phaser.Scene {
     this.enemies=[];this.vortices=[];this.fog=[];this.markers.clear();this.chest=undefined;
     this.message='';this.messageUntil=this.navTime=this.nextPaint=0;
     this.timeAtLastHit=-10000;
-    this.askedAction=this.askedMap=this.askedSail=this.mapOpen=this.ending=false;
+    this.askedAction=this.askedMap=this.askedSail=this.askedTouchSail=this.mapOpen=this.ending=false;
     this.status='';
   }
 
@@ -121,8 +123,10 @@ export class EmeraldVoyageScene extends Phaser.Scene {
       this.askedMap=false;
       this.toggleMap();
     }
-    if(this.mapOpen){this.askedSail=false;return;}
-    if(this.askedSail){this.askedSail=false;this.toggleSail();}
+    const sailRequested=this.askedSail||this.askedTouchSail;
+    this.askedSail=this.askedTouchSail=false;
+    if(this.mapOpen)return;
+    if(sailRequested)this.toggleSail();
     const dt=Math.min(.058,delta/1000);
     this.navTime+=dt*1000;
     const seconds=this.navTime/1000;
@@ -175,8 +179,10 @@ export class EmeraldVoyageScene extends Phaser.Scene {
     this.sailLabel=show(this.add.text(1690,raisedTouchY(751),'',{
       fontFamily:'Arial',fontSize:'22px',fontStyle:'bold',color:'#fff4d3',stroke:'#1b303a',strokeThickness:5
     }).setOrigin(.5).setScrollFactor(0).setDepth(1250));
-    this.sailButton.on('pointerdown',()=>{this.sailButtonPressed=true;this.askedSail=true;});
+    this.sailButton.on('pointerdown',()=>{this.sailButtonPressed=true;this.askedTouchSail=true;});
     const releaseSail=()=>{this.sailButtonPressed=false;setMagicTouchState(this.sailButton,this.boat.sail?'sail':'row',false);};
+    registerTouchControl(this.sailLabel);
+    onTouchControlsHidden(this, () => { this.askedTouchSail=false; releaseSail(); });
     this.sailButton.on('pointerup',releaseSail).on('pointerupoutside',releaseSail).on('pointerout',releaseSail);
     this.compass=show(this.add.text(960,214,'',{
       fontFamily:'Georgia',fontSize:'27px',color:'#fff4c9',stroke:'#0b343b',strokeThickness:6
@@ -185,9 +191,9 @@ export class EmeraldVoyageScene extends Phaser.Scene {
       fontFamily:'Georgia',fontSize:'30px',color:'#fff4d3',
       backgroundColor:'#10252ded',padding:{x:24,y:12},wordWrap:{width:1050},align:'center'
     }).setOrigin(.5).setScrollFactor(0).setDepth(1250));
-    show(this.add.text(1710,raisedTouchY(955),'ACCIÓN',{
+    show(registerTouchControl(this.add.text(1710,raisedTouchY(955),'ACCIÓN',{
       fontFamily:'Arial',fontSize:'22px',fontStyle:'bold',color:'#fff4d3',stroke:'#1b303a',strokeThickness:5
-    }).setOrigin(.5).setScrollFactor(0).setDepth(1250));
+    }).setOrigin(.5).setScrollFactor(0).setDepth(1250)));
   }
 
   private createMaritimeBackdrop():void {
