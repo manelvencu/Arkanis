@@ -80,3 +80,14 @@ Se conservan los números repetidos `06` y `23` para no romper enlaces. Para un 
 - [Travesía marítima](emerald-voyage.md): controles, corrientes, sellos, refugios y salida.
 - [Santuario de las Mareas](emerald-sanctuary.md): custodios, mural deslizante y entrega de la joya.
 - [La Isla Perdida](lost-island.md): recorrido, arte, templo, cuarto fragmento y regreso por el mar.
+
+### Vidas de la aventura
+
+Tres vidas compartidas por todos los mundos, con corazón dorado y número en el
+HUD. Perder toda la energía cuesta una vida y repone la energía al 100 % en un
+punto seguro, sin perder el botín ni los fragmentos. Tras la última vida se
+aplica el Game Over de los tótems; el nuevo intento parte con tres.
+Los corazones ocultos (Fuego, Isla, Montañas y Río) recuperan una, solo una vez
+por aventura, y no se consumen al máximo. Los intentos de las losas no son
+vidas. Los objetos que siguen en uso se ven junto al HUD; solo llevan número
+si hay más de una unidad.

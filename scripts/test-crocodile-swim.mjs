@@ -3,7 +3,7 @@ import * as C from '../src/crocodileRiverCourse.ts';
 import {
   CROCODILE_ATTACK_MS, CROCODILE_CROSS_WAKE_MS, CROCODILE_WAKE_MS,
   enterRiverBank, leaveRiverBank, newRiverSwim, riverChallengePads,
-  riverHeadingRow, riverPace, stepRiverSwim
+  riverHeadingRow, riverPace, retryRiverSwim, stepRiverSwim
 } from '../src/crocodileSwim.ts';
 
 const t={banks:C.RIVER_BANKS,width:C.RIVER_WIDTH,height:C.RIVER_HEIGHT,view:C.RIVER_TILE_HEIGHT,
@@ -17,12 +17,27 @@ for(const r of C.RIVER_RAPIDS){
 assert(CROCODILE_WAKE_MS>=750 && CROCODILE_CROSS_WAKE_MS>CROCODILE_WAKE_MS && CROCODILE_ATTACK_MS>0);
 for(let i=0;i<8;i++)assert.equal(riverHeadingRow(-Math.PI/2+i*Math.PI/4),i);
 
+const fromStart=retryRiverSwim(C.RIVER_SPAWN,t);
+assert.deepEqual(fromStart,newRiverSwim(C.RIVER_SPAWN),'before docking a life retries from the start');
+const eddy=t.banks.find(b=>b.id===C.RIVER_LIFE_REWARD.bank);
+assert(eddy,'golden heart assigned to a real refuge');
+assert.equal(C.riverGroundAt(C.RIVER_LIFE_REWARD.x,C.RIVER_LIFE_REWARD.y),'bank');
+assert(Math.hypot(C.RIVER_LIFE_REWARD.x-eddy.water.x,C.RIVER_LIFE_REWARD.y-eddy.water.y)>154,
+  'golden heart is inland, off the water-side action region');
+
 for(const bay of t.banks){
   const s=newRiverSwim(bay.water,bay.y-200),before=s.viewTop;
   assert.equal(enterRiverBank(s,t),true);
   assert.equal(s.landed.id,bay.id);
   for(let i=0;i<120;i++)stepRiverSwim(s,t,0,0,1/60);
   assert.equal(s.viewTop,before,'camera stops only while on dry ground');
+  const retry=retryRiverSwim(C.RIVER_SPAWN,t,bay);
+  const retryTop=retry.viewTop;
+  assert.equal(retry.landed?.id,bay.id);
+  assert.equal(C.riverGroundAt(retry.x,retry.y),'bank');
+  stepRiverSwim(retry,t,0,0,1/60);
+  assert.equal(retry.viewTop,retryTop,'life retry on dry land keeps the camera stopped');
+  assert(leaveRiverBank(retry,t),'retry position can return to the water');
   for(const p of riverChallengePads(bay))assert.equal(C.riverGroundAt(p.x,p.y),'bank');
   assert(leaveRiverBank(s,t));
   assert.equal(s.landed,undefined);

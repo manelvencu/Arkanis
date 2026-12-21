@@ -1,3 +1,4 @@
+import { addAdventureHeart, collectAdventureHeart } from '../adventureLifeArt';
 import * as Phaser from 'phaser';
 import { getCharacterAssets, getCharacterDisplayScale } from '../characterAssets';
 import { characters, type CharacterId } from '../gameData';
@@ -12,7 +13,7 @@ import {
   FALLEN_CEIBA, EAST_ISLAND_GATE, MACHETE_REACH, inMacheteArc, ISLAND_THICKETS, thicketFrame, thicketDistance,
   LAGOON_STEPS, STONE_START, STONE_END, type IslandAdventureProgress, type IslandPoint, type IslandStage
 } from '../islandAdventure';
-import { FALLS_START,FALLS_LOOKOUT,FALLS_REFUGE,FALLS_PRISM,FALLS_SHORTCUT,FALLS_CACHE,
+import { FALLS_START,FALLS_LOOKOUT,FALLS_REFUGE,FALLS_GOLD_HEART,FALLS_PRISM,FALLS_SHORTCUT,FALLS_CACHE,
   isFallsWalkable,FALLS_ROCKS,FALLS_ROCK_RADIUS,fallsRockState,fallingRockY } from '../islandWaterfall';
 import { createPlayableUi, preloadPlayableUiAssets, type PlayableUiController } from '../playableSceneUi';
 import { getMachetePoseLayout } from '../machetePoseLayout';
@@ -89,6 +90,7 @@ export class LostIslandScene extends Phaser.Scene {
   private map?:Phaser.GameObjects.Container;
   private prism?:Phaser.GameObjects.Container;
   private fallsCache?:Phaser.GameObjects.Image;
+  private goldenHeart?:Phaser.GameObjects.Image;
   private spray?:Phaser.GameObjects.Graphics;
   private visitedLookout=false;
   private rockSpawnY:number[]=[];
@@ -106,7 +108,7 @@ export class LostIslandScene extends Phaser.Scene {
     this.vines=undefined;this.secretVines=undefined;this.secretCache=undefined;this.tool=undefined;this.toolGlint=undefined;
     this.block=undefined;this.plate=undefined;this.stepFoam=undefined;this.jaguar=undefined;this.jaguarTarget=0;
     this.jaguarTracking=false;this.plants=[];this.steps=[];this.npcImages=[];this.map=undefined;
-    this.prism=undefined;this.fallsCache=undefined;this.spray=undefined;this.visitedLookout=false;this.rockSpawnY=[];
+    this.prism=undefined;this.fallsCache=undefined;this.goldenHeart=undefined;this.spray=undefined;this.visitedLookout=false;this.rockSpawnY=[];
     this.swing=undefined;this.thickets=[];this.dyingJaguar=undefined;
     const run=getVillageProgress();
     this.progress=allProgress.get(run)??createIslandProgress();
@@ -158,6 +160,14 @@ export class LostIslandScene extends Phaser.Scene {
     const char=characters.find(item=>item.id===this.characterId)??characters[0];
     this.ui=createPlayableUi(this,this.characterId,char.name,getVillageProgress().energy,{carpetOwned:false});
     this.ui.updateStatus('LA ISLA PERDIDA');
+    if(falls){
+      this.goldenHeart=addAdventureHeart(this,'island',FALLS_GOLD_HEART.x,FALLS_GOLD_HEART.y-9,26)
+        ?.setDepth(this.depth(FALLS_GOLD_HEART.y)+2);
+      if(this.goldenHeart)this.ui.ignoreWorldObject(this.goldenHeart);
+    }
+    const retry=()=>this.retryAtRefuge();
+    this.events.on('adventure-retry',retry);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>this.events.off('adventure-retry',retry));
     this.updateCarriedTools();
     this.title=this.label(960,144,'',25,1250).setColor('#e9d8a6');
     this.prompt=this.label(960,1006,'',29,1250);
@@ -476,6 +486,9 @@ export class LostIslandScene extends Phaser.Scene {
     if(!this.visitedLookout&&islandDistance(p,FALLS_LOOKOUT)<46){
       this.visitedLookout=true;this.say('Mirador de la Gran Cascada',1850);
     }
+    if(this.goldenHeart&&islandDistance(p,FALLS_GOLD_HEART)<17&&collectAdventureHeart('island',this.goldenHeart)){
+      this.goldenHeart=undefined;this.say('Corazón dorado · Recuperas una vida',2400);
+    }
     if(!this.progress.fallsCheckpoint&&islandDistance(p,FALLS_REFUGE)<37){
       this.progress.fallsCheckpoint=true;this.say('Refugio de la cascada',2100);
     }
@@ -611,6 +624,33 @@ export class LostIslandScene extends Phaser.Scene {
     }
     return true;
   }
+  private retryAtRefuge():void {
+    if(!this.movingAway)return;
+    const at=this.stage==='falls'?(this.progress.fallsCheckpoint?FALLS_REFUGE:FALLS_START):
+      this.stage==='shore'?(this.resumeAtSaveTotem?ISLAND_SAVE_RESTART:LOST_ISLAND_LANDING):
+      this.progress.checkpoint==='village'?VILLAGE_CHECKPOINT:
+      this.progress.checkpoint==='lagoon'?LAGOON_BANK:ISLAND_TRAIL;
+    this.movingAway=false;
+    this.nextHit=this.timeMs+1450;
+    this.tideRecovery=this.timeMs;
+    this.pantherStunnedUntil=this.timeMs+650;
+    this.jaguarTracking=false;
+    this.swing=undefined;this.nextSwing=0;this.rockSpawnY=[];
+    this.map?.destroy(true);this.map=undefined;
+    this.player.setPosition(at.x,at.y).setAlpha(1).setFlipX(false);
+    this.facing='up';this.attackDirection={x:0,y:-1};this.applyPose('up');
+    this.shadow.setPosition(at.x,at.y);this.sortDepths();
+    this.lastDry={...at};
+    if(this.cursors)Object.values(this.cursors).forEach(key=>key.reset());
+    if(this.keyboard)Object.values(this.keyboard).forEach(key=>key.reset());
+    for(const direction of ['left','right','up','down'] as const)this.ui.touchDirections[direction]=false;
+    this.ui.consumeShootRequest();this.ui.updateEnergy(getVillageProgress().energy);
+    this.cameras.main.shakeEffect.reset();
+    this.cameras.main.fadeEffect.reset();
+    this.cameras.main.centerOn(at.x,at.y-(this.stage==='shore'?76:36)).fadeIn(350,23,37,29);
+    this.say('Regresas al último punto seguro de la isla.',2400);
+  }
+
   private hurt(amount:number):void{
     if(this.movingAway||this.timeMs<this.nextHit)return;
     this.nextHit=this.timeMs+820;

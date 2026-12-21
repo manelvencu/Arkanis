@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {
   SPIRIT_ALTAR,SPIRIT_BLOCKS,SPIRIT_REFUGES,SPIRIT_REFUGE_RADIUS,SPIRIT_SPEED,SPIRIT_SCALES,SPIRIT_SPIKES,
   advanceSpirit,collectSpiritScale,newSpiritState,spiritCycle,spiritDistance,spiritGallery,spiritCurtainIsThick,spiritWalkable,
-  spiritScaleCount,spiritTarget,spiritTouchesSpike
+  spiritScaleCount,spiritTarget,spiritTouchesSpike,returnToSpiritRefuge
 } from '../src/crocodileSpiritCourse.ts';
 
 for(const stage of [0,1,2]){
@@ -87,4 +87,9 @@ assert.deepEqual(spiritTarget(state),{kind:'altar'},'the actual seventh shard is
 state.safe=10;state.clock=6;state.x=4320;state.y=699;
 assert.equal(advanceSpirit(state,step,-1,0),'caught');
 assert.equal(spiritScaleCount(state),3,'the spirit returns you to a refuge without taking your scales');
+Object.assign(state,SPIRIT_ALTAR,{clock:6.5});
+returnToSpiritRefuge(state);
+assert.deepEqual({x:state.x,y:state.y},SPIRIT_REFUGES[10]);
+assert.equal(state.clock,0);
+assert.equal(spiritScaleCount(state),3,'a life retry keeps basalt scales');
 console.log('Spirit course: three visual phases, timed curtains, stillness and safe refuges, detection at latest refuge, full 4.4k traversal.');

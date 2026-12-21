@@ -158,6 +158,19 @@ export class TrainingScene extends Phaser.Scene {
     this.events.on('prepare-development-menu', this.syncEnergy, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
       this.events.off('prepare-development-menu', this.syncEnergy, this));
+    const retry=()=>{
+      this.energy=100;
+      this.jumping=undefined;
+      this.player.setPosition(TRAINING_START.x,TRAINING_START.y).clearTint();
+      this.hurtAt=this.time.now;
+      this.input.keyboard?.resetKeys();
+      this.clearControlInputs();
+      this.placePlayer();
+      this.ui.updateEnergy(100);
+      this.syncEnergy();
+    };
+    this.events.on('adventure-retry',retry);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>this.events.off('adventure-retry',retry));
     this.refreshSkills();
     this.say('Campamento de aventureros · Gana cuatro runas para abrir el arco', 3700);
   }

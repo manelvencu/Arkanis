@@ -5,6 +5,8 @@ import { characters, type CharacterId } from '../gameData';
 import { createMagicTouchButton, bindMagicTouchFeedback, type MagicTouchKind } from '../magicTouchControls';
 import { raisedTouchY } from '../touchControlLayout';
 import { onTouchControlsHidden, registerTouchControl } from '../touchControlVisibility';
+import { getAdventureLives, loseAdventureLife } from '../adventureLives';
+import { addAdventureHeart, collectAdventureHeart, preloadAdventureHeart } from '../adventureLifeArt';
 import { claimCoins, hasCoinClaim } from '../coinWallet';
 import { getVillageProgress, setVillageEnergy } from '../villageProgress';
 import { paintIcicle, paintLooseIce, paintMountainCairn, paintRollingSnow, paintRopeBridge } from '../frozenMountainVisuals';
@@ -12,7 +14,7 @@ import {
   createMountainState, advanceMountain, mountainWind, mountainSection, mountainHazardView,
   MOUNTAIN_WIDTH, MOUNTAIN_HEIGHT, MOUNTAIN_TERRAIN, MOUNTAIN_GATE, MOUNTAIN_COVERS,
   MOUNTAIN_CLIMBS, MOUNTAIN_LOGS, MOUNTAIN_IGLOO, MOUNTAIN_CHECKPOINTS, ROD_PARTS,
-  MOUNTAIN_SECTIONS, MOUNTAIN_HAZARDS, MOUNTAIN_BONUS_COINS,
+  MOUNTAIN_SECTIONS, MOUNTAIN_HAZARDS, MOUNTAIN_BONUS_COINS, MOUNTAIN_RECOVERY_HEART,
   type MountainState, type SnowSolid,
 } from '../frozenMountainCourse';
 
@@ -55,6 +57,8 @@ export class FrozenMountainsScene extends Phaser.Scene {
   private ui!:PlayableUiController;
   private lastWind='calm';
   private lastFall=0;
+  private lastDeath=0;
+  private recoveryHeart?:Phaser.GameObjects.Image;
 
   constructor(){super('FrozenMountainsScene');}
 
@@ -67,11 +71,12 @@ export class FrozenMountainsScene extends Phaser.Scene {
     this.centerX=Phaser.Math.Clamp(this.state.x+135,480,MOUNTAIN_WIDTH-480);
     this.centerY=Phaser.Math.Clamp(this.state.feet-122,270,MOUNTAIN_HEIGHT-270);
     this.sectionIndex=-1;this.bonusCoins=[];this.staticViews=[];this.lastCullX=Number.NaN;
-    this.lastWind='calm';this.lastFall=0;
+    this.lastWind='calm';this.lastFall=this.lastDeath=0;this.recoveryHeart=undefined;
   }
 
   preload():void{
     preloadPlayableUiAssets(this);
+    preloadAdventureHeart(this);
     if(!this.textures.exists(tex('stone-source')))
       this.load.image(tex('stone-source'),'./assets/world/fire-lands/volcano/basalt.webp');
     for(const s of SKINS)if(!this.textures.exists(tex(s)))this.load.image(tex(s),ROOT+s+'.webp');
@@ -104,6 +109,9 @@ export class FrozenMountainsScene extends Phaser.Scene {
     this.snow=this.add.graphics().setDepth(9);
     this.bonusCoins=MOUNTAIN_BONUS_COINS.map(c=>this.add.image(c.x,c.y,'playable-coin')
       .setDisplaySize(27,27).setDepth(5).setVisible(!hasCoinClaim(c.id)));
+    const heart=MOUNTAIN_RECOVERY_HEART;
+    this.recoveryHeart=addAdventureHeart(this,heart.id,heart.x,heart.y-29,36);
+    this.recoveryHeart?.setDepth(6.6);
     this.avatar=this.add.image(this.state.x,this.state.feet,this.pose('side')).setDepth(7).setOrigin(.5,.94);
     this.logs=MOUNTAIN_LOGS.map(l=>this.add.image(l.start,l.y,tex('log')).setDepth(3).setOrigin(0,.96));
     this.creatures=this.state.enemies.map(e=>this.add.image(e.x,e.y,tex(e.kind+'-walk-1'))
@@ -151,6 +159,24 @@ export class FrozenMountainsScene extends Phaser.Scene {
     advanceMountain(this.state,delta/1000,{move:left===right?0:left?-1:1,up:this.cursor?.up.isDown||this.keys?.W.isDown||had('up'),
       down:this.cursor?.down.isDown||this.keys?.S.isDown||had('down'),jump,action});
     const s=this.state, camera=this.cameras.main;
+    if(s.deaths!==this.lastDeath){
+      this.lastDeath=s.deaths;
+      if(loseAdventureLife()==='game-over'){
+        this.leaving=true;
+        s.energy=0;
+        setVillageEnergy(0);this.registry.set('arkanis.player.energy',0);this.ui.updateEnergy(0);
+        const source=this.scene.key;
+        this.scene.pause(source);
+        this.scene.launch('GameOverScene',{characterId:this.characterId,sourceSceneKey:source,lifeAlreadyLost:true});
+        return;
+      }
+    }
+    const heart=MOUNTAIN_RECOVERY_HEART;
+    if(this.recoveryHeart&&getAdventureLives()<3&&s.grounded&&
+      Math.abs(s.x-heart.x)<32&&Math.abs(s.feet-heart.y)<20&&collectAdventureHeart(heart.id,this.recoveryHeart)){
+      this.recoveryHeart=undefined;
+      camera.flash(250,229,150,160);
+    }
     for(const id of s.coinPickups){
       if(claimCoins(id,1))this.ui.pulseCoins();
     }

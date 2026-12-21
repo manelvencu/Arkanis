@@ -61,7 +61,7 @@ const painted=[
   ...FOREST_CAVES.map(x=>'mouth-'+x.id),
   ...[1,2,3].map(x=>'gorilla-step-'+x),
   ...['duende','balanza','melodia','parejas'].map(x=>'trial-room-'+x),
-  ...['pot','scale','branch','card','duende'].map(x=>'trial-'+x)
+  ...['pot','scale','branch','card','duende','weight'].map(x=>'trial-'+x)
 ];
 const artHashes=new Set();
 for(const name of painted){

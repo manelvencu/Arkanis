@@ -12,6 +12,9 @@ export const FIRE_CACHES = [
   { id: 'portal', name: 'Reserva del portal', x: 1188, y: 225, units: 2, rest: false }
 ] as const;
 
+// Optional basalt shelf beyond the quarry; separate from the final supply chest.
+export const FIRE_GOLD_HEART = { x: 1140, y: 719 } as const;
+
 export const FIRE_VOLCANO_ENTRY = { x: 282, y: 279 };
 export const FIRE_VOLCANO_RETURN = { x: 283, y: 312 };
 export const FIRE_ONWARD_PORTAL = { x: 1215, y: 211 };

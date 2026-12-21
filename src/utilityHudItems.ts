@@ -11,7 +11,14 @@ export const UTILITY_ART = {
   'rod-hook': [root+icons+'rod-hook.svg', 'Anzuelo'],
   rod: [root+icons+'rod.svg', 'Caña de pescar'],
   lamp: [root+'world/dark-forest/lamp.webp', 'Lámpara minera'],
-  whip: [root+icons+'whip.svg', 'Látigo']
+  whip: [root+icons+'whip.svg', 'Látigo'],
+  'forest-offerings': [root+icons+'forest-offerings.svg', 'Ofrendas del Bosque'],
+  'raft-leaf': [root+'world/emerald-shore/fronds.webp', 'Hojas para la vela'],
+  'raft-fiber': [root+'world/emerald-shore/rope.webp', 'Fibras para las cuerdas'],
+  'raft-mast': [root+'world/emerald-shore/mast.webp', 'Mástil'],
+  'raft-oar': [root+'world/emerald-shore/oar.webp', 'Remo'],
+  'tide-seal': [root+'world/emerald-voyage/seal-east.webp', 'Sellos de las mareas'],
+  'basalt-scale': [root+'world/crocodile-river/spirit-basalt-scale.svg', 'Escamas de basalto']
 } as const;
 
 export type UtilityItem = keyof typeof UTILITY_ART;

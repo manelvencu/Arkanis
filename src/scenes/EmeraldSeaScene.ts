@@ -509,7 +509,13 @@ export class EmeraldSeaScene extends Phaser.Scene {
   }
 
   private updateHud():void{
-    this.ui.updateUtilityItems({hatchet: this.run.hatchet && !this.run.complete});
+    this.ui.updateUtilityItems(this.run.complete ? {} : {
+      hatchet: this.run.hatchet,
+      'raft-leaf': shoreFronds(this.run),
+      'raft-fiber': this.run.tied ? 0 : shoreFibers(this.run),
+      'raft-mast': !this.run.rigged && this.run.mast,
+      'raft-oar': !this.run.rigged && this.run.oar
+    });
     const near=this.target();
     let message='';
     if(this.notice&&this.time.now<this.noticeUntil)message=this.notice;

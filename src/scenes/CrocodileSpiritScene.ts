@@ -7,7 +7,7 @@ import { addJewelShard, preloadJewelShard } from '../jewelShardArt';
 import {
   SPIRIT_WIDTH, SPIRIT_HEIGHT, SPIRIT_ALTAR, SPIRIT_REFUGES, SPIRIT_REFUGE_RADIUS,
   SPIRIT_BLOCKS, SPIRIT_GALLERY_NAMES, SPIRIT_SCALES, SPIRIT_SPIKES, SPIRIT_SPIKE_DAMAGE,
-  advanceSpirit, collectSpiritScale, newSpiritState, spiritCycle, spiritScaleCount, spiritTarget,
+  advanceSpirit, collectSpiritScale, newSpiritState, returnToSpiritRefuge, spiritCycle, spiritScaleCount, spiritTarget,
   spiritCurtainIsThick, type SpiritBlock
 } from '../crocodileSpiritCourse';
 
@@ -111,7 +111,12 @@ export class CrocodileSpiritScene extends Phaser.Scene {
     this.alternate={down:keyboard.addKey('S'),up:keyboard.addKey('W'),left:keyboard.addKey('A'),right:keyboard.addKey('D')};
     const choose=(ev:KeyboardEvent)=>{if(!ev.repeat)this.action=true;};
     keyboard.on('keydown-SPACE',choose).on('keydown-ENTER',choose);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>keyboard.off('keydown-SPACE',choose).off('keydown-ENTER',choose));
+    const retry=()=>this.retryAtRefuge();
+    this.events.on('adventure-retry',retry);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>{
+      keyboard.off('keydown-SPACE',choose).off('keydown-ENTER',choose);
+      this.events.off('adventure-retry',retry);
+    });
     this.updateLabels();
     this.paintEye(0);
     this.startBreathing();
@@ -176,6 +181,26 @@ export class CrocodileSpiritScene extends Phaser.Scene {
     this.updateLabels();
   }
 
+  private retryAtRefuge() {
+    // Lives and energy are handled once by GameOverScene. Leave the gallery's
+    // earned scales and altar preparations intact on this local retry.
+    returnToSpiritRefuge(this.state);
+    this.leaving=this.action=false;
+    this.input.keyboard?.resetKeys();
+    for(const direction of ['up','down','left','right'] as const)this.ui.touchDirections[direction]=false;
+    this.ui.consumeShootRequest();
+    const energy=getVillageProgress().energy;
+    this.registry.set('arkanis.player.energy',energy);
+    this.ui.updateEnergy(energy);
+    this.actor.setPosition(this.state.x,this.state.y);
+    this.shadow.setPosition(this.state.x,this.state.y+3);
+    this.cameras.main.centerOn(this.state.x,540);
+    this.nextPaint=0;
+    this.toast={text:'De vuelta al refugio. Conservas las escamas.',until:this.time.now+2000};
+    this.paintRefuges();
+    this.updateLabels();
+  }
+
   private skin(pose:string){return 'river-spirit-'+this.characterId+'-'+pose;}
   private pose(pose:string) {
     if(this.poseName===pose)return;
@@ -194,7 +219,11 @@ export class CrocodileSpiritScene extends Phaser.Scene {
     const s=this.state,phase=spiritCycle(s.clock,s.gallery).phase;
     const count=spiritScaleCount(s);
     const status=SPIRIT_GALLERY_NAMES[s.gallery].toUpperCase()+' · Escamas '+count+'/3';
-    if(this.lastStatus!==status){this.lastStatus=status;this.ui.updateStatus(status);}
+    if(this.lastStatus!==status){
+      this.lastStatus=status;
+      this.ui.updateStatus(status);
+      this.ui.updateUtilityItems({'basalt-scale':count});
+    }
     const phaseName=phase==='awake'?'Ojo abierto · Quédate quieto':phase==='warning'?'El ojo se está abriendo':'Ojo cerrado · Avanza';
     if(phaseName!==this.cadence.text)this.cadence.setText(phaseName)
       .setColor(phase==='sleep'?'#d2eee2':phase==='warning'?'#ffeead':'#ffce87');

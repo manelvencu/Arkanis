@@ -216,12 +216,29 @@ export class DarkForestScene extends Phaser.Scene {
     onTouchControlsHidden(this, () => { this.touchJump = false; });
     this.cursors = this.input.keyboard?.createCursorKeys();
     this.extra = this.input.keyboard?.addKeys('W,A,S,D,ENTER,ESC') as Record<string, Phaser.Input.Keyboard.Key> | undefined;
+    const retry=()=>{
+      this.leave=false; this.jump=undefined; this.airborne=0; this.sand=undefined; this.rescued=undefined;
+      const t=this.progress.activeMs;
+      this.sandImmuneUntil=t+1500; this.hitGuard=t+1900;
+      this.pos=patient(this.safe); this.ropeEffect.clear(); this.bladeEffect.clear();
+      this.actionDown=this.jumpDown=this.touchJump=false;
+      this.swingStart=-1000; this.input.keyboard?.resetKeys();
+      for(const d of ['left','right','up','down'] as const)this.ui.touchDirections[d]=false;
+      this.ui.consumeShootRequest();
+      for(const b of this.bananas)b.image.destroy(); this.bananas=[];
+      for(const m of this.monkeys){m.target=undefined;m.next=t+1600;m.cue.setVisible(false);}
+      this.avatar.clearTint().setAlpha(1);
+      this.paintHero(false);this.cameras.main.centerOn(this.pos.x,this.pos.y);
+      this.syncEnergy();this.paintFog(true);
+    };
+    this.events.on('adventure-retry',retry);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>this.events.off('adventure-retry',retry));
     this.paintFog(true);
     this.refreshObjective();
     if (this.returning) this.say('El tótem te devuelve al bosque. Puedes recuperar el látigo y las ofrendas donde los encontraste.', 5700);
     else if (this.fromTrial && this.progress.foods.has(this.fromTrial)) this.say('Ofrenda a salvo. Lleva las cuatro ante el gran guardián.', 3900);
     else if (this.fromFinal) this.say(getVillageProgress().darkForestFragmentObtained
-      ? 'El guardián te deja seguir hasta la salida.' : 'El gran guardián espera junto a la cueva.', 3500);
+      ? 'El guardián te deja seguir hasta la salida.' : 'El gran guardián espera junto al sendero.', 3500);
     else this.say('Sigue el sendero iluminado por tu lámpara. Explora las cuevas para reunir cuatro ofrendas.', 6000);
     this.cameras.main.fadeIn(520, 14, 28, 25);
   }
@@ -348,7 +365,7 @@ export class DarkForestScene extends Phaser.Scene {
   private refreshObjective(): void {
     const remain=Math.max(0,Math.ceil((this.progress.torchUntil-this.progress.activeMs)/1000));
     const completed=getVillageProgress().darkForestFragmentObtained;
-    this.ui.updateUtilityItems({machete:true, lamp:true, whip:this.progress.whip});
+    this.ui.updateUtilityItems({machete:true, lamp:true, whip:this.progress.whip, 'forest-offerings':completed ? 0 : this.progress.foods.size});
     const status=completed?'Fragmento a salvo':`Ofrendas ${this.progress.foods.size}/4`;
     this.updateLabel(this.objectives,status+(remain?` · Antorcha ${remain} s`:''));
   }

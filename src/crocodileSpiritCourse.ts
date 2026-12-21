@@ -93,7 +93,8 @@ export function collectSpiritScale(state:SpiritState):boolean {
   state.scales|=1<<target.index;
   return true;
 }
-function returnToSpiritRefuge(state:SpiritState) {
+/** A local retry only resets position and cadence; keeps secured scales. */
+export function returnToSpiritRefuge(state:SpiritState):void {
   const point=SPIRIT_REFUGES[state.safe];
   state.x=point.x;state.y=point.y;
   state.gallery=spiritGallery(point.x);state.clock=0;

@@ -3,6 +3,7 @@ import { raisedTouchY } from '../touchControlLayout';
 import { onTouchControlsHidden, registerTouchControl } from '../touchControlVisibility';
 import { paintLitBuoy } from '../voyageMarkers';
 import * as Phaser from 'phaser';
+import { getAdventureLives, loseAdventureLife } from '../adventureLives';
 import { characters, type CharacterId } from '../gameData';
 import { createPlayableUi, preloadPlayableUiAssets, type PlayableUiController } from '../playableSceneUi';
 import { claimCoins } from '../coinWallet';
@@ -338,7 +339,11 @@ export class EmeraldVoyageScene extends Phaser.Scene {
   private refreshHud():void {
     const count=voyageSealCount(this.progress);
     const status='MAR ESMERALDA · SELLOS '+count+'/2';
-    if(this.status!==status){this.ui.updateStatus(status);this.status=status;}
+    if(this.status!==status){
+      this.ui.updateStatus(status);
+      this.ui.updateUtilityItems({'tide-seal':getVillageProgress().seaFragmentObtained ? 0 : count});
+      this.status=status;
+    }
     const current=nearestSeaSite(this.boat,SEAL_RANGE);
     const target=this.targetForCompass();
     const name=VOYAGE_SITES.find(site=>site.point===target)?.name??'';
@@ -462,6 +467,12 @@ export class EmeraldVoyageScene extends Phaser.Scene {
     this.cameras.main.flash(140,184,134,91);
     if(energy)return;
     this.ending=true;
+    if(loseAdventureLife()==='game-over'){
+      const source=this.scene.key;
+      this.scene.pause(source);
+      this.scene.launch('GameOverScene',{characterId:this.characterId,sourceSceneKey:source,lifeAlreadyLost:true});
+      return;
+    }
     this.cameras.main.fadeOut(370,13,41,52);
     this.time.delayedCall(500,()=>{
       this.boat=createBoat(this.progress.checkpoint);
@@ -472,7 +483,7 @@ export class EmeraldVoyageScene extends Phaser.Scene {
       this.cameraTarget.setPosition(this.boat.x,this.boat.y);
       this.cameras.main.centerOn(this.boat.x,this.boat.y).fadeIn(430,13,41,52);
       this.ending=false;
-      this.say('La corriente te ha devuelto al último punto seguro. Conservas sellos y monedas.',4400);
+      this.say(`La corriente te devolvió al último punto seguro. Vidas restantes: ${getAdventureLives()}.`,4400);
     });
   }
 

@@ -1,3 +1,4 @@
+import { createAdventureLivesBadge, preloadAdventureHeart } from '../adventureLifeArt';
 import { addJewelShard, preloadJewelShard } from '../jewelShardArt';
 import { createMagicTouchButton, preloadMagicTouchControls, bindMagicTouchFeedback, type MagicTouchKind } from '../magicTouchControls';
 import { raisedTouchY } from '../touchControlLayout';
@@ -8,7 +9,7 @@ import { getCharacterPlatformAssets, getCharacterDisplayScale } from '../charact
 import { type CharacterId } from '../gameData';
 import { getVillageProgress, setVillageEnergy } from '../villageProgress';
 import {
-  createVolcanoState, advanceVolcano, volcanoVentState, volcanoSection, volcanoLiftSolid, volcanoFireLaneX, VOLCANO_WIDTH, VOLCANO_HEIGHT, VOLCANO_LAVA_Y,
+  createVolcanoState, retryVolcanoAtCheckpoint, advanceVolcano, volcanoVentState, volcanoSection, volcanoLiftSolid, volcanoFireLaneX, VOLCANO_WIDTH, VOLCANO_HEIGHT, VOLCANO_LAVA_Y,
   VOLCANO_FLOORS, VOLCANO_STONES, VOLCANO_CRATE, VOLCANO_GATE, VOLCANO_CHECKPOINTS,
   VOLCANO_PLATE, VOLCANO_JEWEL, VOLCANO_VENTS, VOLCANO_SECTIONS, VOLCANO_LIFTS, VOLCANO_COVERS, VOLCANO_FIRE_LANES,
   type VolcanoSolid, type VolcanoState
@@ -95,6 +96,7 @@ export class FireVolcanoScene extends Phaser.Scene {
 
   preload(): void {
     preloadMagicTouchControls(this);
+    preloadAdventureHeart(this);
     preloadCoinIcon(this);
     if (!this.textures.exists(BACKDROP))
       this.load.image(BACKDROP, './assets/world/fire-lands/volcano/cavern.webp');
@@ -189,6 +191,9 @@ export class FireVolcanoScene extends Phaser.Scene {
       this.touchJump = false;
     };
     onTouchControlsHidden(this, clear);
+    const retry=()=>this.retryAtTotem();
+    this.events.on('adventure-retry',retry);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>this.events.off('adventure-retry',retry));
     this.events.on(Phaser.Scenes.Events.SLEEP, clear);
     this.input.on('pointerup', release);
     this.input.on('pointerupoutside', release);
@@ -261,6 +266,25 @@ export class FireVolcanoScene extends Phaser.Scene {
       this.time.delayedCall(500, () =>
         this.scene.start('FireJewelRevealScene', { characterId: this.characterId }));
     }
+  }
+
+  private retryAtTotem():void {
+    if(!this.state.defeated)return;
+    retryVolcanoAtCheckpoint(this.state);
+    this.left=false;
+    this.lastHit=this.state.hitCount;
+    this.lastCheckpoint=this.state.checkpoint;
+    this.lastGateOpen=this.state.gateOpen;
+    this.touchL.clear();this.touchR.clear();this.touchJump=false;
+    if(this.cursors)Object.values(this.cursors).forEach(k=>k.reset());
+    this.leftKey?.reset();this.rightKey?.reset();this.jumpKey?.reset();this.exitKey?.reset();
+    this.cameraX=Phaser.Math.Clamp(this.state.x+140,480,VOLCANO_WIDTH-480);
+    this.mainCamera.shakeEffect.reset();
+    this.mainCamera.fadeEffect.reset();
+    this.mainCamera.centerOn(this.cameraX,VOLCANO_HEIGHT/2).fadeIn(340,29,17,14);
+    this.background.setX(this.cameraX).setTilePosition(this.cameraX*.38,0);
+    this.renderWorld();
+    this.renderHud();
   }
 
   private goBack(): void {
@@ -452,7 +476,8 @@ export class FireVolcanoScene extends Phaser.Scene {
     createCoinBadge(this, w - x(626), x(75), uiScale);
     this.add.text(w - x(496), x(41), 'PROTECCIÓN', font(16, PAL.muted, true));
     this.heartIcons = [0, 1, 2].map(n =>
-      this.add.text(w - x(499) + x(n * 42), x(64), '♥', font(37, PAL.ember, true)));
+      this.add.text(w - x(499) + x(n * 37), x(67), '◆', font(31, PAL.ember, true)));
+    createAdventureLivesBadge(this,w-x(291),x(97),uiScale,true);
     const exit = this.add.text(w - x(58), x(48), '←  Volver al exterior', {
       ...font(21, PAL.cream, true), backgroundColor: '#482631', padding: {x: x(17), y: x(13)}
     }).setOrigin(1, 0).setInteractive({ useHandCursor: true });

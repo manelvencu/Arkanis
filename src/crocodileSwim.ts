@@ -54,6 +54,15 @@ export function newRiverSwim(p:RiverPoint,top=0):RiverSwimState {
   return {x:p.x,y:p.y,viewTop:top,heading:Math.PI/2,clock:0,drift:0,hit:undefined,landed:undefined,finished:false};
 }
 
+/** Local life restarts at the last dry shelter, not in the live hitbox of a hazard. */
+export function retryRiverSwim(spawn:RiverPoint,terrain:RiverSwimTerrain,lastDocked?:RiverBank):RiverSwimState {
+  if(!lastDocked)return newRiverSwim(spawn);
+  const state=newRiverSwim(lastDocked,clampN(lastDocked.y-terrain.view*.5,0,terrain.height-terrain.view));
+  state.landed=lastDocked;
+  state.heading=lastDocked.water.x>lastDocked.x?0:Math.PI;
+  return state;
+}
+
 const bankAt = (t:RiverSwimTerrain,p:RiverPoint) => t.banks.find(b=>((p.x-b.x)/b.rx)**2+((p.y-b.y)/b.ry)**2<=1.02);
 const wet = (g:RiverGround) => g==='water'||g==='shallow';
 

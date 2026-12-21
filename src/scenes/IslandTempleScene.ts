@@ -1,3 +1,4 @@
+import { createAdventureLivesBadge, preloadAdventureHeart } from '../adventureLifeArt';
 import { addJewelShard, preloadJewelShard } from '../jewelShardArt';
 import * as Phaser from 'phaser';
 import type { CharacterId } from '../gameData';
@@ -55,6 +56,7 @@ export class IslandTempleScene extends Phaser.Scene {
     this.load.image(DAIS_ART,'./assets/world/island-temple/mirror-dais.webp');
     preloadJewelShard(this, 'island');
     preloadCoinIcon(this);
+    preloadAdventureHeart(this);
   }
 
   create():void {
@@ -69,6 +71,7 @@ export class IslandTempleScene extends Phaser.Scene {
     this.center(960,82,'TEMPLO DE LA LUZ',53,'#fae3a7');
     this.center(960,136,'Ilumina el prisma. Lleva cada rayo a su sello y el dorado hasta el altar.',26,'#e5e3c9');
     createCoinBadge(this,1670,63,.93);
+    createAdventureLivesBadge(this, 1540, 63, .92);
     for (const cell of [...LIGHT_MIRRORS,...LIGHT_SEALS,SUN_SOURCE,SUN_ALTAR,SUN_PRISM]) {
       const {x,y}=screenPoint(cell), big=cell===SUN_SOURCE||cell===SUN_ALTAR;
       this.add.ellipse(x,y+8,big?95:82,big?72:62,0x0b1911,.66);

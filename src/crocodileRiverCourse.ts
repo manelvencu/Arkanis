@@ -33,6 +33,9 @@ export const RIVER_BANKS=[
   {id:'timber',name:'Remanso de los Troncos',x:156,y:9050,rx:116,ry:150,water:p(284,9064),heal:100,challenge:'logs'},
 ] as const;
 
+/** Golden heart is inland, beyond the eddy shore's landing point. */
+export const RIVER_LIFE_REWARD={id:'river',bank:'eddy-bank',x:169,y:6850} as const;
+
 /** The map and the movement model share the same closed ellipses. */
 export const RIVER_ROCKS=[
   {id:'north-bank-rock',x:553,y:551,rx:23,ry:33},

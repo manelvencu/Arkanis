@@ -1,3 +1,4 @@
+import { createAdventureLivesBadge, preloadAdventureHeart } from '../adventureLifeArt';
 import { INTERIOR_WALK_SPEED, useGridControlledBody } from '../interiorWalking';
 import { createMagicTouchButton, preloadMagicTouchControls, bindMagicTouchFeedback } from '../magicTouchControls';
 import { raisedTouchY } from '../touchControlLayout';
@@ -90,6 +91,7 @@ export abstract class CabinInteriorScene extends Phaser.Scene {
 
   preload(): void {
     preloadCoinIcon(this);
+    preloadAdventureHeart(this);
     preloadMagicTouchControls(this);
     const p = this.cabinConfig.assetPrefix;
     const background = this.cabinConfig.sceneKey === 'CabinTwoScene'
@@ -133,6 +135,7 @@ export abstract class CabinInteriorScene extends Phaser.Scene {
     this.events.on(Phaser.Scenes.Events.SLEEP, clearTouch);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.SLEEP, clearTouch));
     createCoinBadge(this, ROOM_WIDTH - 60, 33, .55);
+    createAdventureLivesBadge(this, ROOM_WIDTH - 140, 33, .55);
     this.cameras.main.fadeIn(220, 18, 12, 8);
   }
 

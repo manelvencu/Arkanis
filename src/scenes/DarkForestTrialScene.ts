@@ -45,6 +45,8 @@ export class DarkForestTrialScene extends Phaser.Scene {
   private tokenSet=new Set<number>();
   private scaleBeam?:Phaser.GameObjects.Graphics;
   private scales?:Phaser.GameObjects.Image;
+  private panWeights:Phaser.GameObjects.Image[]=[];
+  private counterweight?:Phaser.GameObjects.Image;
   private weightScene?:Phaser.GameObjects.Graphics;
   private weightText?:Phaser.GameObjects.Text;
   private rack:Hotkey[]=[];
@@ -68,7 +70,7 @@ export class DarkForestTrialScene extends Phaser.Scene {
   init({characterId='tiana',trial='duende'}:{characterId?:CharacterId;trial?:ForestFood}={}):void{
     this.characterId=characterId;this.trial=trial;this.info=trialInfo[trial];
     this.buttons=[];this.jars=[];this.rack=[];this.branches=[];this.cardButtons=[];this.knotLights=[];
-    this.goblin=undefined;this.scaleBeam=undefined;this.scales=undefined;this.weightScene=undefined;this.weightText=undefined;this.birdNote=undefined;this.echoTrail=undefined;
+    this.goblin=undefined;this.scaleBeam=undefined;this.scales=undefined;this.panWeights=[];this.counterweight=undefined;this.weightScene=undefined;this.weightText=undefined;this.birdNote=undefined;this.echoTrail=undefined;
     this.focus=0;this.round=0;this.done=false;this.leaving=false;this.epoch++;
     this.jarPhase='ready';this.answer=0;this.tokenSet.clear();this.balanceLock=false;
     this.scaleAngle=0;this.scaleTarget=0;this.notes=[];this.played=[];this.singing=false;this.hasHeard=false;this.songLock=false;
@@ -81,7 +83,7 @@ export class DarkForestTrialScene extends Phaser.Scene {
     loadPaint('room-'+this.trial);
     if(this.trial==='duende'){loadPaint(trialProps[0]);loadPaint(trialProps[4]);}
     if(this.trial==='balanza'){
-      loadPaint(trialProps[1]);loadPaint('weight','./assets/world/frozen-mountains/rock.webp');
+      loadPaint(trialProps[1]);loadPaint('weight');
     }
     if(this.trial==='melodia')loadPaint(trialProps[2]);
     if(this.trial==='parejas')loadPaint(trialProps[3]);
@@ -279,20 +281,25 @@ export class DarkForestTrialScene extends Phaser.Scene {
 
   private createBalance():void{
     this.scaleBeam=this.add.graphics().setDepth(-1);
-    if(this.textures.exists(trialPaint('scale')))this.scales=this.add.image(CX,386,trialPaint('scale'))
+    if(this.textures.exists(trialPaint('scale')))this.scales=this.add.image(CX,360,trialPaint('scale'))
       .setOrigin(.5,.22).setDisplaySize(850,375).setDepth(1);
 
     this.weightScene=this.add.graphics().setDepth(2);
-    this.weightText=this.label(CX,623,'',31,'#dce8c9');
+    this.weightText=this.label(CX,681,'',29,'#ffe9b2').setDepth(4);
+    if(this.textures.exists(trialPaint('weight'))){
+      this.panWeights=Array.from({length:6},()=>this.add.image(0,0,trialPaint('weight'))
+        .setDisplaySize(36,48).setDepth(3).setVisible(false));
+      this.counterweight=this.add.image(0,0,trialPaint('weight')).setDisplaySize(75,90).setDepth(3);
+    }
     for(let i=0;i<6;i++){
       const x=410+i*220;
       const weight=this.textures.exists(trialPaint('weight'))?this.add.image(x,752,trialPaint('weight'))
-        .setDisplaySize(140,113).setAngle(i%2?-6:4):undefined;
+         .setDisplaySize(71+i*4,89+i*3).setAngle(i%2?-3:2):undefined;
       const button=this.button(x,750,174,115,'',()=>{
         if(this.tokenSet.has(i))this.tokenSet.delete(i);else this.tokenSet.add(i);
         this.refreshBalance();
       },()=>!this.balanceLock&&!this.done,'piece');
-      button.art=weight;
+      button.art=weight;button.label.setDepth(4).setFontStyle('bold');
       this.rack.push(button);
     }
     this.primary.enabled=()=>this.done||(!this.balanceLock&&this.tokenSet.size>0);
@@ -315,9 +322,9 @@ export class DarkForestTrialScene extends Phaser.Scene {
     const g=this.scaleBeam,b=this.weightScene;if(!g||!b)return;
     g.clear();b.clear();
     const swing=this.scales?this.scaleAngle*.56:this.scaleAngle;
-    const x0=this.scales?691:612,x1=this.scales?1229:1308,ym=386;
+    const x0=this.scales?691:612,x1=this.scales?1229:1308,ym=this.scales?360:393;
     const y0=ym-Math.sin(swing)*(CX-x0),y1=ym+Math.sin(swing)*(x1-CX);
-    g.fillStyle(0x0b1214,.8).fillEllipse(960,676,540,36);
+    g.fillStyle(0x0b1214,.8).fillEllipse(960,647,540,32);
     if(this.scales)this.scales.setRotation(swing);
     else {
       g.fillStyle(0x72583f,1).fillTriangle(883,597,960,373,1037,597);
@@ -332,15 +339,23 @@ export class DarkForestTrialScene extends Phaser.Scene {
       }
     }
     const moving=[...this.tokenSet].sort((a,b)=>a-b);
+    this.panWeights.forEach((a,i)=>a.setVisible(i<moving.length));
     moving.forEach((token,i)=>{
-      const xx=x0+((i%3)-1)*54,yy=y0+(this.scales?156:111)-Math.floor(i/3)*33;
-      b.fillStyle(plateColors[token],1).fillRoundedRect(xx-24,yy-24,48,42,10);
-      b.lineStyle(2,0xe4ddbb,.76).strokeRoundedRect(xx-24,yy-24,48,42,10);
+      const xx=x0+((i%3)-1)*43,yy=y0+(this.scales?156:111)-Math.floor(i/3)*26;
+      if(this.panWeights[i])this.panWeights[i].setPosition(xx,yy-2).setDisplaySize(33+token*2,44+token*2);
+      else {
+        b.fillStyle(plateColors[token],1).fillRoundedRect(xx-20,yy-24,40,42,10);
+        b.lineStyle(2,0xe4ddbb,.76).strokeRoundedRect(xx-20,yy-24,40,42,10);
+      }
     });
     const fixedY=y1+(this.scales?91:56);
-    b.fillStyle(0x627359,1).fillRoundedRect(x1-58,fixedY,116,69,20);
-    b.lineStyle(3,0xb5b797,.8).strokeRoundedRect(x1-58,fixedY,116,69,20);
-    b.lineStyle(4,0x364535,1).strokeCircle(x1,fixedY+34,19);
+    if(this.counterweight)this.counterweight.setPosition(x1,fixedY+35);
+    else {
+      b.fillStyle(0x627359,1).fillRoundedRect(x1-58,fixedY,116,69,20);
+      b.lineStyle(3,0xb5b797,.8).strokeRoundedRect(x1-58,fixedY,116,69,20);
+      b.lineStyle(4,0x364535,1).strokeCircle(x1,fixedY+34,19);
+    }
+
   }
   private weigh():void{
     if(this.balanceLock||this.done||!this.tokenSet.size)return;

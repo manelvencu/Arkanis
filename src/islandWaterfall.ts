@@ -2,6 +2,8 @@ import { islandPoint as p, type IslandPoint } from './islandAdventure.ts';
 
 export const FALLS_START = p(81,287);
 export const FALLS_LOOKOUT = p(422,352);
+/** In the optional lookout bend, beyond the main route to the prism. */
+export const FALLS_GOLD_HEART = p(438,366);
 export const FALLS_REFUGE = p(809,815);
 export const FALLS_PRISM = p(1238,459);
 export const FALLS_SHORTCUT = p(1240,425);
