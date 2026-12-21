@@ -8,7 +8,8 @@ const CONTROL_ROWS = [
   ['Saltar', 'Mayús', 'B'],
   ['Vela / remo', 'V', 'X'],
   ['Mapa', 'M', 'Y'],
-  ['Portajoyas', 'J', 'START']
+  ['Menú de pausa', 'P', 'START'],
+  ['Portajoyas', 'J', 'Toca el título en pantalla']
 ] as const;
 const bound = new WeakSet<Phaser.Game>();
 
@@ -30,7 +31,7 @@ function el<T extends keyof HTMLElementTagNameMap>(tag: T, text?: string): HTMLE
   return node;
 }
 
-export function openPlayerHelp(game: Phaser.Game): void {
+export function openPlayerHelp(game: Phaser.Game, options:{closeLabel?:string}={}): void {
   if(document.getElementById(HELP_ID))return;
   const before = document.activeElement;
   const dialog=el('dialog');
@@ -57,7 +58,7 @@ export function openPlayerHelp(game: Phaser.Game): void {
   const more=el('p');
   more.append(el('kbd','?'),document.createTextNode(' Abre esta guía. '),el('kbd','Esc'),document.createTextNode(' La cierra.'));
   dialog.append(more);
-  const close=el('button','Volver al juego');
+  const close=el('button',options.closeLabel??'Volver al juego');
   close.type='button';
   close.onclick=()=>dialog.close();
   dialog.append(close);

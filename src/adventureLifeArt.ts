@@ -4,7 +4,7 @@ import {
 } from './adventureLives';
 
 export const ADVENTURE_HEART_TEXTURE = 'adventure-life-golden-stone';
-export const ADVENTURE_HEART_ART = './assets/ui/hud/life-heart-golden-stone.svg';
+export const ADVENTURE_HEART_ART = './assets/ui/hud/life-heart-golden-stone.svg?v=oro';
 
 export function preloadAdventureHeart(scene: Phaser.Scene): void {
   if (!scene.textures.exists(ADVENTURE_HEART_TEXTURE)) scene.load.svg(ADVENTURE_HEART_TEXTURE, ADVENTURE_HEART_ART);
@@ -32,8 +32,8 @@ export function collectAdventureHeart(id: AdventureHeartId, image?: Phaser.GameO
 /** Separate from the energy gauge, coins and local challenge protection. */
 export function createAdventureLivesBadge(scene: Phaser.Scene, x: number, y: number, scale = 1, compact = false):
   Phaser.GameObjects.Container {
-  const size = (compact ? 48 : 35) * scale;
-  const icon = scene.add.image(-19 * scale, 0, ADVENTURE_HEART_TEXTURE).setDisplaySize(size, size);
+  const size = (compact ? 53 : 39) * scale;
+  const icon = scene.add.image(-20 * scale, 0, ADVENTURE_HEART_TEXTURE).setDisplaySize(size, size);
   const number = scene.add.text(7 * scale, 0, '', {
     fontFamily: 'Georgia, Times New Roman, serif', fontSize: `${(compact ? 38 : 25) * scale}px`,
     color: compact ? '#301b10' : '#ffe4aa', fontStyle: 'bold',

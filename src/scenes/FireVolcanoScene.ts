@@ -1,10 +1,10 @@
-import { createAdventureLivesBadge, preloadAdventureHeart } from '../adventureLifeArt';
+import { createAdventureHeader, preloadAdventureHeader } from '../adventureHud';
+import { characters } from '../gameData';
 import { addJewelShard, preloadJewelShard } from '../jewelShardArt';
 import { createMagicTouchButton, preloadMagicTouchControls, bindMagicTouchFeedback, type MagicTouchKind } from '../magicTouchControls';
 import { raisedTouchY } from '../touchControlLayout';
 import { onTouchControlsHidden } from '../touchControlVisibility';
 import * as Phaser from 'phaser';
-import { createCoinBadge, preloadCoinIcon } from '../coinWalletHud';
 import { getCharacterPlatformAssets, getCharacterDisplayScale } from '../characterAssets';
 import { type CharacterId } from '../gameData';
 import { getVillageProgress, setVillageEnergy } from '../villageProgress';
@@ -96,8 +96,7 @@ export class FireVolcanoScene extends Phaser.Scene {
 
   preload(): void {
     preloadMagicTouchControls(this);
-    preloadAdventureHeart(this);
-    preloadCoinIcon(this);
+    preloadAdventureHeader(this);
     if (!this.textures.exists(BACKDROP))
       this.load.image(BACKDROP, './assets/world/fire-lands/volcano/cavern.webp');
     if (!this.textures.exists(BASALT))
@@ -456,31 +455,28 @@ export class FireVolcanoScene extends Phaser.Scene {
     const worldBefore = new Set(this.children.getAll());
     const uiScale = w / 1920;
     const x = (n: number): number => n * uiScale;
-    const paint = this.add.graphics();
-    paint.fillStyle(0x160f1c, 0.91).fillRoundedRect(x(34), x(22), w - x(68), x(110), x(19));
-    paint.lineStyle(x(2), 0xb56a4c, 0.78).strokeRoundedRect(x(34), x(22), w - x(68), x(110), x(19));
-    paint.lineStyle(x(1.2), 0xe7a475, 0.2).strokeRoundedRect(x(40), x(27), w - x(80), x(100), x(14));
+    const header = createAdventureHeader(this,characters.find(c=>c.id===this.characterId)?.name??'');
+    header.updateStatus('CÁMARA DEL FUEGO');
+    const paint = this.add.graphics().setDepth(1000);
+    paint.fillStyle(0x160f1c, 0.91).fillRoundedRect(x(154), x(131), w - x(308), x(62), x(19));
+    paint.lineStyle(x(2), 0xb56a4c, 0.78).strokeRoundedRect(x(154), x(131), w - x(308), x(62), x(19));
     const font = (size: number, color: string, bold = false): Phaser.Types.GameObjects.Text.TextStyle => ({
       fontFamily: 'Arial, sans-serif', fontSize: `${x(size)}px`, color, fontStyle: bold ? 'bold' : 'normal'
     });
-    this.add.text(x(67), x(41), 'LAS TIERRAS DEL FUEGO', font(16, PAL.amber, true));
-    this.add.text(x(64), x(65), 'La Fragua del Volcán', font(34, PAL.cream, true));
-    this.chapterText = this.add.text(w / 2, x(49), chapterLabel(0), font(22, PAL.cream, true)).setOrigin(0.5, 0);
-    paint.lineStyle(x(2), 0x947067, 0.75).beginPath().moveTo(w / 2 - x(90), x(96))
-      .lineTo(w / 2 + x(90), x(96)).strokePath();
+    this.chapterText = this.add.text(x(185), x(162), chapterLabel(0), font(24, PAL.cream, true)).setOrigin(0,.5).setDepth(1004);
+    paint.lineStyle(x(2), 0x947067, 0.75).beginPath().moveTo(w / 2 - x(90), x(162))
+      .lineTo(w / 2 + x(90), x(162)).strokePath();
     this.trailIcons = VOLCANO_CHECKPOINTS.map((_, i) => {
       const progress = i / Math.max(1, VOLCANO_CHECKPOINTS.length - 1);
-      return this.add.circle(w / 2 + x(-90 + progress * 180), x(96), x(7), 0x70464a)
+      return this.add.circle(w / 2 + x(-90 + progress * 180), x(162), x(7), 0x70464a).setDepth(1004)
         .setStrokeStyle(x(1.8), 0xbc8b73);
     });
-    createCoinBadge(this, w - x(626), x(75), uiScale);
-    this.add.text(w - x(496), x(41), 'PROTECCIÓN', font(16, PAL.muted, true));
+    this.add.text(w - x(555), x(162), 'PROTECCIÓN', font(16, PAL.muted, true)).setOrigin(1,.5).setDepth(1004);
     this.heartIcons = [0, 1, 2].map(n =>
-      this.add.text(w - x(499) + x(n * 37), x(67), '◆', font(31, PAL.ember, true)));
-    createAdventureLivesBadge(this,w-x(291),x(97),uiScale,true);
-    const exit = this.add.text(w - x(58), x(48), '←  Volver al exterior', {
+      this.add.text(w - x(528) + x(n * 29), x(162), '◆', font(25, PAL.ember, true)).setOrigin(.5,.5).setDepth(1004));
+    const exit = this.add.text(w - x(175), x(162), '←  Volver al exterior', {
       ...font(21, PAL.cream, true), backgroundColor: '#482631', padding: {x: x(17), y: x(13)}
-    }).setOrigin(1, 0).setInteractive({ useHandCursor: true });
+    }).setOrigin(1, .5).setDepth(1004).setInteractive({ useHandCursor: true });
     exit.on('pointerdown', () => this.goBack());
     const touch = (kind: MagicTouchKind, cx: number, diameter: number, callback: (pointer: Phaser.Input.Pointer) => void): void => {
       const btn = createMagicTouchButton(this,cx,raisedTouchY(h - x(145),w),x(diameter),kind);

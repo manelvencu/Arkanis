@@ -1,3 +1,4 @@
+import { registerAdventureMapPosition } from '../adventurePause';
 import * as Phaser from 'phaser';
 import { addAdventureHeart, collectAdventureHeart, preloadAdventureHeart } from '../adventureLifeArt';
 import { getCharacterAssets, getCharacterDisplayScale } from '../characterAssets';
@@ -127,6 +128,7 @@ export class CrocodileRiverScene extends Phaser.Scene {
     this.avatar=this.add.sprite(s.x,s.y,art('swim-'+this.characterId),12).setDepth(9);
     this.paintHero(false);
     const name=characters.find(c=>c.id===this.characterId)?.name??characters[0].name;
+    registerAdventureMapPosition(this,()=>this.state);
     this.ui=createPlayableUi(this,this.characterId,name,getVillageProgress().energy,{carpetOwned:false});
     this.ui.updateStatus('RÍO DE LOS COCODRILOS');
     this.notice=this.label(960,892,27);

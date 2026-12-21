@@ -1,3 +1,4 @@
+import { registerAdventureMap } from '../adventurePause';
 import * as Phaser from 'phaser';
 import { getAdventureLives, loseAdventureLife } from '../adventureLives';
 import { characters, type CharacterId } from '../gameData';
@@ -249,15 +250,14 @@ export class IslandReturnVoyageScene extends Phaser.Scene {
         this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>keyboard.off('keydown-'+key,cb));
       };
       bind('SPACE',()=>this.interact());bind('ENTER',()=>this.interact());
-      bind('V',()=>this.toggleSail());bind('M',()=>this.toggleMap());
-      bind('ESC',()=>{if(this.map)this.toggleMap();});
+      bind('V',()=>this.toggleSail());
     }
     const show=<T extends Phaser.GameObjects.GameObject>(v:T):T=>{this.ui.showOnUiCamera(v);return v;};
     const text=(x:number,y:number,value:string,size:number,bg?:string)=>
       show(this.add.text(x,y,value,{fontFamily:FONT,fontSize:size+'px',color:'#fff2d5',backgroundColor:bg,
         padding:bg?{x:20,y:10}:undefined,align:'center',stroke:'#183d43',strokeThickness:bg?0:4})
         .setOrigin(.5).setScrollFactor(0).setDepth(1260));
-    text(960,144,'MAPA · M',24,'#173844e8').setInteractive({useHandCursor:true}).on('pointerdown',()=>this.toggleMap());
+    registerAdventureMap(this,{toggle:()=>this.toggleMap(),isOpen:()=>!!this.map,allowed:()=>!this.busy});
     this.compass=text(960,218,'',30);
     this.hint=text(960,980,'',28,'#152c36e9').setWordWrapWidth(1000);
     this.sailButton=show(createMagicTouchButton(this,1690,raisedTouchY(681),112,'sail')

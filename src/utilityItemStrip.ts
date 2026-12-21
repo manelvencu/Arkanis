@@ -12,8 +12,8 @@ export function preloadUtilityIcons(scene: Phaser.Scene): void {
   }
 }
 
-export function createUtilityItemStrip(scene: Phaser.Scene, width: number) {
-  const y = 201, gap = 64, right = width-114;
+export function createUtilityItemStrip(scene: Phaser.Scene, right: number) {
+  const y = 86, gap = 62;
   const group = scene.add.container(0, y).setScrollFactor(0).setDepth(1010).setName('utility-items-hud').setVisible(false);
   const plate = scene.add.graphics();
   group.add(plate);
@@ -21,23 +21,25 @@ export function createUtilityItemStrip(scene: Phaser.Scene, width: number) {
     const icon = scene.add.image(0, 0, utilityTexture('carpet'));
     const quantity = scene.add.text(0, 17, '', {
       fontFamily:'Arial',fontSize:'21px',fontStyle:'bold',color:'#fff4c4',
-      backgroundColor:'#16232c',stroke:'#0b141a',strokeThickness:2,padding:{x:4,y:2}
+      backgroundColor:'#4b351d',stroke:'#24170f',strokeThickness:2,padding:{x:4,y:2}
     }).setOrigin(1,.5);
     group.add([icon,quantity]);
     return {icon,quantity,id:undefined as UtilityItem|undefined};
   });
   let signature = '';
+  let leftEdge=right;
   function render(items: UtilityItems): void {
     const shown = visibleUtilityItems(items).slice(0, slots.length);
     const next = shown.map(x=>x.id+':'+x.count).join('|');
     if (signature === next) return;
     signature=next;
+    leftEdge=right-shown.length*gap;
     group.setVisible(shown.length>0);
     plate.clear();
     if (shown.length) {
-      const left = right-shown.length*gap;
-      plate.fillStyle(0x101923,.86).fillRoundedRect(left,-28,shown.length*gap+10,56,11);
-      plate.lineStyle(2,0xc1a36a,.86).strokeRoundedRect(left,-28,shown.length*gap+10,56,11);
+      const left = leftEdge;
+      plate.fillStyle(0x2d2117,.9).fillRoundedRect(left,-28,shown.length*gap+10,56,11);
+      plate.lineStyle(2,0x725229,.95).strokeRoundedRect(left,-28,shown.length*gap+10,56,11);
       for(let i=1;i<shown.length;i++)plate.lineStyle(1,0xc4a96a,.25).lineBetween(left+i*gap+5,-20,left+i*gap+5,20);
     }
     slots.forEach((slot,i) => {
@@ -66,5 +68,5 @@ export function createUtilityItemStrip(scene: Phaser.Scene, width: number) {
     if(scene.tweens.isTweening(icon))return;
     scene.tweens.add({targets:icon,scaleX:sx*1.23,scaleY:sy*1.23,duration:105,yoyo:true,ease:'Sine.easeInOut'});
   }
-  return {group,render,pointFor,pulse};
+  return {group,render,pointFor,pulse,leftEdge:()=>leftEdge};
 }

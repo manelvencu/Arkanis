@@ -1,6 +1,7 @@
 import { COIN_REGISTRY_KEY, observeCoinBalance } from './coinWallet';
 import * as Phaser from 'phaser';
 import './style.css';
+import { installAdventurePause } from './adventurePause';
 import { installGamepadSupport } from './gamepadSupport';
 import { installHiddenDevMenu } from './hiddenDevMenu';
 import { installTouchControlsShortcut } from './touchControlVisibility';
@@ -78,6 +79,7 @@ const config: Phaser.Types.Core.GameConfig = {
     postBoot: game => {
       installTouchControlsShortcut(game);
       installHiddenDevMenu(game);
+      installAdventurePause(game);
       installGamepadSupport(game);
       // Compatibility projection only: no scene reads Registry to restore money.
       const stop = observeCoinBalance(balance => game.registry.set(COIN_REGISTRY_KEY, balance));

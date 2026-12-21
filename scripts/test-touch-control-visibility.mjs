@@ -56,3 +56,14 @@ assert(!touchControlsVisible(),'a new game reads the persisted preference');
 fire();
 assert.equal(context.visible,false,'phase-hidden buttons stay hidden after showing the overlay');
 console.log('Touch toggle: trusted chord only, repeat guard, persistence, no menu changes, phase visibility and lifecycle.');
+
+const resumedScene={events:new EventEmitter()};
+let pauseResets=0;
+onTouchControlsHidden(resumedScene,()=>pauseResets++);
+const control=registerTouchControl(makeVisual());
+resumedScene.events.emit('adventure-pause-input-clear');
+assert.equal(pauseResets,1,'pausing releases touch input');
+assert.equal(control.visible,true,'pausing does not change the touch visibility preference');
+resumedScene.events.emit('shutdown');
+resumedScene.events.emit('adventure-pause-input-clear');
+assert.equal(pauseResets,1,'the pause reset is removed on scene shutdown');

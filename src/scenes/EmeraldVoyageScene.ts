@@ -2,6 +2,7 @@ import { createMagicTouchButton, setMagicTouchState } from '../magicTouchControl
 import { raisedTouchY } from '../touchControlLayout';
 import { onTouchControlsHidden, registerTouchControl } from '../touchControlVisibility';
 import { paintLitBuoy } from '../voyageMarkers';
+import { registerAdventureMap } from '../adventurePause';
 import * as Phaser from 'phaser';
 import { getAdventureLives, loseAdventureLife } from '../adventureLives';
 import { characters, type CharacterId } from '../gameData';
@@ -56,7 +57,6 @@ export class EmeraldVoyageScene extends Phaser.Scene {
   private controls!:Phaser.Types.Input.Keyboard.CursorKeys;
   private wasd?:Record<'up'|'down'|'left'|'right',Phaser.Input.Keyboard.Key>;
   private askedAction=false;
-  private askedMap=false;
   private askedSail=false;
   private askedTouchSail=false;
   private mapOpen=false;
@@ -78,7 +78,7 @@ export class EmeraldVoyageScene extends Phaser.Scene {
     this.enemies=[];this.vortices=[];this.fog=[];this.markers.clear();this.chest=undefined;
     this.message='';this.messageUntil=this.navTime=this.nextPaint=0;
     this.timeAtLastHit=-10000;
-    this.askedAction=this.askedMap=this.askedSail=this.askedTouchSail=this.mapOpen=this.ending=false;
+    this.askedAction=this.askedSail=this.askedTouchSail=this.mapOpen=this.ending=false;
     this.status='';
   }
 
@@ -120,10 +120,6 @@ export class EmeraldVoyageScene extends Phaser.Scene {
     const touch=this.ui.consumeShootRequest();
     const ask=this.askedAction||touch;
     this.askedAction=false;
-    if(this.askedMap){
-      this.askedMap=false;
-      this.toggleMap();
-    }
     const sailRequested=this.askedSail||this.askedTouchSail;
     this.askedSail=this.askedTouchSail=false;
     if(this.mapOpen)return;
@@ -164,16 +160,10 @@ export class EmeraldVoyageScene extends Phaser.Scene {
         this.events.once(Phaser.Scenes.Events.SHUTDOWN,()=>keyboard.off('keydown-'+key,callback));
       };
       bind('SPACE',()=>this.askedAction=true);
-      bind('M',()=>this.askedMap=true);
       bind('V',()=>this.askedSail=true);
-      bind('ESC',()=>{if(this.mapOpen)this.askedMap=true;});
     }
     const show=<T extends Phaser.GameObjects.GameObject>(object:T):T=>{this.ui.showOnUiCamera(object);return object;};
-    const button=(x:number,y:number,title:string)=>show(this.add.text(x,y,title,{
-      fontFamily:'Arial',fontSize:'24px',fontStyle:'bold',color:'#e4ffeb',
-      backgroundColor:'#10333adb',padding:{x:16,y:10}
-    }).setOrigin(.5).setScrollFactor(0).setDepth(1250).setInteractive({useHandCursor:true}));
-    button(960,144,'MAPA · M').on('pointerdown',()=>this.askedMap=true);
+    registerAdventureMap(this,{toggle:()=>this.toggleMap(),isOpen:()=>this.mapOpen,allowed:()=>!this.ending});
     this.sailButtonPressed=false;
     this.sailButton=show(createMagicTouchButton(this,1690,raisedTouchY(681),112,this.boat.sail?'sail':'row')
       .setScrollFactor(0).setDepth(1250));
@@ -505,7 +495,7 @@ export class EmeraldVoyageScene extends Phaser.Scene {
     }).setOrigin(.5));
     label(960,139,'CARTA DEL MAR ESMERALDA',39);
     const close=label(1638,145,'✕  M',23).setInteractive({useHandCursor:true});
-    close.on('pointerdown',()=>this.askedMap=true);
+    close.on('pointerdown',()=>this.toggleMap());
     const g=add(this.add.graphics());
     g.fillStyle(0x22666c,1).fillRoundedRect(origin.x,origin.y,W*s,H*s,13);
     for(let x=600;x<W;x+=640)g.lineStyle(1,0x76aeb1,.16).lineBetween(origin.x+x*s,origin.y,origin.x+x*s,origin.y+H*s);

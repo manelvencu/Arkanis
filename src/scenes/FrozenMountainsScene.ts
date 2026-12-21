@@ -1,3 +1,4 @@
+import { registerAdventureMapPosition } from '../adventurePause';
 import * as Phaser from 'phaser';
 import { getCharacterDisplayScale, getCharacterPlatformAssets } from '../characterAssets';
 import { createPlayableUi, preloadPlayableUiAssets, type PlayableUiController } from '../playableSceneUi';
@@ -125,6 +126,7 @@ export class FrozenMountainsScene extends Phaser.Scene {
     this.cursor=this.input.keyboard?.createCursorKeys();
     this.keys=this.input.keyboard?.addKeys('A,D,W,S,F,ENTER') as Record<string,Phaser.Input.Keyboard.Key>|undefined;
     const name=characters.find(c=>c.id===this.characterId)?.name??'';
+    registerAdventureMapPosition(this,()=>({x:this.state.x,y:0}));
     this.ui=createPlayableUi(this,this.characterId,name,this.state.energy,{controlsEnabled:false,carpetOwned:false});
     const before=new Set(this.children.getAll());
     this.makeHud(w,h);

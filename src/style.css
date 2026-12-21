@@ -79,3 +79,44 @@ canvas {
 #arkanis-player-help kbd { color: #ffe6aa; background: #1b312a; padding: .14em .33em; border: 1px solid #a68a4a80; border-radius: 4px; font-size: .88em; white-space: nowrap; }
 #arkanis-player-help button { display: block; margin: 1em 0 0 auto; border: 1px solid #bc9857; padding: .48em .76em; border-radius: 5px; background: #2a4739; color: #ffedc8; cursor: pointer; font: inherit; }
 #arkanis-player-help button:focus-visible { outline: 2px solid #ffe2a1; outline-offset: 3px; }
+
+#arkanis-adventure-pause {
+  width: min(420px, calc(100vw - 28px));
+  max-height: calc(100dvh - 26px);
+  box-sizing: border-box;
+  overflow: auto;
+  padding: clamp(16px, 3vw, 29px);
+  color: #f3e5be;
+  background: radial-gradient(ellipse at 50% 0, #3c301d, #17181a 78%);
+  border: 2px solid #cb9a52;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 3px #201914, 0 18px 70px #000b;
+  font: clamp(16px, 2.7vw, 22px)/1.2 "IM Fell English", Georgia, serif;
+  text-align: center;
+}
+#arkanis-adventure-pause.showing-map { width: min(830px, calc(100vw - 24px)); }
+#arkanis-adventure-pause::backdrop { background: #07070abf; }
+#arkanis-adventure-pause h1 { margin: .2em 0 .45em; color: #ffe4a0; font-size: 1.8em; }
+#arkanis-adventure-pause .pause-kicker { margin: 0; color: #e2bd73; font-size: .7em; letter-spacing: .14em; }
+#arkanis-adventure-pause .pause-actions { display:grid; gap:9px; }
+#arkanis-adventure-pause button {
+  min-height: 44px; padding: 8px 14px; cursor:pointer; font: inherit; color:#ffe9b5;
+  background: linear-gradient(#3c3120,#252019); border: 1px solid #a87b41; border-radius: 7px;
+}
+#arkanis-adventure-pause button:is(:hover,:focus-visible) { background:#544026; outline:2px solid #ffdc7f; outline-offset:1px; }
+#arkanis-adventure-pause .map-legend { margin:.48em 0 .7em; color:#ffdea0; font-size:.8em; }
+#arkanis-adventure-pause .adventure-map-art {
+  position:relative; margin:auto; display:grid; grid-template-columns:1fr;
+  max-height:54dvh; max-width:100%; overflow:hidden; width:auto; border:1px solid #a87b41; border-radius:6px;
+}
+#arkanis-adventure-pause .adventure-map-art.map-quadrants { grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; }
+.adventure-map-art img { display:block; width:100%; height:100%; object-fit:fill; min-height:0; }
+.adventure-map-art .map-position { position:absolute; width:10px; height:10px; border:2px solid #4b280c; box-shadow:0 0 9px #fff3a7; border-radius:100%; transform:translate(-50%,-50%); background:#ffe066; }
+#arkanis-adventure-pause svg { display:block; width:100%; max-height:54dvh; background:#172a2a; border:1px solid #a87b41; border-radius:6px; }
+#arkanis-adventure-pause svg text { fill:#fff0c1; font: 15px Georgia, serif; paint-order:stroke; stroke:#172a2a; stroke-width:3; stroke-linejoin:round; }
+#arkanis-adventure-pause svg polyline, #arkanis-adventure-pause svg .sea-map { stroke:#bc9d60; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+#arkanis-adventure-pause svg .map-landmark { fill:#b4d2cc; stroke:#173438; stroke-width:1.5; }
+#arkanis-adventure-pause svg .map-pin { fill:#ffe066; stroke:#51350e; stroke-width:2; }
+#arkanis-adventure-pause svg .map-river { stroke:#216b79; stroke-width:34; }
+#arkanis-adventure-pause svg .map-leader, #arkanis-adventure-pause svg .map-rapids { stroke:#7dadac; stroke-width:1.5; }
+#arkanis-adventure-pause svg .map-rapids { stroke:#ffce81; stroke-width:4; stroke-linecap:round; }

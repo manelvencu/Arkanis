@@ -1,9 +1,9 @@
-import { createAdventureLivesBadge, preloadAdventureHeart } from '../adventureLifeArt';
+import { createAdventureHeader, preloadAdventureHeader } from '../adventureHud';
+import { characters } from '../gameData';
 import { INTERIOR_WALK_SPEED, useGridControlledBody } from '../interiorWalking';
 import { createMagicTouchButton, preloadMagicTouchControls, bindMagicTouchFeedback } from '../magicTouchControls';
 import { raisedTouchY } from '../touchControlLayout';
 import { onTouchControlsHidden } from '../touchControlVisibility';
-import { createCoinBadge, preloadCoinIcon } from '../coinWalletHud';
 import { getCharacterAssets } from '../characterAssets';
 import * as Phaser from 'phaser';
 import type { CharacterId } from '../gameData';
@@ -90,8 +90,7 @@ export abstract class CabinInteriorScene extends Phaser.Scene {
   }
 
   preload(): void {
-    preloadCoinIcon(this);
-    preloadAdventureHeart(this);
+    preloadAdventureHeader(this);
     preloadMagicTouchControls(this);
     const p = this.cabinConfig.assetPrefix;
     const background = this.cabinConfig.sceneKey === 'CabinTwoScene'
@@ -134,8 +133,12 @@ export abstract class CabinInteriorScene extends Phaser.Scene {
     onTouchControlsHidden(this, clearTouch);
     this.events.on(Phaser.Scenes.Events.SLEEP, clearTouch);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.SLEEP, clearTouch));
-    createCoinBadge(this, ROOM_WIDTH - 60, 33, .55);
-    createAdventureLivesBadge(this, ROOM_WIDTH - 140, 33, .55);
+    const world=this.children.getAll().slice();
+    const hud=this.cameras.add(0,0,this.scale.width,this.scale.height,false,'training-cabin-hud');
+    hud.ignore(world);
+    const header=createAdventureHeader(this,characters.find(c=>c.id===this.characterId)?.name??'');
+    header.updateStatus('ENTRENAMIENTO · CABAÑA');
+    this.cameras.main.ignore(this.children.getAll().filter(o=>!world.includes(o)));
     this.cameras.main.fadeIn(220, 18, 12, 8);
   }
 

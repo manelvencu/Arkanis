@@ -1,9 +1,9 @@
 import type * as Phaser from 'phaser';
 import { observeCoinBalance } from './coinWallet';
 
-export function bindCoinCounter(text: Phaser.GameObjects.Text): void {
+export function bindCoinCounter(text: Phaser.GameObjects.Text, onChange?:()=>void): void {
   text.setName('coin-balance');
-  const stop = observeCoinBalance(balance => text.setText(String(balance)));
+  const stop = observeCoinBalance(balance => {text.setText(String(balance));onChange?.();});
   text.once('destroy', stop);
 }
 

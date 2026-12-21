@@ -1,3 +1,5 @@
+import { createAdventureHeader, preloadAdventureHeader } from '../adventureHud';
+import { characters } from '../gameData';
 import * as Phaser from 'phaser';
 import { getCharacterAssets, getCharacterDisplayScale } from '../characterAssets';
 import type { CharacterId } from '../gameData';
@@ -43,6 +45,7 @@ export class CrocodileFallsScene extends Phaser.Scene {
     this.lastRecoveryFrame=-1;
   }
   preload():void {
+    preloadAdventureHeader(this);
     preloadMagicTouchControls(this);
     if(!this.textures.exists(CHUTE))this.load.image(CHUTE,`${ART}/fall-vertical-chute.webp`);
     if(!this.textures.exists(SHORE))this.load.image(SHORE,`${ART}/fall-curtain-shore.webp`);
@@ -118,6 +121,8 @@ export class CrocodileFallsScene extends Phaser.Scene {
   }
   private land():void {
     this.phase='shore';this.awakeAt=this.time.now;
+    const header = createAdventureHeader(this,characters.find(c=>c.id===this.characterId)?.name??'');
+    header.updateStatus('RÍO DE LOS COCODRILOS · LA CASCADA');
     this.scenery.setTexture(SHORE).setDisplaySize(W,H);
     this.shadow=this.add.ellipse(RIVER_SHORE_RECOVERY.x,RIVER_SHORE_RECOVERY.y-9,127,33,0x172b27,.43).setDepth(3);
     this.avatar.setPosition(RIVER_SHORE_RECOVERY.x,RIVER_SHORE_RECOVERY.y).setAngle(0).setAlpha(1).setOrigin(.5,.88);

@@ -1,3 +1,5 @@
+import { createAdventureHeader, preloadAdventureHeader } from '../adventureHud';
+import { characters } from '../gameData';
 import * as Phaser from 'phaser';
 import type { CharacterId } from '../gameData';
 import { getDarkForestProgress, type ForestFood } from '../darkForestProgress';
@@ -77,6 +79,7 @@ export class DarkForestTrialScene extends Phaser.Scene {
     this.cards=createForestPairs();
   }
   preload():void {
+    preloadAdventureHeader(this);
     const loadPaint=(item:string,path=PAINT_ROOT+'trial-'+item+'.webp')=>{
       if(!this.textures.exists(trialPaint(item)))this.load.image(trialPaint(item),path);
     };
@@ -97,10 +100,9 @@ export class DarkForestTrialScene extends Phaser.Scene {
     this.add.rectangle(CX,H/2,W,H,0x08100d,.13).setDepth(-9);
     this.cameras.main.setBackgroundColor('#0b1520');
     // Stone jewel-frame, with more contrast around controls than behind the room.
-    this.frame(ink,513,43,894,174,0x1b251e,.91);
+    const header = createAdventureHeader(this,characters.find(c=>c.id===this.characterId)?.name??'');
+    header.updateStatus(this.info.title.toLocaleUpperCase('es'));
     this.frame(ink,255,850,1410,165,0x182319,.92);
-    this.label(CX,81,'BOSQUE OSCURO  ·  CUEVA DE LAS OFRENDAS',24,'#c7cbb0');
-    this.label(CX,135,this.info.title,56,'#ffe8b1');
     this.rounds=this.label(CX,186,'',26,'#d7e5d6');
     this.hint=this.label(CX,879,this.info.hint,29,'#ffeccb').setWordWrapWidth(1310);
     this.back=this.button(470,961,326,76,'← Volver al bosque',()=>this.exit(),()=>true);
